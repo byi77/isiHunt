@@ -9,6 +9,12 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Swift port, phase 1 (2026-12-09)
+
+- Add the SpriteKit prototype of the core round under `prototypes/spritekit/` as a separate app ("isiHunt SK"), drawing at up to 120 Hz (ADR-0042).
+- Decide the move to Swift: SpriteKit for the run, SwiftUI for menus, the web version frozen on the same Supabase backend (ADR-0043).
+- Add the Swift package `native/IsiHuntCore` with the game rules: balance data, worlds, talents, achievements, a bit-exact port of Phaser's random generator, and the score, spawn, run bonus, progression, achievement progress, next goal, reward package, challenge, save, talent allocation and cosmetics systems. 281 Swift tests compare them against reference data produced by the TypeScript code.
+
 ### Changed — "Mittel" for everyone (2026-10-28)
 
 - Existing saves on "Voll" switch to "Mittel" once; "Sparsam" stays. Picking "Voll" again afterwards sticks (ADR-0041).

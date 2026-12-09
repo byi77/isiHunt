@@ -363,6 +363,13 @@ isiHunt/
 │   ├── ART_STYLE.md            Wie es aussieht
 │   ├── CODE_STYLE.md           Wie geschrieben wird
 │   └── DECISIONS.md            Warum so und nicht anders
+├── native/
+│   └── IsiHuntCore/            Swift-Paket: Regeln aus src/systems/, ohne Darstellung (ADR-0043)
+│       ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems
+│       ├── Tests/              Swift Testing, Fixtures aus dem TS-Code
+│       └── fixtures/           *.fixtures.ts: erzeugen die Referenzdaten per Vitest
+├── prototypes/
+│   └── spritekit/              Kernrunde nativ in SpriteKit, Engine-Probe (ADR-0042)
 ├── public/                     Statische Dateien, 1:1 nach dist/
 │   ├── manifest.webmanifest    PWA: "Zum Home-Bildschirm"
 │   └── icon-*.png              Erzeugt von scripts/generate-icons.mjs

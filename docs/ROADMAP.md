@@ -3,6 +3,15 @@
 **Stand:** 2026-09-25 · Produktstand siehe `package.json` · Die detaillierte und verbindliche Aufgabenreihenfolge
 steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
 
+### Umzug nach Swift (ADR-0043)
+
+- [x] Phase 1: Regeln als Swift-Paket `native/IsiHuntCore`, gegen Fixtures aus dem TS-Code getestet (2026-12-09)
+- [ ] Phase 2: Spielszene vollstaendig in SpriteKit (Welten, Hindernisse, Talente, Effekte)
+- [ ] Phase 3: Menues in SwiftUI
+- [ ] Phase 4: Backend ueber `supabase-swift` (Anmeldung, Abgleich, Bestenliste, Outbox, Schluesselbund)
+- [ ] Phase 5: Online-Duell
+- [ ] Phase 6: TestFlight und App Store
+
 ### Erste Jagd und Weltziele (2026-09-25)
 
 - [x] Beim ersten Start Konto mit Spielername und PIN anlegen oder zu Login

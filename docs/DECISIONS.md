@@ -2050,3 +2050,77 @@ behaelt es.
 **Verworfen: `SAVE_VERSION` erhoehen.** Die Versionskette loest bei
 `SAVE_VERSION - 1` den Reset auf die Talentpunkt-Wirtschaft aus; eine
 Erhoehung nur fuer die Grafik haette jeden aktuellen Stand zurueckgesetzt.
+
+## ADR-0042 — SpriteKit-Prototyp als Engine-Probe (09.12.2026)
+
+Status: **vorgeschlagen.** Entschieden ist nur der Prototyp, nicht der Umzug.
+Benutzerauftrag: „Engine trotzdem wechseln“, Ziel SpriteKit/Swift, „erst
+Prototyp“.
+
+**Anlass.** Auf dem iPhone 18 Pro wirkt die native App (Capacitor-Huelle um die
+Web-Version, ADR-0015) träge. Eine Instruments-Messung vom 09.12.2026
+(Release-Build v0.1.433) zeigt dabei **keine** Ueberlastung: rund 0,8 CPU-Kerne
+im Run (WebView-Prozess 0,35, WebKit-GPU-Prozess 0,33, Huelle 0,11),
+Temperatur durchgehend „Nominal“, Kaltstart der Huelle 130 ms. Die Bildrate
+selbst liess sich aus der WebView nicht aufzeichnen; ob sie bei 60 oder
+120 Hz zeichnet, ist **ungeprueft**. Auffaellig: das ruhende Hauptmenue kostet
+schon 0,63 Kerne.
+
+**Entscheidung.** Die Kernrunde (Sternenweide, ohne Talente, Shop, Duell und
+Backend) wird unter `prototypes/spritekit/` in SpriteKit nachgebaut - mit
+denselben Zahlen wie die Web-Version (`Config.swift` nennt die Quellen). Der
+Prototyp laeuft als eigene App (`io.github.byi77.isihunt.spritekit`) neben
+der bisherigen und misst am Rundenende dieselben Kennzahlen wie
+`PerformanceSystem.ts` (fps, P95, Rucklerquote). Er zeichnet bis 120 Hz
+(`CADisableMinimumFrameDurationOnPhone`).
+
+**Was der Umzug kosten wuerde.** `src/` umfasst rund 58.000 Zeilen in 26
+Scenes. Mit SpriteKit entfallen die Web-Version (GitHub Pages) und Android;
+Duell und Backend muessten auf `supabase-swift` neu entstehen, die Regeln in
+`systems/` wuerden nach Swift portiert. ADR-0015 (Capacitor, „kein Mac“) und
+ADR-0035 (nur WebGL) waeren damit abgeloest.
+
+**Wann weiter.** Erst wenn der Prototyp im direkten Vergleich auf dem Geraet
+spuerbar besser ist, folgt ein eigener ADR fuer den Umzug.
+
+**Ergebnis (09.12.2026).** Im direkten Vergleich auf dem iPhone 18 Pro wirkt
+der Prototyp spuerbar fluessiger (Urteil des Benutzers beim Spielen). Die
+Messwerte vom Rundenende liegen nicht vor; der Vergleich beruht auf dem
+Spielgefuehl, nicht auf Zahlen.
+
+## ADR-0043 — Umzug nach Swift: SpriteKit fuer die Runde, SwiftUI fuer Menues (09.12.2026)
+
+Status: angenommen durch den Benutzerauftrag „Ja, Phase 1“ nach dem
+Prototyp-Vergleich (ADR-0042).
+
+**Entscheidung.** isiHunt wird eine native iOS-App in Swift. Die Runde laeuft
+in SpriteKit, Menues und Profil in SwiftUI, das Backend bleibt Supabase
+(kuenftig ueber `supabase-swift`). Der Umzug geht in sechs Phasen, nach jeder
+laeuft etwas Spielbares auf dem iPhone:
+
+1. Regeln aus `src/systems/` als Swift-Paket `native/IsiHuntCore` mit Tests
+2. Spielszene vollstaendig (Welten, Hindernisse, Talente, Effekte)
+3. Menues in SwiftUI
+4. Backend (Anmeldung, Abgleich, Bestenliste, Outbox, Schluesselbund)
+5. Online-Duell
+6. TestFlight und App Store
+
+**Die Web-Version wird eingefroren**, nicht abgeschaltet: Sie bleibt auf
+GitHub Pages und spricht dasselbe Supabase. Daraus folgt fuer die ganze
+Umzugszeit: **Server-Funktionen aendern sich nur abwaertskompatibel**, sonst
+bricht die eingefrorene Version. Neue Funktionen entstehen nur noch in Swift.
+Android entfaellt.
+
+**Eine Quelle fuer die Zahlen.** `src/config/balance-data.json` bleibt die
+Quelle der Balance-Werte. Das Swift-Paket liest eine Kopie als Ressource; ein
+Test vergleicht sie Byte fuer Byte mit dem Original, damit beide nie
+auseinanderlaufen.
+
+**Gleiches Verhalten belegen, nicht behaupten.** Die Swift-Regeln werden gegen
+Referenzdaten geprueft, die der TypeScript-Code selbst erzeugt (Fixtures aus
+Vitest). Der Zufallsgenerator (`Phaser.Math.RandomDataGenerator`) wird
+bitgenau nachgebaut, damit gleiche Seeds gleiche Spawns liefern - das ist
+die Grundlage fuer deterministische Duelle (ARCHITECTURE.md 4.1).
+
+**Abgeloest:** ADR-0015 (Capacitor und Codemagic, Praemisse „kein Mac“) und
+ADR-0035 (nur WebGL) gelten nur noch fuer die eingefrorene Web-Version.
