@@ -2124,3 +2124,38 @@ die Grundlage fuer deterministische Duelle (ARCHITECTURE.md 4.1).
 
 **Abgeloest:** ADR-0015 (Capacitor und Codemagic, Praemisse „kein Mac“) und
 ADR-0035 (nur WebGL) gelten nur noch fuer die eingefrorene Web-Version.
+
+## ADR-0044 — Seltenheit per Planetentyp im nativen Stil D (10.12.2026)
+
+Status: angenommen durch Benutzerauftrag „Ja, D umsetzen“ (10.12.2026).
+
+**Kontext.** In der Web-Version zeigen alle Relikte einer Welt den
+Weltplaneten; die Seltenheit lesen Spieler an Farbe, Ringform und Rangpunkten
+ab. Für die native App wurde als Stil „D · Tiefsee mit echten Planeten“
+abgenommen (ART_STYLE.md, „Nativer Stil D“).
+
+**Entscheidung.** In der nativen App bestimmt die Seltenheit den Planetentyp,
+nicht die Welt: schlicht, gewöhnlich und ungewöhnlich zeigen das
+Sternenweide-Bild in drei Abstufungen (grau, fast weiß, grün), selten Eisring,
+episch Nullsektor, legendär Sonnenkrone. Dazu trägt jedes Relikt so viele
+Monde wie seine Stufe (0 bis 5). Der Weltplanet wandert in die Kulisse.
+
+**Gründe.** Seltenheit wird an Form und Zahl lesbar, nicht nur an der Farbe
+(Design-Review 28.10.2026, „Seltenheit ohne Farbe“). Die Monde ersetzen die
+Rangpunkte; ein höherer Typ fällt auch Farbenschwachen auf.
+
+**Folgen.** Die Welt erkennt man an Kulisse und Weltplanet. Die Web-Version
+bleibt beim alten Bild (eingefroren, ADR-0043). Die drei unteren Stufen teilen
+sich ein Bild; schlicht ist deshalb deutlich dunkler und flauer abgestuft als
+das helle gewöhnlich, und sein Schein ist gedämpft. Im Simulator sind die
+beiden damit unterscheidbar; auf dem Gerät ist das noch ungeprüft.
+
+**Nachtrag Farben (10.12.2026).** Der Stil D nutzt für Schein, Ringe, Monde,
+Bögen, Explosion und Schwebezahl die Farben der Vorschau D (schlicht
+`#b8c2cc`, gewöhnlich `#ffffff`, ungewöhnlich `#3dffa0`, selten `#3aa8ff`,
+episch `#b45cff`, legendär `#ffa02e`) - entschieden durch die Abnahme der
+Vorschau D durch den Benutzer am 10.12.2026, der die weicheren, leuchtenderen
+Töne ausdrücklich gutgeheißen hat. Sie stehen als reine Anzeigefarben in der
+App (`RarityDisplay`, `DeepSeaStyle.swift`); die kanonischen Farben in
+IsiHuntCore (`Rarities.swift`, ART_STYLE 2.1) bleiben unberührt, weil Regeln
+und Web-Version an ihnen hängen.

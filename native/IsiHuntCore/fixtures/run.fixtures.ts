@@ -39,7 +39,7 @@ import { RARITIES } from '@/config/rarities';
 import type { RarityId } from '@/config/rarities';
 import { resolveStats } from '@/config/talents';
 import { WORLDS } from '@/config/worlds';
-import { COMBO_GRACE_MS } from '@/config/GameConfig';
+import { COMBO_GRACE_MS, SERIES_TRAIL_TIERS } from '@/config/GameConfig';
 import { calculateRunBonus } from '@/systems/RunBonusSystem';
 import {
   agilityForSeries,
@@ -47,6 +47,7 @@ import {
   multiplierForComboWithTalent,
   ScoreSystem,
   seriesDisplayValue,
+  trailTierForSeries,
 } from '@/systems/ScoreSystem';
 import {
   phase5LifetimeScale,
@@ -228,6 +229,9 @@ function scoreTables() {
     multiplierForCombo: combos.map((c) => multiplierForCombo(c)),
     multiplierWithTalent: bonuses.map((b) => combos.map((c) => multiplierForComboWithTalent(c, b))),
     agility: combos.map((c) => agilityForSeries(c)),
+    // Serie 0..120 deckt jede Schwelle und die Strecke jenseits der letzten ab.
+    trailTiers: SERIES_TRAIL_TIERS,
+    trailTierForSeries: combos.map((c) => trailTierForSeries(c)),
     display: [0, 1, 7, 20].flatMap((combo) =>
       [0, 1, 2, 3, 4].map((hold) => ({ combo, hold, value: seriesDisplayValue(combo, hold) })),
     ),

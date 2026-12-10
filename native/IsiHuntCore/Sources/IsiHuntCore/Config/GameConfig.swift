@@ -2,9 +2,10 @@ import Foundation
 
 /// Regelrelevante Konstanten aus `src/config/GameConfig.ts`.
 ///
-/// Bewusst nur Spielzahlen: Layout-, Scroll-, Talent-Feedback- und
-/// Spurdarstellung bleiben in der App, weil SpriteKit sie anders braucht als
-/// Phaser. Werte, die TS aus `balance.ts` weiterreicht, stehen in `Balance`.
+/// Bewusst nur Spielzahlen: Layout-, Scroll- und Talent-Feedback-Werte
+/// bleiben in der App, weil SpriteKit sie anders braucht als Phaser. Die
+/// Serienspur steht hier, weil ihre Stufenwahl eine Regel ist
+/// (`ScoreRules.trailTierForSeries`). Werte, die TS aus `balance.ts` weiterreicht, stehen in `Balance`.
 public enum GameConfig {
     // MARK: Spielfeld
 
@@ -96,9 +97,59 @@ public enum GameConfig {
     /// der Reaktionsschaerfe liest sich als Ruckler.
     public static let seriesAgilityBlendMs: Double = 250
 
+    // MARK: Serienspur
+
+    /// Staerke der Schleifenlinie am Schiff in Punkten; nach hinten laeuft
+    /// sie linear auf 0 aus.
+    public static let seriesTrailLineWidth: Double = 18
+    /// Breite der weichen Aussenkontur relativ zur Kernlinie. Sie ist eine
+    /// eigene, transparentere Spur, damit die Kernlinie lesbar bleibt.
+    public static let seriesTrailGlowWidthMultiplier = 2.4
+    public static let seriesTrailGlowAlpha = 0.3
+    public static let seriesTrailCoreMinAlpha = 0.5
+    /// Abstand zweier Stuetzpunkte der Schleife. Bewusst eine Zeit statt einer
+    /// Bildzahl, damit die Form bei 60 und 120 Hz dieselbe ist (Regel 5).
+    public static let seriesTrailSampleMs: Double = 26
+    public static let seriesTrailSmoothingDivisions = 8
+    /// Abtastungen im Stillstand je abgebautem Stuetzpunkt - ohne diese
+    /// Traegheit flackerte die Schleife bei kurzen Stopps.
+    public static let seriesTrailIdleTicksPerDrop = 4
+    /// Der ruhige Grundzustand ohne Serie; jede Stufe hebt sich davon ab.
+    public static let seriesTrailBaseLifespanMs: Double = 500
+    public static let seriesTrailBaseFrequencyMs: Double = 26
+    public static let seriesTrailBaseScale = 0.58
+    public static let seriesTrailBaseAlpha = 0.65
+
     // MARK: Persistenz
 
     public static let saveKey = "isihunt.save.v1"
     /// Muss zur Postgres-Funktion `save_version()` passen (`npm run save:version`).
     public static let saveVersion = 9
+}
+
+/// Eine Stufe der Serienspur. Die Farbe steigt mit der Serie, weil "gold statt
+/// tuerkis" im Spiel sofort gelesen wird, "lang" gegen "sehr lang" nicht.
+public struct SeriesTrailTier: Sendable, Equatable {
+    public let minSeries: Int
+    public let lifespanMs: Double
+    public let color: UInt32
+    /// Abstand zwischen zwei Partikeln in ms - kleiner heisst dichtere Spur.
+    public let frequencyMs: Double
+    public let scale: Double
+    public let alpha: Double
+    /// Stuetzpunkte der gezeichneten Linie - mehr Punkte, laengere Schleife.
+    public let points: Int
+}
+
+extension GameConfig {
+    /// Aufsteigend nach `minSeries`; die erste Stufe beginnt bei Serie 1, damit
+    /// ein Spieler sofort sieht, dass seine Serie laeuft.
+    public static let seriesTrailTiers: [SeriesTrailTier] = [
+        SeriesTrailTier(minSeries: 1, lifespanMs: 520, color: 0x6fc2ff, frequencyMs: 22, scale: 0.9, alpha: 0.9, points: 12),
+        SeriesTrailTier(minSeries: 5, lifespanMs: 700, color: 0x3ce0ff, frequencyMs: 18, scale: 1, alpha: 0.95, points: 16),
+        SeriesTrailTier(minSeries: 10, lifespanMs: 900, color: 0x35d6c3, frequencyMs: 15, scale: 1.1, alpha: 1, points: 20),
+        SeriesTrailTier(minSeries: 20, lifespanMs: 1100, color: 0x7cff5c, frequencyMs: 13, scale: 1.2, alpha: 1, points: 24),
+        SeriesTrailTier(minSeries: 35, lifespanMs: 1300, color: 0xffc738, frequencyMs: 11, scale: 1.3, alpha: 1, points: 28),
+        SeriesTrailTier(minSeries: 50, lifespanMs: 1300, color: 0xff8a2b, frequencyMs: 10, scale: 1.4, alpha: 1, points: 28),
+    ]
 }

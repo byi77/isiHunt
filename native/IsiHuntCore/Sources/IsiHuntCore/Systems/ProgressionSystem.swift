@@ -26,9 +26,11 @@ public struct BonusGrantResult: Codable, Sendable, Equatable {
 /// ohne Speicher testen, und das SaveSystem entscheidet selbst, wann es
 /// schreibt (CLAUDE.md: einmal pro Run, nicht pro Fang).
 ///
-/// Nicht portiert, weil sie `config/shop.ts` und die Kosmetik-Outbox brauchen
-/// (gehoeren zu Shop/Cosmetics): `purchaseShipShape`, `purchaseShipColor`,
-/// `purchaseShipAura`, `equipShip`.
+/// Die Kaeufe im Laden (`purchaseShipShape` & Co.) buchen auch die
+/// Neu-Markierung fuer die Shop-Uebersicht. Nicht portiert ist nur
+/// `CloudSystem.queueCosmeticSync` am Ende jedes TS-Kaufs: Das ist ein
+/// Schreibzugriff auf die Cloud-Warteschlange, kein Spielstand - die Huelle,
+/// die den Kauf aufruft, reiht den Abgleich selbst ein.
 public enum ProgressionSystem {
     // MARK: - Hilfsrechnungen
 
@@ -293,6 +295,81 @@ public enum ProgressionSystem {
         save.talentPoints += investedRanks
         save.talents = TalentRanks()
         return true
+    }
+
+    // MARK: - Laden
+
+    /// Gemeinsamer Kauf von Form, Farbe und Aura. Die Reihenfolge der
+    /// Pruefungen ist die der TS-Funktionen; `unlocked` ist die zusaetzliche
+    /// Huerde der Aura (Mindestlevel) und steht hier und nicht nur in der
+    /// Ladenanzeige, damit ein manipulierter Aufruf sie nicht umgehen kann.
+    private static func purchaseCosmetic(
+        category: CosmeticCategory, id: String, cost: Int, unlocked: Bool, in save: inout SaveData,
+        owned: WritableKeyPath<SaveData, [String]>, equipped: WritableKeyPath<SaveData, String>
+    ) -> Bool {
+        if save[keyPath: owned].contains(id) { return false }
+        if !unlocked { return false }
+        if save.coins < cost { return false }
+        save.coins -= cost
+        save.coinsSpent += cost
+        save[keyPath: owned] += [id]
+        // Frisch Gekauftes gleich anziehen - wer kauft, will es sehen.
+        save[keyPath: equipped] = id
+        save.newCosmeticIds = Reconcile.unique((save.newCosmeticIds ?? []) + ["\(category.rawValue):\(id)"])
+        save.lastPurchasedCosmetic = LastPurchasedCosmetic(category: category, id: id)
+        return true
+    }
+
+    /// Kauft eine Schiffsform. `false`, wenn die ID unbekannt ist, das Guthaben
+    /// nicht reicht oder die Form schon gehoert; der Spielstand bleibt dann unberuehrt.
+    @discardableResult
+    public static func purchaseShipShape(_ shapeId: String, in save: inout SaveData) -> Bool {
+        guard let shape = Shop.shapes.first(where: { $0.id == shapeId }) else { return false }
+        return purchaseCosmetic(
+            category: .shapes, id: shape.id, cost: shape.cost, unlocked: true, in: &save,
+            owned: \.ownedShipShapes, equipped: \.shipShape)
+    }
+
+    /// Kauft eine Farbe. Gleiche Regeln wie bei den Formen.
+    @discardableResult
+    public static func purchaseShipColor(_ colorId: String, in save: inout SaveData) -> Bool {
+        guard let color = Shop.colors.first(where: { $0.id == colorId }) else { return false }
+        return purchaseCosmetic(
+            category: .colors, id: color.id, cost: color.cost, unlocked: true, in: &save,
+            owned: \.ownedShipColors, equipped: \.shipColor)
+    }
+
+    /// Kauft eine Aura - mit Mindestlevel, falls die Aura eines verlangt.
+    @discardableResult
+    public static func purchaseShipAura(_ auraId: String, in save: inout SaveData) -> Bool {
+        guard let aura = Shop.auras.first(where: { $0.id == auraId }) else { return false }
+        return purchaseCosmetic(
+            category: .auras, id: aura.id, cost: aura.cost,
+            unlocked: Shop.auraLevelReached(aura, level: save.level), in: &save,
+            owned: \.ownedShipAuras, equipped: \.shipAura)
+    }
+
+    /// Zieht eine bereits gekaufte Form, Farbe oder Aura an. Was nicht im
+    /// Besitz ist, wird still abgelehnt - ein manipulierter Spielstand soll
+    /// keine ungekaufte Form tragen koennen. `true`, wenn sich etwas geaendert hat.
+    @discardableResult
+    public static func equipShip(shape: String? = nil, color: String? = nil, aura: String? = nil,
+                                 in save: inout SaveData) -> Bool {
+        var changed = false
+        // TS prueft `if (id && ...)`: ein leerer Text zaehlt wie "nicht angegeben".
+        if let shape, !shape.isEmpty, save.ownedShipShapes.contains(shape), save.shipShape != shape {
+            save.shipShape = shape
+            changed = true
+        }
+        if let color, !color.isEmpty, save.ownedShipColors.contains(color), save.shipColor != color {
+            save.shipColor = color
+            changed = true
+        }
+        if let aura, !aura.isEmpty, save.ownedShipAuras.contains(aura), save.shipAura != aura {
+            save.shipAura = aura
+            changed = true
+        }
+        return changed
     }
 
     // MARK: - Achievements

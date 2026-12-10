@@ -11,6 +11,9 @@ struct ProgressionFixture: Decodable {
         let xp: Double?
         let count: Double?
         let id: String?
+        let shape: String?
+        let color: String?
+        let aura: String?
         let preview: [String]?
         let coinsForRun: Int?
         let runResult: ProgressionResult?
@@ -20,7 +23,7 @@ struct ProgressionFixture: Decodable {
         let progress: LevelProgress
 
         private enum CodingKeys: String, CodingKey {
-            case op, run, coins, xp, count, id, preview, coinsForRun, result, ok, save, progress
+            case op, run, coins, xp, count, id, shape, color, aura, preview, coinsForRun, result, ok, save, progress
         }
 
         init(from decoder: Decoder) throws {
@@ -31,6 +34,9 @@ struct ProgressionFixture: Decodable {
             xp = try c.decodeIfPresent(Double.self, forKey: .xp)
             count = try c.decodeIfPresent(Double.self, forKey: .count)
             id = try c.decodeIfPresent(String.self, forKey: .id)
+            shape = try c.decodeIfPresent(String.self, forKey: .shape)
+            color = try c.decodeIfPresent(String.self, forKey: .color)
+            aura = try c.decodeIfPresent(String.self, forKey: .aura)
             preview = try c.decodeIfPresent([String].self, forKey: .preview)
             coinsForRun = try c.decodeIfPresent(Int.self, forKey: .coinsForRun)
             ok = try c.decodeIfPresent(Bool.self, forKey: .ok)

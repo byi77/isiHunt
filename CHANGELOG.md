@@ -9,6 +9,12 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Swift port, phase 2 (2026-12-10)
+
+- Add the native app `native/IsiHunt` (bundle `io.github.byi77.isihunt.native`): the full 90-second run in SpriteKit on top of `IsiHuntCore`, with all worlds, obstacles, world rules, talents, magnet, rescue, HUD, pause, result screen and one save per run.
+- Add the visual style D "Tiefsee mit echten Planeten" (ADR-0044): one painted planet type per rarity with a seamless rotating surface shader, orbit rings and moons, the lit 3D ship model, aurora backdrop per world, catch bursts, floating points, screen shake, last-seconds vignette, and the web version's sounds via AVAudioEngine.
+- Add the cosmetic purchase and equip functions and the series trail tiers to `IsiHuntCore`; the daily-run test no longer depends on the fixture's generation date.
+
 ### Added — Swift port, phase 1 (2026-12-09)
 
 - Add the SpriteKit prototype of the core round under `prototypes/spritekit/` as a separate app ("isiHunt SK"), drawing at up to 120 Hz (ADR-0042).

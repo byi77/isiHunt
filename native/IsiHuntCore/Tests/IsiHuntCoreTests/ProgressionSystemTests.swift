@@ -405,6 +405,16 @@ struct ProgressionGoldenTests {
                     // Enum); TS lehnt sie mit `null` ab.
                     let ok = TalentId(rawValue: step.id ?? "").map { ProgressionSystem.purchaseTalent($0, in: &save) } ?? false
                     #expect(ok == step.ok, "\(label) ok")
+                case "purchaseShape":
+                    #expect(ProgressionSystem.purchaseShipShape(try #require(step.id), in: &save) == step.ok, "\(label) ok")
+                case "purchaseColor":
+                    #expect(ProgressionSystem.purchaseShipColor(try #require(step.id), in: &save) == step.ok, "\(label) ok")
+                case "purchaseAura":
+                    #expect(ProgressionSystem.purchaseShipAura(try #require(step.id), in: &save) == step.ok, "\(label) ok")
+                case "equip":
+                    let changed = ProgressionSystem.equipShip(
+                        shape: step.shape, color: step.color, aura: step.aura, in: &save)
+                    #expect(changed == step.ok, "\(label) ok")
                 case "resetTalents":
                     #expect(ProgressionSystem.resetTalents(in: &save) == step.ok, "\(label) ok")
                 default:
@@ -415,7 +425,7 @@ struct ProgressionGoldenTests {
                 stepCount += 1
             }
         }
-        #expect(stepCount > 300)
+        #expect(stepCount > 450)
     }
 
     @Test("coinsForRun ueber 170+ Runs inklusive kaputter und Endlos-Runs")
@@ -425,5 +435,118 @@ struct ProgressionGoldenTests {
         for (index, entry) in cases.enumerated() {
             #expect(ProgressionSystem.coinsForRun(entry.run) == entry.coins, "Fall \(index)")
         }
+    }
+}
+
+
+// MARK: - Laden (ProgressionSystem.test.ts: "Laden: Formen und Farben")
+
+@Suite("ProgressionSystem: Laden")
+struct ShopPurchaseTests {
+    @Test("kauft eine Form, zieht sie sofort an und bucht die Muenzen ab")
+    func buyShape() {
+        var save = fresh()
+        save.coins = 1000
+        // Preis aus der Konfiguration: Ein Balancing-Wechsel faerbt den Test
+        // nicht rot, ein Bruch der Kaufregel schon.
+        let price = Shop.shape("delta").cost
+        #expect(ProgressionSystem.purchaseShipShape("delta", in: &save))
+        #expect(save.ownedShipShapes.contains("delta"))
+        #expect(save.shipShape == "delta")
+        #expect(save.coins == 1000 - price)
+        #expect(save.coinsSpent == price)
+        #expect(save.newCosmeticIds == ["shapes:delta"])
+        #expect(save.lastPurchasedCosmetic == LastPurchasedCosmetic(category: .shapes, id: "delta"))
+    }
+
+    @Test("kauft nichts, wenn das Guthaben nicht reicht")
+    func insufficientCoins() {
+        var save = fresh()
+        save.coins = 1
+        let before = save
+        #expect(!ProgressionSystem.purchaseShipShape("delta", in: &save))
+        #expect(save == before)
+    }
+
+    @Test("kauft eine bereits besessene Form kein zweites Mal")
+    func alreadyOwned() {
+        var save = fresh()
+        save.coins = 5000
+        #expect(ProgressionSystem.purchaseShipShape("delta", in: &save))
+        let after = save
+        #expect(!ProgressionSystem.purchaseShipShape("delta", in: &save))
+        #expect(save == after)
+    }
+
+    @Test("lehnt unbekannte IDs ab, ohne den Spielstand zu veraendern")
+    func unknownIds() {
+        var save = fresh()
+        save.coins = 5000
+        let before = save
+        #expect(!ProgressionSystem.purchaseShipShape("gibt-es-nicht", in: &save))
+        #expect(!ProgressionSystem.purchaseShipColor("gibt-es-nicht", in: &save))
+        #expect(!ProgressionSystem.purchaseShipAura("gibt-es-nicht", in: &save))
+        #expect(save == before)
+    }
+
+    @Test("zieht nur an, was auch gekauft wurde")
+    func equipOnlyOwned() {
+        var save = fresh()
+        #expect(!ProgressionSystem.equipShip(shape: "crown", in: &save))
+        #expect(!ProgressionSystem.equipShip(shape: "delta", color: "gold", aura: "wingbeat", in: &save))
+        #expect(save.shipShape == "arrow")
+        #expect(save.shipColor == "world")
+        #expect(save.shipAura == "none")
+    }
+
+    @Test("wechselt zwischen zwei gekauften Formen ohne erneute Kosten")
+    func switchWithoutCost() {
+        var save = fresh()
+        save.coins = 5000
+        ProgressionSystem.purchaseShipShape("delta", in: &save)
+        let coins = save.coins
+        #expect(ProgressionSystem.equipShip(shape: "arrow", in: &save))
+        #expect(save.shipShape == "arrow")
+        #expect(save.coins == coins)
+        // Schon getragen: keine Aenderung.
+        #expect(!ProgressionSystem.equipShip(shape: "arrow", in: &save))
+    }
+
+    @Test("behandelt Farben nach denselben Regeln")
+    func colors() {
+        var save = fresh()
+        save.coins = 1000
+        let price = Shop.color("gold").cost
+        #expect(ProgressionSystem.purchaseShipColor("gold", in: &save))
+        #expect(save.shipColor == "gold")
+        #expect(save.coins == 1000 - price)
+        #expect(!ProgressionSystem.purchaseShipColor("gold", in: &save))
+    }
+
+    @Test("verlangt fuer die Prismaflut das Mindestlevel - auch bei vollem Geldbeutel")
+    func auraLevelGate() throws {
+        let aura = Shop.aura("prismasurge")
+        #expect(aura.minLevel > 1)
+        var save = fresh()
+        save.coins = aura.cost * 2
+        save.level = aura.minLevel - 1
+        let before = save
+        #expect(!ProgressionSystem.purchaseShipAura("prismasurge", in: &save))
+        #expect(save == before)
+
+        save.level = aura.minLevel
+        #expect(ProgressionSystem.purchaseShipAura("prismasurge", in: &save))
+        #expect(save.shipAura == "prismasurge")
+        #expect(save.coinsSpent == aura.cost)
+        #expect(save.lastPurchasedCosmetic == LastPurchasedCosmetic(category: .auras, id: "prismasurge"))
+    }
+
+    @Test("kennt den Pfeil und die Weltfarbe von Anfang an")
+    func defaults() {
+        let save = fresh()
+        #expect(save.ownedShipShapes.contains("arrow"))
+        #expect(save.ownedShipColors.contains("world"))
+        #expect(save.shipShape == "arrow")
+        #expect(save.shipColor == "world")
     }
 }

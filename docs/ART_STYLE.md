@@ -1,5 +1,102 @@
 # Art Style Guide — isiHunt
 
+## Nativer Stil D „Tiefsee mit echten Planeten“ (10.12.2026)
+
+Gilt nur für die native App (`native/IsiHunt`, ADR-0043/0044); die
+eingefrorene Web-Version bleibt unverändert. Abgenommen als statische
+Vorschau „D · Tiefsee mit echten Planeten“, Umsetzung Phase 2b. Alle Zahlen
+stehen in `native/IsiHunt/IsiHunt/Config/DeepSeaStyle.swift` und
+`WorldStyle.swift`.
+
+**Kulisse.** Radialer Verlauf, oben mittig hell: Sternenweide `#0d3346` →
+`#061b2a` → `#020b13`. Zwei weiche Polarlichtbänder (`#2fd6a8`, `#23b7c4`,
+additiv, 20 %), die langsam seitlich treiben. Der Weltplanet unten rechts,
+Scheibe 55 % der Bildbreite, 35 % Deckkraft, mit Atmosphärenschein und sehr
+langsamer Drehung. 46 leuchtende Staubteilchen `#8ff5ff`, die aufsteigen,
+funkeln und gegenläufig zur Figur leicht versetzt werden (Parallaxe). Hinter
+dem HUD eine dunkle Blende. Die anderen Welten leiten Verlauf, Polarlicht und
+Staub aus ihrer Weltfarbe ab (Tabelle in `WorldStyle.swift`) und zeigen ihren
+eigenen Planeten; ab der sechsten Welt wiederholen sich die fünf Bilder wie im
+Web (`spaceVariant % 5`).
+
+**Seltenheit → Planetentyp** (ADR-0044):
+
+| Stufe        | Planet                                    | Monde |
+| ------------ | ----------------------------------------- | ----- |
+| Schlicht     | Sternenweide, entsättigt und abgedunkelt  | 0     |
+| Gewöhnlich   | Sternenweide, aufgehellt, fast weiß       | 1     |
+| Ungewöhnlich | Sternenweide, ins Grüne gedreht, satt     | 2     |
+| Selten       | Eisring                                   | 3     |
+| Episch       | Nullsektor                                | 4     |
+| Legendär     | Sonnenkrone, dazu drehender Strahlenkranz | 5     |
+
+Die Abstufung rechnet CoreImage einmal beim Laden, nicht pro Frame.
+Schlicht ist entsättigt, flau und abgedunkelt, damit es neben dem hellen
+Gewöhnlich sichtbar zurücktritt; sein Atmosphärenschein leuchtet zusätzlich
+nur mit 55 % der übrigen Stärke.
+
+**Seltenheitsfarben im Stil D** (`RarityDisplay` in `DeepSeaStyle.swift`):
+weicher und leuchtender als die kanonischen Werte, so wie in der Vorschau D,
+die der Benutzer am 10.12.2026 abgenommen hat (ADR-0044). Sie färben
+Atmosphärenschein, Randlicht, Orbitring, Monde, Restzeitbogen, Seltenheits-
+Vorwarnung, Fangexplosion und Schwebezahl.
+
+| Stufe        | Stil D    |
+| ------------ | --------- |
+| Schlicht     | `#b8c2cc` |
+| Gewöhnlich   | `#ffffff` |
+| Ungewöhnlich | `#3dffa0` |
+| Selten       | `#3aa8ff` |
+| Episch       | `#b45cff` |
+| Legendär     | `#ffa02e` |
+
+Die kanonischen Farben aus 2.1 bzw. `Rarities.swift` bleiben in den Kerndaten
+unverändert und gelten weiter für die Web-Version.
+
+**Relikt.** Von hinten nach vorn: Atmosphärenschein, (legendär)
+Strahlenkranz, hintere Orbithälfte, Monde hinter dem Planeten, Planet, Monde
+davor, vordere Orbithälfte, Restzeitbogen. Der Orbit ist eine geneigte,
+gestauchte Ellipse; die Monde laufen darauf um. Der Planet dreht sich: Beim Laden wird
+jedes Planetenbild einmal zu einer kachelbaren Oberfläche abgewickelt (jede
+Zeile der Scheibe auf volle Breite, das rechte Viertel über den linken Rand
+geblendet). Ein gemeinsamer Shader lässt diese Kachel im Längengrad über die
+Scheibe laufen und bricht mit `fract()` um - ohne Spiegelung, also ohne die
+frühere Symmetrielinie -, dazu festes Licht von links oben, weicher
+Terminator und Randlicht in Seltenheitsfarbe. Restzeitbogen: ebenfalls ein Shader statt neu gebauter
+Pfade, unter 25 % dicker und heller.
+
+**Schiff.** Die CC0-Modelle `ship1…9.obj` als echtes 3D in SpriteKit, von oben,
+fest beleuchtet: metallgrauer Lack aus der MTL-Datei (nur leicht zur
+Shop-Farbe gezogen, die Weltfarbe färbt den Rumpf nicht), Blinn mit Glanz,
+Führungslicht von links oben, schwaches kühles Fülllicht von rechts unten und
+ein flaches Randlicht in der Polarlichtfarbe. Länge wie im Web rund 90
+Spielpixel; die 3D-Ansicht rendert doppelt aufgelöst und wird
+herunterskaliert, damit die Kanten auf dem Gerät scharf bleiben. Kurs folgt der Bewegung, Rollen mit der Seitengeschwindigkeit,
+leichtes Nicken mit dem Vorwärtstempo, alles geglättet. Darunter ein Schein in
+der Polarlichtfarbe, am Heck die Flamme `cc0-flame_01…06` als Bildfolge
+(blassblau getönt, Länge mit dem Tempo), dahinter eine weiche Lichtspur in der
+Farbe der Serienstufe (`SERIES_TRAIL_TIERS`). Sammelradius als dünner Ring.
+
+**Rückmeldungen.** Fang: Teilchenexplosion in Seltenheitsfarbe und
+wachsender Ringblitz; ab episch zusätzlich Bildwackeln (abklingend). Schwebezahl
+mit Schein, Glückstreffer größer und golden `#ffd479`. Multiplikatorstufe:
+Puls der Serienzeile. Wiedergeburt: goldener Stern und Randblitz. Letzte zehn
+Sekunden: pulsierende rote Vignette `#ff3b4a`. Hindernistreffer: Ringblitz und
+Randblitz in der Hindernisfarbe.
+
+**Hindernisse.** Dunkle Zackenminen, langsam drehend; Kontur, Symbol und ein
+pulsierender Schein in der Art-Farbe: Strafe rot `#ff4d5e`, Bremse bernstein
+`#ffb347` (statt `#a9bfd6`, auf Wunsch „rot/bernstein“). Der Körper bleibt
+Schatten.
+
+**HUD.** SF Pro Rounded, leicht: Punkte links, Sekunden rechts, mittig
+„SERIE n · ×m“ in der Polarlichtfarbe mit weichem Schein; darunter leuchtende
+Haarlinien für Restzeit und Serienfenster. Pausenknopf als rundes Glas.
+
+**Technik.** Keine `SKEffectNode`-/CIFilter-Unschärfe; Weichheit steckt in
+vorgezeichneten Verlaufstexturen. Effekte kommen aus Pools, Texturen werden
+vor dem Countdown vorgeladen.
+
 ## Eine Farbe, eine Bedeutung (28.10.2026)
 
 Design-Review gegen Apples Human Interface Guidelines, auf Wunsch des

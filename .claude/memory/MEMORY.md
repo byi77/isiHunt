@@ -4,3 +4,4 @@
 - [Sound-Umbau](sound-umbau-planung.md) — umgesetzt 2026-09-24 (ADR-0029); offen: Geraete-Abhoeren, "Letzte Chance", Musik
 - [Diagnose-Rueckbau Namensfeld](diagnose-rueckbau-namensfeld.md) — befristete Debug-Ausgabe in Profile/AccountScene nach der Messung entfernen
 - [Phaser-4-Migration](phaser4-migration.md) — live seit v0.1.420 (2026-09-29); offen: Handy-Bildrate, Waechter-Schwelle; Fallen: Masken, GL-y, CI ohne GPU
+- [iPhone sauber neu installieren](iphone-reinstall-clean.md) — vor jeder Installation die alte App vom iPhone loeschen

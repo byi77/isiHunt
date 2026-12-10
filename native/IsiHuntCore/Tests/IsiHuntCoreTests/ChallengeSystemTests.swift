@@ -905,10 +905,15 @@ struct ChallengeFixtureTests {
             #expect(reward?.performanceTier == want["performanceTier"].int, "\(label) tier")
 
             let data = save.load()
-            #expect(data.lastDailyKey == entry["lastDailyKey"].optionalString, "\(label)")
+            // Die Fixture haelt den Tagesschluessel ihres Erzeugungstages fest. Verglichen
+            // wird deshalb, ob ein Schluessel gesetzt ist und ob er auf den Testtag zeigt -
+            // sonst wird der Test am Tag nach dem Erzeugen rot (2026-12-10 so passiert).
+            let today = challenge.dailyKeyForToday()
+            func onTestDay(_ fixtureKey: String?) -> String? { fixtureKey == nil ? nil : today }
+            #expect(data.lastDailyKey == onTestDay(entry["lastDailyKey"].optionalString), "\(label)")
             #expect(data.dailyBestScore == entry["dailyBestScore"].int, "\(label)")
             #expect(data.totalDailyRuns == entry["totalDailyRuns"].int, "\(label)")
-            #expect(data.pendingDailyKey == entry["pendingDailyKey"].optionalString, "\(label)")
+            #expect(data.pendingDailyKey == onTestDay(entry["pendingDailyKey"].optionalString), "\(label)")
             #expect(data.pendingDailyEventId == entry["pendingDailyEventId"].optionalString, "\(label)")
             #expect(data.pendingDailyScore == entry["pendingDailyScore"].int, "\(label)")
             // Mit der echten Progression stimmen auch die Level-Coins.

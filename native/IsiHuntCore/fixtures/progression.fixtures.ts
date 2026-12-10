@@ -27,7 +27,7 @@ import {
   REWARD_CODE_MAX_LEVEL,
   REWARD_CODE_XP_FACTORS,
 } from '@/config/rewardCodes';
-import { SHIP_SHAPES } from '@/config/shop';
+import { SHIP_AURAS, SHIP_COLORS, SHIP_SHAPES } from '@/config/shop';
 import { TALENTS } from '@/config/talents';
 import { WORLDS } from '@/config/worlds';
 import {
@@ -195,7 +195,11 @@ type StepSpec =
   | { op: 'bot'; coins: number; xp: number }
   | { op: 'grantLevels'; count: number }
   | { op: 'purchaseTalent'; id: string }
-  | { op: 'resetTalents' };
+  | { op: 'resetTalents' }
+  | { op: 'purchaseShape'; id: string }
+  | { op: 'purchaseColor'; id: string }
+  | { op: 'purchaseAura'; id: string }
+  | { op: 'equip'; shape?: string; color?: string; aura?: string };
 
 async function runScenario(
   name: string,
@@ -219,6 +223,14 @@ async function runScenario(
       Progression.grantLevels(spec.count);
     } else if (spec.op === 'purchaseTalent') {
       step.ok = Progression.purchaseTalent(spec.id as never) !== null;
+    } else if (spec.op === 'purchaseShape') {
+      step.ok = Progression.purchaseShipShape(spec.id) !== null;
+    } else if (spec.op === 'purchaseColor') {
+      step.ok = Progression.purchaseShipColor(spec.id) !== null;
+    } else if (spec.op === 'purchaseAura') {
+      step.ok = Progression.purchaseShipAura(spec.id) !== null;
+    } else if (spec.op === 'equip') {
+      step.ok = Progression.equipShip(spec.shape, spec.color, spec.aura) !== null;
     } else {
       step.ok = Progression.resetTalents() !== null;
     }
@@ -387,6 +399,91 @@ async function buildScenarios(): Promise<Scenario[]> {
         { op: 'resetTalents' },
         { op: 'run', run: runWithXp(xpBetween(8, 12)) },
       ]),
+    );
+  }
+
+  // 7b. Laden: Kaeufe und Anziehen, auch abgelehnte.
+  {
+    const everyShape = SHIP_SHAPES.map((s) => ({ op: 'purchaseShape', id: s.id }) as StepSpec);
+    const everyColor = SHIP_COLORS.map((c) => ({ op: 'purchaseColor', id: c.id }) as StepSpec);
+    const everyAura = SHIP_AURAS.map((a) => ({ op: 'purchaseAura', id: a.id }) as StepSpec);
+    // Alles der Reihe nach bei knappem Geld: Die Grenze zwischen "reicht" und
+    // "reicht nicht" faellt mitten in die Liste.
+    scenarios.push(
+      await runScenario('laden-knapp', { coins: 3_000 }, [
+        ...everyShape,
+        ...everyColor,
+        ...everyAura,
+        { op: 'purchaseShape', id: 'delta' },
+      ]),
+    );
+    scenarios.push(
+      await runScenario('laden-reich', { coins: 5_000_000, level: 50 }, [
+        ...everyShape,
+        ...everyColor,
+        ...everyAura,
+      ]),
+    );
+    scenarios.push(
+      await runScenario('laden-ungenau', { coins: 100 }, [
+        { op: 'purchaseShape', id: 'delta' },
+        { op: 'purchaseShape', id: 'gibt-es-nicht' },
+        { op: 'purchaseShape', id: '' },
+        { op: 'purchaseColor', id: 'gibt-es-nicht' },
+        { op: 'purchaseAura', id: 'gibt-es-nicht' },
+        { op: 'purchaseShape', id: 'arrow' },
+        { op: 'purchaseColor', id: 'world' },
+        { op: 'purchaseAura', id: 'none' },
+        { op: 'purchaseColor', id: 'platinum' },
+        { op: 'purchaseAura', id: 'prismasurge' },
+        { op: 'equip', shape: 'gibt-es-nicht' },
+        { op: 'equip', shape: 'delta' },
+        { op: 'equip' },
+        { op: 'equip', shape: '', color: '', aura: '' },
+      ]),
+    );
+    // Prismaflut: Level 49 genuegt nicht, 50 schon; Geld ist da.
+    scenarios.push(
+      await runScenario('laden-aura-level', { coins: 1_000_000, level: 49 }, [
+        { op: 'purchaseAura', id: 'prismasurge' },
+        { op: 'grantLevels', count: 1 },
+        { op: 'purchaseAura', id: 'prismasurge' },
+        { op: 'purchaseAura', id: 'prismasurge' },
+      ]),
+    );
+    // Anziehen: besessen, nicht besessen, gemischt, schon getragen.
+    scenarios.push(
+      await runScenario('laden-anziehen', { coins: 20_000, level: 50 }, [
+        { op: 'purchaseShape', id: 'delta' },
+        { op: 'purchaseColor', id: 'gold' },
+        { op: 'purchaseAura', id: 'wingbeat' },
+        { op: 'equip', shape: 'arrow', color: 'world', aura: 'none' },
+        { op: 'equip', shape: 'arrow', color: 'world', aura: 'none' },
+        { op: 'equip', shape: 'delta', color: 'ember', aura: 'prismasurge' },
+        { op: 'equip', shape: 'crown', color: 'gold', aura: 'heartbeat' },
+        { op: 'equip', aura: 'none' },
+        { op: 'equip', aura: 'wingbeat' },
+        { op: 'purchaseShape', id: 'delta' },
+      ]),
+    );
+    // Vorbelegter Besitz und schon gemerkte Neu-Markierung.
+    scenarios.push(
+      await runScenario(
+        'laden-vorbelegt',
+        {
+          coins: 2_000,
+          ownedShipShapes: ['arrow', 'delta'],
+          shipShape: 'delta',
+          newCosmeticIds: ['shapes:delta'],
+          lastPurchasedCosmetic: { category: 'shapes', id: 'delta' },
+        },
+        [
+          { op: 'purchaseShape', id: 'delta' },
+          { op: 'purchaseShape', id: 'sickle' },
+          { op: 'purchaseColor', id: 'gold' },
+          { op: 'purchaseColor', id: 'ice' },
+        ],
+      ),
     );
   }
 

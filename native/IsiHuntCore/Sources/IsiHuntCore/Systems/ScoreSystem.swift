@@ -16,8 +16,8 @@ import Foundation
 /// Reichweite, bevor das Fenster ablaeuft, rettet ein weisses die Kette - man
 /// bezahlt mit einer Stufe, die stehen bleibt.
 ///
-/// Nicht portiert: `trailTierForSeries` und die `SERIES_TRAIL_*`-Werte. Die
-/// Spur ist Darstellung und gehoert in die App (siehe `GameConfig.swift`).
+/// Die Werte der Serienspur stehen in `GameConfig`; hier nur die Regel, welche
+/// Stufe bei welcher Serie gilt (`ScoreRules.trailTierForSeries`).
 
 /// Was ein einzelner Fang ergeben hat.
 public struct CollectOutcome: Sendable, Equatable {
@@ -57,6 +57,18 @@ public struct SeriesAgility: Sendable, Equatable {
 }
 
 public enum ScoreRules {
+    /// Die Spurstufe zu einer Serie, `nil` unter der ersten Stufe - dann bleibt
+    /// die Spur im ruhigen Grundzustand. Liefert die ganze Stufe, nicht nur
+    /// Laenge und Farbe: Dichte, Groesse und Deckkraft gehoeren dazu, sonst ist
+    /// die Schleife auf hellem Hintergrund kaum zu sehen.
+    public static func trailTierForSeries(_ series: Int) -> SeriesTrailTier? {
+        var hit: SeriesTrailTier?
+        for tier in GameConfig.seriesTrailTiers where series >= tier.minSeries {
+            hit = tier
+        }
+        return hit
+    }
+
     public static func multiplierForCombo(_ combo: Int) -> Double {
         let balance = Balance.shared
         let c = Double(combo)

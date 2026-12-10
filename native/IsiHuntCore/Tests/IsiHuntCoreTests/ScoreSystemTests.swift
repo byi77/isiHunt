@@ -581,6 +581,29 @@ struct ScoreGoldenTests {
             #expect(actual.accelResponse == expected["accelResponse"].double)
         }
 
+        // Die Stufenliste selbst: Swift darf keine Zahl anders fuehren als TS.
+        let tiers = t["trailTiers"].array
+        #expect(tiers.count == GameConfig.seriesTrailTiers.count)
+        for (tier, e) in zip(GameConfig.seriesTrailTiers, tiers) {
+            #expect(tier.minSeries == e["minSeries"].int)
+            #expect(tier.lifespanMs == e["lifespanMs"].double)
+            #expect(Double(tier.color) == e["color"].double)
+            #expect(tier.frequencyMs == e["frequencyMs"].double)
+            #expect(tier.scale == e["scale"].double)
+            #expect(tier.alpha == e["alpha"].double)
+            #expect(tier.points == e["points"].int)
+        }
+        for (series, e) in zip(combos, t["trailTierForSeries"].array) {
+            let actual = ScoreRules.trailTierForSeries(series)
+            if case .null = e {
+                #expect(actual == nil, "Serie \(series)")
+            } else {
+                #expect(actual?.minSeries == e["minSeries"].int, "Serie \(series)")
+                #expect(actual?.lifespanMs == e["lifespanMs"].double, "Serie \(series)")
+                #expect(Double(actual?.color ?? 0) == e["color"].double, "Serie \(series)")
+            }
+        }
+
         for row in t["display"].array {
             #expect(ScoreRules.seriesDisplayValue(combo: row["combo"].int, holdProgress: row["hold"].int) == row["value"].double)
         }
@@ -661,5 +684,69 @@ struct ScoreGoldenTests {
         for id in RarityId.allCases {
             #expect(stats.collected[id] == expected["collected"][id.rawValue].int)
         }
+    }
+}
+
+@Suite("trailTierForSeries")
+struct TrailTierTests {
+    private let tiers = GameConfig.seriesTrailTiers
+
+    @Test("gibt ohne laufende Serie keine Schleife")
+    func none() {
+        #expect(ScoreRules.trailTierForSeries(0) == nil)
+    }
+
+    @Test("liefert fuer jede konfigurierte Stufe genau deren Werte")
+    func everyTier() {
+        for tier in tiers {
+            #expect(ScoreRules.trailTierForSeries(tier.minSeries) == tier)
+        }
+    }
+
+    @Test("ist ab der ersten Serie sichtbar")
+    func visibleFromFirst() {
+        // Ein Spieler soll sofort sehen, dass seine Serie laeuft.
+        #expect(tiers[0].minSeries == 1)
+        #expect(ScoreRules.trailTierForSeries(1) != nil)
+    }
+
+    @Test("hebt sich in jeder Stufe deutlich vom Grundzustand ab")
+    func distinctFromBase() {
+        for tier in tiers {
+            #expect(tier.lifespanMs > GameConfig.seriesTrailBaseLifespanMs)
+            #expect(tier.frequencyMs < GameConfig.seriesTrailBaseFrequencyMs)
+            #expect(tier.scale > GameConfig.seriesTrailBaseScale)
+            #expect(tier.alpha > GameConfig.seriesTrailBaseAlpha)
+        }
+    }
+
+    @Test("steigert jede Stufe gegenueber ihrer Vorgaengerin")
+    func rising() {
+        for (before, now) in zip(tiers, tiers.dropFirst()) {
+            #expect(now.minSeries > before.minSeries)
+            #expect(now.lifespanMs >= before.lifespanMs)
+            #expect(now.frequencyMs <= before.frequencyMs)
+            #expect(now.scale > before.scale)
+        }
+    }
+
+    @Test("haelt eine Stufe bis zur naechsten")
+    func holdsUntilNext() {
+        #expect(ScoreRules.trailTierForSeries(tiers[1].minSeries - 1)?.color == tiers[0].color)
+    }
+
+    @Test("deckelt die Laenge, damit die Spur das Spielfeld nicht verdeckt")
+    func capsLength() {
+        let longest = tiers.map(\.lifespanMs).max()
+        #expect(ScoreRules.trailTierForSeries(500)?.lifespanMs == longest)
+    }
+
+    @Test("haelt die Lesbarkeit der Kernspur vom weichen Glow getrennt")
+    func coreVersusGlow() {
+        #expect(GameConfig.seriesTrailGlowWidthMultiplier > 1)
+        #expect(GameConfig.seriesTrailGlowAlpha > 0)
+        #expect(GameConfig.seriesTrailGlowAlpha < 0.5)
+        #expect(GameConfig.seriesTrailCoreMinAlpha > 0.25)
+        #expect(GameConfig.seriesTrailCoreMinAlpha <= 1)
     }
 }

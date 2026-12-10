@@ -51,6 +51,17 @@ struct ConfigTests {
             "SERIES_HOLD_CATCHES_PER_STEP": Double(GameConfig.seriesHoldCatchesPerStep),
             "SERIES_RESCUE_GRACE_MULTIPLIER": GameConfig.seriesRescueGraceMultiplier,
             "SERIES_AGILITY_BLEND_MS": GameConfig.seriesAgilityBlendMs,
+            "SERIES_TRAIL_LINE_WIDTH": GameConfig.seriesTrailLineWidth,
+            "SERIES_TRAIL_GLOW_WIDTH_MULTIPLIER": GameConfig.seriesTrailGlowWidthMultiplier,
+            "SERIES_TRAIL_GLOW_ALPHA": GameConfig.seriesTrailGlowAlpha,
+            "SERIES_TRAIL_CORE_MIN_ALPHA": GameConfig.seriesTrailCoreMinAlpha,
+            "SERIES_TRAIL_SAMPLE_MS": GameConfig.seriesTrailSampleMs,
+            "SERIES_TRAIL_SMOOTHING_DIVISIONS": Double(GameConfig.seriesTrailSmoothingDivisions),
+            "SERIES_TRAIL_IDLE_TICKS_PER_DROP": Double(GameConfig.seriesTrailIdleTicksPerDrop),
+            "SERIES_TRAIL_BASE_LIFESPAN_MS": GameConfig.seriesTrailBaseLifespanMs,
+            "SERIES_TRAIL_BASE_FREQUENCY_MS": GameConfig.seriesTrailBaseFrequencyMs,
+            "SERIES_TRAIL_BASE_SCALE": GameConfig.seriesTrailBaseScale,
+            "SERIES_TRAIL_BASE_ALPHA": GameConfig.seriesTrailBaseAlpha,
             "SAVE_VERSION": Double(GameConfig.saveVersion),
             // Aus balance.ts weitergereicht - in Swift nur ueber `Balance`.
             "RARE_CATCHES_PER_BONUS_COIN": b.rareCatchesPerBonusCoin,
@@ -83,7 +94,7 @@ struct ConfigTests {
         // Darstellung, die bewusst in der App bleibt. Ein neuer TS-Wert, der
         // in keiner der beiden Listen steht, laesst den Test scheitern - so
         // muss jemand entscheiden, ob er Regel oder Darstellung ist.
-        let presentationPrefixes = ["TALENT_", "SCROLL_", "SERIES_TRAIL_", "RARITY_", "PLAYER_TRAIL_"]
+        let presentationPrefixes = ["TALENT_", "SCROLL_", "RARITY_", "PLAYER_TRAIL_"]
         let expected = Self.config["gameConfig"].object
         for (key, value) in expected {
             if let swift = ported[key] {
