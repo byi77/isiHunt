@@ -20,8 +20,8 @@
  *
  * ## Aufruf
  *
- *     npm run memory:save          Repo  <- ~/.claude   (vor dem Commit)
- *     npm run memory:load          Repo  -> ~/.claude   (nach dem Klonen)
+ *     npm run memory:save          Abgleich in beide Richtungen (vor dem Commit)
+ *     npm run memory:load          dasselbe (nach dem Klonen / nach git pull)
  *     npm run memory:check         nur melden, nichts schreiben
  *
  * Exit-Code 0 = in Ordnung. Bei `--check` bedeutet 1: die Staende weichen ab.
@@ -93,47 +93,114 @@ function lies(ordner) {
 }
 
 /**
- * Schreibt `quelle` nach `ziel` und entfernt dort, was in der Quelle fehlt.
+ * Stand des letzten Abgleichs auf diesem Rechner: Dateiname -> Inhalt.
  *
- * Das Loeschen ist Absicht: Eine Memory, die als falsch erkannt und geloescht
- * wurde, muss auch auf dem anderen Rechner verschwinden. Ohne diesen Schritt
- * kaeme sie beim naechsten Sync aus dem Ziel zurueck.
+ * Liegt neben dem Memory-Ordner, nicht darin, und ist kein `.md` - Claude
+ * liest ihn also nicht als Erinnerung, und er reist nicht ins Repo. Er muss
+ * rechnerlokal sein, denn er beantwortet die Frage "was hat DIESER Rechner
+ * zuletzt gesehen?".
  */
-function schreibe(quelle, ziel, richtung) {
-  mkdirSync(ziel, { recursive: true });
+const STAND = join(dirname(IN_CLAUDE), 'memory-sync-stand.json');
 
-  const vorher = lies(ziel);
-  const nachher = lies(quelle);
-  let neu = 0;
-  let geaendert = 0;
-  let entfernt = 0;
+function liesStand() {
+  if (!existsSync(STAND)) return new Map();
+  return new Map(Object.entries(JSON.parse(readFileSync(STAND, 'utf8'))));
+}
 
-  for (const [name, inhalt] of nachher) {
-    const alt = vorher.get(name);
-    if (alt === inhalt) continue;
-    writeFileSync(join(ziel, name), inhalt, 'utf8');
-    if (alt === undefined) neu++;
-    else geaendert++;
+/** Der Index ist eine Liste von Zeilen; zwei Staende lassen sich vereinen. */
+const INDEX = 'MEMORY.md';
+
+function vereineIndex(lokal, repo) {
+  const zeilen = lokal.split('\n').filter((z) => z.trim() !== '');
+  for (const z of repo.split('\n')) {
+    if (z.trim() !== '' && !zeilen.includes(z)) zeilen.push(z);
+  }
+  return zeilen.join('\n') + '\n';
+}
+
+/**
+ * Gleicht `~/.claude` und Repo in beide Richtungen ab - als Dreiwege-Abgleich
+ * gegen den Stand des letzten Abgleichs.
+ *
+ * Warum nicht einfach eine Seite spiegeln: Das alte `save` kopierte
+ * `~/.claude` ins Repo und loeschte dort alles, was lokal fehlte. Auf einem
+ * Rechner, auf dem `memory:load` nie lief, der aber schon eine eigene
+ * Erinnerung hatte, loeschte ein `/finish` so sechs Erinnerungen der anderen
+ * Rechner (2026-12-10). Und ein `git pull` mit geaenderter Erinnerung wurde
+ * vom naechsten `save` mit dem alten lokalen Stand ueberschrieben.
+ *
+ * Der Stand des letzten Abgleichs trennt die Faelle: Hat sich nur eine Seite
+ * gegenueber dem Stand bewegt, gewinnt sie - auch eine Loeschung, damit eine
+ * als falsch erkannte Erinnerung ueberall verschwindet. Haben sich beide
+ * bewegt, wird der Index vereint; jede andere Datei ist ein Konflikt, und es
+ * wird nichts geschrieben. Ohne Stand (erster Lauf) gilt "nie gesehen": Was
+ * nur auf einer Seite liegt, wird auf die andere kopiert, nie geloescht.
+ */
+function gleicheAb(richtung) {
+  const lokal = lies(IN_CLAUDE);
+  const repo = lies(IM_REPO);
+  const stand = liesStand();
+
+  const ergebnis = new Map();
+  const konflikte = [];
+  const namen = new Set([...lokal.keys(), ...repo.keys(), ...stand.keys()]);
+
+  for (const name of [...namen].sort()) {
+    const l = lokal.get(name);
+    const r = repo.get(name);
+    const b = stand.get(name);
+    if (l === r) {
+      if (l !== undefined) ergebnis.set(name, l);
+    } else if (l === b) {
+      if (r !== undefined) ergebnis.set(name, r);
+    } else if (r === b) {
+      if (l !== undefined) ergebnis.set(name, l);
+    } else if (name === INDEX && l !== undefined && r !== undefined) {
+      ergebnis.set(name, vereineIndex(l, r));
+    } else if (b === undefined && (l === undefined || r === undefined)) {
+      // Ohne Stand ist "fehlt auf einer Seite" kein Loeschwunsch.
+      ergebnis.set(name, l ?? r);
+    } else {
+      konflikte.push(name);
+    }
   }
 
-  for (const name of vorher.keys()) {
-    if (nachher.has(name)) continue;
-    rmSync(join(ziel, name));
-    entfernt++;
+  if (konflikte.length > 0) {
+    console.error(`${richtung}: abgebrochen, nichts geschrieben.`);
+    console.error('Auf beiden Seiten seit dem letzten Abgleich geaendert:');
+    for (const name of konflikte) console.error(`  ${name}`);
+    console.error(`Von Hand angleichen (Repo: ${IM_REPO}, lokal: ${IN_CLAUDE}), dann erneut.`);
+    process.exit(1);
   }
 
-  const summe = neu + geaendert + entfernt;
-  if (summe === 0) {
-    console.log(`${richtung}: unveraendert (${nachher.size} Dateien).`);
+  const zaehler = { repo: 0, lokal: 0 };
+  for (const [seite, ordner, vorher] of [
+    ['repo', IM_REPO, repo],
+    ['lokal', IN_CLAUDE, lokal],
+  ]) {
+    mkdirSync(ordner, { recursive: true });
+    for (const [name, inhalt] of ergebnis) {
+      if (vorher.get(name) === inhalt) continue;
+      writeFileSync(join(ordner, name), inhalt, 'utf8');
+      zaehler[seite]++;
+    }
+    for (const name of vorher.keys()) {
+      if (ergebnis.has(name)) continue;
+      rmSync(join(ordner, name));
+      zaehler[seite]++;
+    }
+  }
+
+  writeFileSync(STAND, JSON.stringify(Object.fromEntries(ergebnis), null, 2), 'utf8');
+
+  if (zaehler.repo + zaehler.lokal === 0) {
+    console.log(`${richtung}: unveraendert (${ergebnis.size} Dateien).`);
   } else {
-    const teile = [];
-    if (neu) teile.push(`${neu} neu`);
-    if (geaendert) teile.push(`${geaendert} geaendert`);
-    if (entfernt) teile.push(`${entfernt} entfernt`);
-    console.log(`${richtung}: ${teile.join(', ')} (${nachher.size} Dateien gesamt).`);
+    console.log(
+      `${richtung}: ${zaehler.repo} Aenderung(en) im Repo, ${zaehler.lokal} in ~/.claude ` +
+        `(${ergebnis.size} Dateien gesamt).`,
+    );
   }
-
-  return summe;
 }
 
 /** Meldet Abweichungen, ohne etwas zu schreiben. */
@@ -170,22 +237,11 @@ const modus = process.argv[2];
 
 if (modus === '--check') {
   process.exit(pruefe());
-} else if (modus === '--load') {
-  if (lies(IM_REPO).size === 0) {
-    console.log('Im Repo liegt keine Memory - nichts zu laden.');
-    process.exit(0);
-  }
-  schreibe(IM_REPO, IN_CLAUDE, `Repo -> ${IN_CLAUDE}`);
-} else if (modus === '--save') {
-  // Ein leerer Claude-Ordner darf die versionierte Memory nicht loeschen: Das
-  // passiert auf einem frisch geklonten Rechner, auf dem `memory:load` noch
-  // nicht lief - dort waere `save` ein stiller Datenverlust.
-  if (lies(IN_CLAUDE).size === 0) {
-    console.log(`Kein Memory-Ordner unter ${IN_CLAUDE} - nichts zu sichern.`);
-    console.log('Auf einem neuen Rechner zuerst: npm run memory:load');
-    process.exit(0);
-  }
-  schreibe(IN_CLAUDE, IM_REPO, `~/.claude -> Repo`);
+} else if (modus === '--load' || modus === '--save') {
+  // Beide Richtungen sind derselbe Abgleich: Er verliert in keiner Richtung
+  // etwas, also gibt es keinen Grund mehr, sie zu unterscheiden. Die Namen
+  // bleiben, weil /finish, /start und die Doku sie nennen.
+  gleicheAb(modus === '--save' ? '~/.claude -> Repo' : 'Repo -> ~/.claude');
 } else {
   console.error('Aufruf: sync-memory.mjs --save | --load | --check');
   process.exit(2);

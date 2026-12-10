@@ -1888,19 +1888,32 @@ Verkehr, echtes Risiko, fuer 2,5 KB Nutzen.
 `scripts/sync-memory.mjs` fasst deshalb nur `*.md` im `memory/`-Ordner an:
 
 ```bash
-npm run memory:save     # ~/.claude -> Repo   (vor dem Commit; /finish macht das)
-npm run memory:load     # Repo -> ~/.claude   (einmal nach dem Klonen)
+npm run memory:save     # Abgleich in beide Richtungen (vor dem Commit; /finish macht das)
+npm run memory:load     # derselbe Abgleich (nach dem Klonen, nach git pull)
 npm run memory:check    # nur melden, nichts schreiben
 ```
 
-Zwei Eigenschaften, die beim Bauen Absicht waren:
+**Dreiwege-Abgleich statt Spiegeln.** Bis 2026-12-10 kopierte `save` den
+lokalen Stand ins Repo und loeschte dort alles, was lokal fehlte. Abgesichert
+war nur der leere lokale Ordner. Auf dem Mac, auf dem `memory:load` nie lief,
+der aber schon eine eigene Erinnerung hatte, haette ein `/finish` so sechs
+Erinnerungen der anderen Rechner geloescht; ein `git pull` mit geaenderter
+Erinnerung waere vom naechsten `save` ebenso still ueberschrieben worden.
 
-- **Loeschungen werden propagiert.** Eine als falsch erkannte Erinnerung muss
-  auch drueben verschwinden — sonst kaeme sie beim naechsten Abgleich zurueck.
-- **Ein leerer `~/.claude`-Ordner loescht nichts.** Genau dieser Fall tritt auf
-  einem frisch geklonten Rechner ein, auf dem `memory:load` noch nicht lief;
-  ohne die Abfrage wuerde ein `/finish` dort die versionierte Erinnerung
-  loeschen. `--save` bricht deshalb ab und verweist auf `--load`.
+Heute merkt sich jeder Rechner in `~/.claude/projects/<slug>/memory-sync-stand.json`
+(neben dem Memory-Ordner, kein `.md`, nicht im Repo), welchen Stand er beim
+letzten Abgleich gesehen hat. Je Datei gilt:
+
+- **Nur eine Seite hat sich seither bewegt:** sie gewinnt, auch mit einer
+  Loeschung - eine als falsch erkannte Erinnerung verschwindet so ueberall.
+- **Beide Seiten haben sich bewegt:** `MEMORY.md` wird zeilenweise vereint,
+  jede andere Datei ist ein Konflikt. Dann bricht das Skript mit Exit 1 ab und
+  schreibt nichts.
+- **Kein Stand vorhanden (erster Lauf):** was nur auf einer Seite liegt, wird
+  auf die andere kopiert, nie geloescht.
+
+Damit verlieren `save` und `load` in keiner Richtung etwas und tun dasselbe;
+die beiden Namen bleiben, weil `/start`, `/finish` und diese Doku sie nennen.
 
 Der Ordnername leitet sich vom Projektpfad ab (`C:\Git\isiHunt` →
 `C--Git-isiHunt`). Das Skript berechnet ihn aus dem tatsaechlichen Pfad und
