@@ -33,9 +33,12 @@ final class HudNode: SKNode {
     private var shownSeconds = -1
     private var timerCritical = false
 
-    /// - Parameter accent: Polarlichtfarbe der Welt (Stil D) - Sternenweide
-    ///   ergibt das abgenommene Tuerkis.
-    init(space: GameSpace, accent: UInt32) {
+    /// - Parameters:
+    ///   - accent: Polarlichtfarbe der Welt (Stil D) - Sternenweide ergibt das
+    ///     abgenommene Tuerkis.
+    ///   - caption: Modus-Zeile unter der Serie ("RUNDE 2 · ... · ZIEL 1.900",
+    ///     "TAGESLAUF"); Solo zeigt keine.
+    init(space: GameSpace, accent: UInt32, caption: String? = nil) {
         self.accent = accent
         let playWidth = space.width - GameConfig.playfieldPaddingX * 2
         timerLine = SKSpriteNode(color: UIColor(hex: accent),
@@ -75,6 +78,14 @@ final class HudNode: SKNode {
 
         for child in [timerGlow, seriesGlow, scoreLabel, timerLabel, seriesLabel, timerLine, comboLine] as [SKNode] {
             addChild(child)
+        }
+        if let caption {
+            let label = RoundedText.label()
+            RoundedText.set(label, caption, size: HudCaptionStyle.fontSize, weight: .medium,
+                            color: UIColor(hex: PaletteHex.gold, alpha: HudCaptionStyle.alpha),
+                            kern: HudCaptionStyle.kern)
+            label.position = space.scenePoint(space.width / 2, HudCaptionStyle.y)
+            addChild(label)
         }
         setScore(0)
         setCombo(combo: 0, multiplier: 1, holdProgress: 0, rescueReady: false)

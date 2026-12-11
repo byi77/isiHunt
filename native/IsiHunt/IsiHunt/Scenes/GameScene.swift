@@ -6,11 +6,13 @@ import SpriteKit
 protocol GameSceneDelegate: AnyObject {
     func runPaused(reason: GameScene.PauseReason)
     func runResumed()
-    func runFinished(_ summary: RunSummary)
+    func runFinished(_ outcome: RunOutcome)
     func runAborted()
 }
 
-/// Die Simulation eines Solo-Runs - Port von `src/scenes/GameScene.ts`.
+/// Die Simulation eines Runs - Port von `src/scenes/GameScene.ts`. Solo,
+/// Endlos-Runde, Tageslauf und Bot-Duell teilen dieselbe Simulation; was sie
+/// unterscheidet, steht in `RunSetup` und `RunFinisher`.
 ///
 /// Verantwortung wie in TS strikt begrenzt: Spielfeld aufbauen, Objekte
 /// bewegen, Treffer erkennen, Zeit herunterzaehlen. Punkte und Serie liegen in
@@ -51,16 +53,23 @@ final class GameScene: SKScene, SKSceneLocating {
     /// Zuletzt gemeldeter Stand des Serienfensters - haelt die HUD-Arbeit knapp.
     var lastComboWindowRatio = 0.0
     var frameStats = FrameStats()
-    /// Endlos: spaete Runden zeigen Relikte kuerzer. Solo immer 1.
-    let lifetimeFactor = 1.0
+    /// Endlos: spaete Runden zeigen Relikte kuerzer. Sonst 1.
+    var lifetimeFactor: Double { setup.lifetimeFactor }
+    /// Endlos: Die Wiedergeburt gilt fuer die ganze Sitzung, nicht je Runde.
+    var rescueUsedThisRound = false
+    /// Ring um die Figur, solange die mitgenommene Serie geschuetzt ist.
+    var shieldRing: SKShapeNode?
+    var shieldElapsedMs = 0.0
 
     private var clock = FrameClock()
     private(set) var runPaused = false
+    /// Duell und Tageslauf: Der Pausenbildschirm steht, die Runde laeuft weiter.
+    private var pauseOverlayOnly = false
     private var countdownStep = GameConfig.countdownSteps
     private var countdownElapsedMs = 0.0
     /// Nach dem Rundenende: Restzeit bis zum Ergebnis, und was es zeigt.
     var lingerRemainingMs = 0.0
-    var finishedSummary: RunSummary?
+    var finishedOutcome: RunOutcome?
 
     private let countdownLabel = RoundedText.label()
     private let countdownGlow = SKSpriteNode(texture: Textures.glow)
@@ -77,7 +86,7 @@ final class GameScene: SKScene, SKSceneLocating {
         )
         scoring = setup.makeScoring()
         spawner = setup.makeSpawner(playfield: space.playfield)
-        hud = HudNode(space: space, accent: setup.style.deep.auroraA)
+        hud = HudNode(space: space, accent: setup.style.deep.auroraA, caption: setup.hudCaption)
         haptics = Haptics(enabled: setup.hapticsEnabled)
         super.init(size: space.size)
         scaleMode = .aspectFit
@@ -102,7 +111,9 @@ final class GameScene: SKScene, SKSceneLocating {
         world.addChild(player.node)
         hud.zPosition = ZLayer.hud
         hud.setTimer(remainingMs: remainingMs, totalMs: totalMs)
+        hud.setScore(setup.scoreOffset)
         addChild(hud)
+        showCarriedSeries()
         haptics.prepare()
         sound.prepare(enabled: setup.soundEnabled)
         startCountdown()
@@ -199,6 +210,7 @@ final class GameScene: SKScene, SKSceneLocating {
         guard phase == .countdown else { return }
         phase = .running
         spawner.reset()
+        announceCarriedSeries()
     }
 
     // MARK: Frame
@@ -215,6 +227,9 @@ final class GameScene: SKScene, SKSceneLocating {
             // Bewegung ist schon im Countdown aktiv, damit er nicht wie ein
             // kaputter Touch-Start wirkt (GameScene.ts update).
             updatePlayer(dtSec: dtSec)
+            // Der Ring steht schon im Countdown: Man soll sehen, dass die
+            // Serie geschuetzt in die Runde geht, bevor sie laeuft.
+            updateShieldRing(deltaMs: 0)
             advanceCountdown(delta)
         case .running:
             // Reihenfolge wie GameScene.ts update() - sie ist Regel: Der Fang
@@ -222,6 +237,7 @@ final class GameScene: SKScene, SKSceneLocating {
             // Spawn sieht die Figur schon an ihrer neuen Stelle.
             updatePlayer(dtSec: dtSec)
             updateCombo(deltaMs: delta)
+            updateShieldRing(deltaMs: delta)
             updatePendingCollectibles(deltaMs: delta)
             updateCollectibles(dtSec: dtSec, deltaMs: delta)
             player.updateComboRing(ratio: scoring.comboTimerRatio)
@@ -270,18 +286,25 @@ final class GameScene: SKScene, SKSceneLocating {
     /// nach dem Ende ist die Szene schon auf dem Weg zum Ergebnis.
     func togglePause() {
         guard phase == .running else { return }
-        if runPaused { resume() } else { pause(.manual) }
+        if runPaused || pauseOverlayOnly { resume() } else { pause(.manual) }
     }
 
     /// GameScene.ts `pauseForInterruption`: pausiert nur, setzt nie fort.
     /// Wer aus einem Anruf zurueckkommt, hat den Finger noch nicht auf dem
     /// Glas - fortgesetzt wird ueber den Knopf im Pausenbildschirm.
     func pauseForInterruption() {
-        guard phase == .running, !runPaused else { return }
+        guard phase == .running, !runPaused, !pauseOverlayOnly else { return }
         pause(.interrupted)
     }
 
     private func pause(_ reason: PauseReason) {
+        // GameScene.ts `togglePause`: Im Duell und Tageslauf wird nur der
+        // Bildschirm gezeigt - die Simulation laeuft weiter (Fairness).
+        guard setup.pausesSimulation else {
+            pauseOverlayOnly = true
+            runDelegate?.runPaused(reason: reason)
+            return
+        }
         sound.paused(manual: reason == .manual)
         runPaused = true
         isPaused = true
@@ -289,6 +312,11 @@ final class GameScene: SKScene, SKSceneLocating {
     }
 
     func resume() {
+        if pauseOverlayOnly {
+            pauseOverlayOnly = false
+            runDelegate?.runResumed()
+            return
+        }
         guard runPaused else { return }
         runPaused = false
         isPaused = false
@@ -306,6 +334,7 @@ final class GameScene: SKScene, SKSceneLocating {
         phase = .ended
         clearPendingCollectibles()
         runPaused = false
+        pauseOverlayOnly = false
         isPaused = false
         runDelegate?.runAborted()
     }

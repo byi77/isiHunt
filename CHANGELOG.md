@@ -9,6 +9,13 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Swift port, phase 3 (2026-12-11)
+
+- Replace the native app's world picker with a main menu in style D: the deep-sea backdrop with the selected world's painted planet and the player's 3D ship behind glass panels for level, XP, coins, talent points, world choice with stars, next goal and the HUNT button.
+- Add the native talents, shop (buy and equip ship shape, colour and aura with a live 3D preview), collection, achievements and settings pages; settings only offer what works without the server.
+- Add endless mode (rounds with growing factor, checkpoint talent picks, protected series), the daily run (one reward per day) and the local bot duel (talent draft, rematch) to the native app, with `EndlessSystem` and the daily reward rules in `IsiHuntCore` checked against TypeScript fixtures (306 Swift tests).
+- Restyle the native result screen, endless checkpoint and pause in style D.
+
 ### Changed — countdown voice (2026-12-11)
 
 - Replace the countdown voice ("Drei, Zwei, Eins, Los geht's!") in the web version and the native app: a Qwen3-TTS clone of the project's own synthetic voice 6, picked per line from six takes and processed with compression, presence and a short room (ADR-0045).

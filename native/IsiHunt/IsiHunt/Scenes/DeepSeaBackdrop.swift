@@ -26,7 +26,9 @@ final class DeepSeaBackdrop: SKNode {
         let baseAlpha: Double
     }
 
-    init(size: CGSize, palette: DeepSeaPalette) {
+    /// - Parameter showsPlanet: Das Menue zeigt den Weltplaneten gross in der
+    ///   Mitte; ein zweiter unten rechts waere dort eine Dopplung.
+    init(size: CGSize, palette: DeepSeaPalette, showsPlanet: Bool = true) {
         self.size = size
         let discDiameter = Double(size.width) * BackdropStyle.planetWidthFraction
         planet = PlanetSprite(
@@ -71,12 +73,14 @@ final class DeepSeaBackdrop: SKNode {
         atmosphere.alpha = BackdropStyle.atmosphereAlpha
         atmosphere.position = center
         atmosphere.zPosition = Depth.atmosphere
-        addChild(atmosphere)
 
         planet.position = center
         planet.alpha = BackdropStyle.planetAlpha
         planet.zPosition = Depth.planet
-        addChild(planet)
+        if showsPlanet {
+            addChild(atmosphere)
+            addChild(planet)
+        }
 
         for _ in 0..<BackdropStyle.moteCount {
             let depth = Double.random(in: 0...1)

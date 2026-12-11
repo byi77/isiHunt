@@ -5,7 +5,7 @@ import SceneKit.ModelIO
 import SpriteKit
 
 /// Wie das Schiff eines Spielstands aussieht - aus Shop-Auswahl und Welt.
-struct ShipLook {
+struct ShipLook: Equatable {
     /// Nummer des CC0-Modells `ship1...ship9.obj`.
     let model: Int
     let hullTint: UInt32
@@ -16,7 +16,7 @@ struct ShipLook {
     /// hier mit dem ersten Modell, bis die Formen nativ nachgebaut sind.
     static func of(save: SaveData, worldStyle: WorldStyle) -> ShipLook {
         let shape = Shop.shape(save.shipShape)
-        let prefix = "cc0-3d-ship-"
+        let prefix = modelPrefix
         var model = ShipStyle.fallbackModel
         if let asset = shape.threeDAssetId, asset.hasPrefix(prefix),
            let number = Int(asset.dropFirst(prefix.count)), (1...ShipStyle.modelCount).contains(number) {
@@ -28,6 +28,36 @@ struct ShipLook {
         let tint = Shop.shipHullTint(shipColor: save.shipColor, ownedShipColors: save.ownedShipColors)
         return ShipLook(model: model, hullTint: tint, glow: worldStyle.deep.auroraA)
     }
+
+    /// Duell: Grundform, ungefaerbt, Schein in der Weltfarbe - wie
+    /// `versteckeKosmetik` in GameScene.ts.
+    static func neutral(worldStyle: WorldStyle) -> ShipLook {
+        ShipLook(model: ShipStyle.fallbackModel, hullTint: ShipStyle.neutralHullTint, glow: worldStyle.deep.auroraA)
+    }
+
+    /// Anprobe im Shop: Form und Farbe ohne Besitzpruefung - man soll auch
+    /// sehen koennen, was man noch nicht hat.
+    static func preview(shapeId: String, colorId: String, worldStyle: WorldStyle) -> ShipLook {
+        var trial = SaveData()
+        trial.shipShape = shapeId
+        trial.shipColor = colorId
+        trial.ownedShipColors = [colorId]
+        return of(save: trial, worldStyle: worldStyle)
+    }
+
+    /// Ob die Form ein eigenes 3D-Modell traegt. Die uebrigen Formen sind im
+    /// Web 2D-Zeichnungen und fliegen hier vorerst mit dem Ersatzmodell.
+    static func hasOwnModel(shapeId: String) -> Bool {
+        Shop.shape(shapeId).threeDAssetId?.hasPrefix(modelPrefix) ?? false
+    }
+
+    /// Name der Form, deren Modell als Ersatz fliegt.
+    static var fallbackShapeName: String {
+        let asset = "\(modelPrefix)\(ShipStyle.fallbackModel)"
+        return (Shop.shapes.first { $0.threeDAssetId == asset } ?? Shop.shape(Shop.defaultShipShape)).name
+    }
+
+    private static let modelPrefix = "cc0-3d-ship-"
 }
 
 /// Das Schiff als echtes 3D-Modell in SpriteKit (`SK3DNode`), dazu Leuchten,
@@ -55,12 +85,14 @@ final class ShipNode: SKNode {
     private var trailTier: SeriesTrailTier?
     private var trailInitialized = false
 
-    init(look: ShipLook) {
+    /// - Parameter renderOversample: Das Menue zeigt das Schiff vergroessert
+    ///   und braucht dafuer mehr Renderaufloesung als die Runde.
+    init(look: ShipLook, renderOversample: Double = ShipStyle.renderOversample) {
         // Die SK3DNode rendert ihren Viewport in Punkten der Szene. Die Szene
         // ist auf dem Handy kleiner als der Bildschirm in Pixeln (720 Spielpixel
         // auf ~1200 Geraetepixel) - in 1:1 gerendert wurde das Schiff
         // hochgezogen und weich. Deshalb groesser rendern und herunterskalieren.
-        let side = ShipStyle.viewSize * ShipStyle.renderOversample
+        let side = ShipStyle.viewSize * renderOversample
         view3D = SK3DNode(viewportSize: CGSize(width: side, height: side))
         super.init()
 
@@ -95,12 +127,26 @@ final class ShipNode: SKNode {
         view3D.autoenablesDefaultLighting = false
         view3D.isPlaying = true
         view3D.zPosition = Depth.hull
-        view3D.setScale(1 / ShipStyle.renderOversample)
+        view3D.setScale(1 / renderOversample)
         addChild(view3D)
     }
 
     @available(*, unavailable)
     required init?(coder aDecoder: NSCoder) { fatalError("nur aus Code") }
+
+    /// Tauscht Rumpf und Farben im laufenden Knoten. Warum nicht einfach ein
+    /// neuer `ShipNode`: Jede `SK3DNode` richtet beim ersten Bild ihren
+    /// eigenen SceneKit-Renderer ein - im Shop hing dadurch jedes Antippen
+    /// einer Anprobe spuerbar.
+    func apply(look: ShipLook) {
+        glow.color = UIColor(hex: look.glow)
+        view3D.scnScene?.rootNode.childNode(withName: Self.rimLightName, recursively: false)?
+            .light?.color = UIColor(hex: look.glow)
+        for child in attitudeNode.childNodes { child.removeFromParentNode() }
+        if let hull = ShipModels.hull(look.model, tint: look.hullTint) {
+            attitudeNode.addChildNode(hull)
+        }
+    }
 
     /// Reihenfolge innerhalb der Figur (`ignoresSiblingOrder`).
     private enum Depth {
@@ -193,6 +239,7 @@ final class ShipNode: SKNode {
     // MARK: 3D-Szene
 
     private static let cameraName = "camera"
+    private static let rimLightName = "rimLight"
 
     private static func makeScene(look: ShipLook, yawNode: SCNNode, attitudeNode: SCNNode) -> SCNScene {
         let scene = SCNScene()
@@ -225,8 +272,10 @@ final class ShipNode: SKNode {
                                                 color: UIColor(hex: ShipStyle.keyLightColor)))
         scene.rootNode.addChildNode(directional(at: ShipStyle.fillLightPosition, level: ShipStyle.fillLightLevel,
                                                 color: UIColor(hex: ShipStyle.fillLightColor)))
-        scene.rootNode.addChildNode(directional(at: ShipStyle.rimLightPosition, level: ShipStyle.rimLightLevel,
-                                                color: UIColor(hex: look.glow)))
+        let rim = directional(at: ShipStyle.rimLightPosition, level: ShipStyle.rimLightLevel,
+                              color: UIColor(hex: look.glow))
+        rim.name = rimLightName
+        scene.rootNode.addChildNode(rim)
 
         scene.rootNode.addChildNode(yawNode)
         yawNode.addChildNode(attitudeNode)

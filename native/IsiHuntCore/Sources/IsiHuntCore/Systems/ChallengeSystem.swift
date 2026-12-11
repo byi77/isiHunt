@@ -142,7 +142,8 @@ public final class ChallengeSystem: @unchecked Sendable {
         return abs(today - parsed) <= SaveConfig.dailyKeyToleranceMs
     }
 
-    private func dailySeed(_ worldId: String, _ key: String) -> String {
+    /// Seed des Tageslaufs: Tag und Welt bestimmen die Abfolge, nicht das Geraet.
+    public static func dailySeed(worldId: String, key: String) -> String {
         "daily-\(key)-\(worldId)"
     }
 
@@ -192,7 +193,7 @@ public final class ChallengeSystem: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let key = dailyKeyForToday()
-        var next = ChallengeState(seed: dailySeed(worldId, key), worldId: worldId)
+        var next = ChallengeState(seed: Self.dailySeed(worldId: worldId, key: key), worldId: worldId)
         next.kind = .daily
         next.dailyKey = key
         next.dailyCompleted = save.load().lastDailyKey == key
@@ -213,26 +214,11 @@ public final class ChallengeSystem: @unchecked Sendable {
             return nil
         }
 
-        let performanceTier = Swift.min(
-            Balance.shared.dailyScoreBonusMaxTiers,
-            Swift.max(0, stats.score) / Balance.shared.dailyScoreBonusStep)
-        let reward = DailyReward(
-            coins: Balance.shared.dailyCompletionBonusCoins + performanceTier * Balance.shared.dailyScoreBonusCoins,
-            xp: Balance.shared.dailyCompletionBonusXp + performanceTier * Balance.shared.dailyScoreBonusXp,
-            performanceTier: performanceTier)
+        let reward = Self.dailyReward(score: stats.score)
         let progression = bonuses.applyDailyBonus(coins: reward.coins, xp: reward.xp)
         save.update { data in
-            data.lastDailyKey = key
-            data.dailyBestScore = Swift.max(data.dailyBestScore, stats.score)
-            data.totalDailyRuns += 1
-            // Ohne angemeldetes Profil gibt es kein Cloud-Ereignis, an das der
-            // serverseitige Bonus sicher gebunden werden kann. Der lokale
-            // Spielstand enthaelt die Belohnung bereits; eine Cloud-Nachholung
-            // wird erst fuer eingeloggte Runs mit Event-ID vorgemerkt.
-            data.pendingDailyKey = eventId == nil ? nil : key
-            data.pendingDailyEventId = eventId
-            data.pendingDailyCoins = eventId == nil ? 0 : progression.coinsGained
-            data.pendingDailyScore = eventId == nil ? 0 : stats.score
+            Self.recordDailyCompletion(
+                &data, key: key, score: stats.score, eventId: eventId, coinsGained: progression.coinsGained)
         }
         current.dailyCompleted = true
         current.dailyRewardCoins = progression.coinsGained
@@ -240,6 +226,59 @@ public final class ChallengeSystem: @unchecked Sendable {
         current.dailyPerformanceTier = reward.performanceTier
         state = current
         return reward
+    }
+
+    /// Belohnung eines Tageslaufs: Grundbonus plus je erreichter Leistungsstufe.
+    public static func dailyReward(score: Int) -> DailyReward {
+        let performanceTier = Swift.min(
+            Balance.shared.dailyScoreBonusMaxTiers,
+            Swift.max(0, score) / Balance.shared.dailyScoreBonusStep)
+        return DailyReward(
+            coins: Balance.shared.dailyCompletionBonusCoins + performanceTier * Balance.shared.dailyScoreBonusCoins,
+            xp: Balance.shared.dailyCompletionBonusXp + performanceTier * Balance.shared.dailyScoreBonusXp,
+            performanceTier: performanceTier)
+    }
+
+    /// Die Merker eines abgeschlossenen Tageslaufs im Spielstand.
+    private static func recordDailyCompletion(
+        _ data: inout SaveData, key: String, score: Int, eventId: String?, coinsGained: Int
+    ) {
+        data.lastDailyKey = key
+        data.dailyBestScore = Swift.max(data.dailyBestScore, score)
+        data.totalDailyRuns += 1
+        // Ohne angemeldetes Profil gibt es kein Cloud-Ereignis, an das der
+        // serverseitige Bonus sicher gebunden werden kann. Der lokale
+        // Spielstand enthaelt die Belohnung bereits; eine Cloud-Nachholung
+        // wird erst fuer eingeloggte Runs mit Event-ID vorgemerkt.
+        data.pendingDailyKey = eventId == nil ? nil : key
+        data.pendingDailyEventId = eventId
+        data.pendingDailyCoins = eventId == nil ? 0 : coinsGained
+        data.pendingDailyScore = eventId == nil ? 0 : score
+    }
+
+    /// Was ein verbuchter Tageslauf ergeben hat.
+    public struct DailyCompletion: Sendable, Equatable {
+        public let reward: DailyReward
+        /// Gutgeschriebene Coins samt Level-Coins - TS `dailyRewardCoins`.
+        public let coinsGained: Int
+        public let levelsGained: Int
+    }
+
+    /// `completeDaily` als reine Rechnung auf einem Spielstand, der schon den
+    /// Run enthaelt. So kann die App Run und Tagesbonus in EINEM Schreibvorgang
+    /// sichern (CLAUDE.md: einmal pro Run), statt wie TS dreimal.
+    ///
+    /// `nil`, wenn der Tagesschluessel schon verbucht ist - dieselbe Sperre wie
+    /// `completeDaily`, nur gegen den uebergebenen Stand statt den gespeicherten.
+    public static func applyDailyCompletion(
+        score: Int, key: String, eventId: String? = nil, to data: inout SaveData
+    ) -> DailyCompletion? {
+        guard !key.isEmpty, data.lastDailyKey != key else { return nil }
+        let reward = dailyReward(score: score)
+        let granted = ProgressionSystem.applyDailyBonus(
+            coins: Double(reward.coins), xp: Double(reward.xp), to: &data)
+        recordDailyCompletion(&data, key: key, score: score, eventId: eventId, coinsGained: granted.coinsGained)
+        return DailyCompletion(reward: reward, coinsGained: granted.coinsGained, levelsGained: granted.levelsGained)
     }
 
     @discardableResult

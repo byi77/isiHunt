@@ -145,3 +145,27 @@ enum HudLayout {
     /// Stil D: leichte Sperrung der Serienzeile.
     static let seriesKern: Double = 1.5
 }
+
+/// `SERIES_SHIELD_VISUALS` (effectVisuals.ts): Ring um die Figur, solange die
+/// aus der Endlos-Vorrunde mitgenommene Serie geschuetzt ist.
+enum SeriesShieldStyle {
+    /// Ringradius relativ zum Fangradius, am Anfang und am Ende des Schutzes.
+    static let radiusStart: Double = 1.35
+    static let radiusEnd: Double = 1.05
+    static let lineWidth: Double = 4
+    static let alphaMin: Double = 0.35
+    static let alphaMax: Double = 0.9
+    /// Letzte Sekunde: der Ring flackert, damit sein Ende nicht ueberrascht.
+    static let blinkBelowRatio: Double = 0.34
+    static let blinkPeriodMs: Double = 160
+    static let fillAlpha: Double = 0.08
+}
+
+/// Zeile unter der Serie: Runde und Ziel (Endlos), Tageslauf, Duell -
+/// HudScene.ts `worldText`/`targetText` in einer Zeile.
+enum HudCaptionStyle {
+    static let y: Double = 162
+    static let fontSize: Double = 17
+    static let kern: Double = 1.5
+    static let alpha: Double = 0.85
+}

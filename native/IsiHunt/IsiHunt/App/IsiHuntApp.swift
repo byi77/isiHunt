@@ -13,20 +13,31 @@ struct IsiHuntApp: App {
     }
 }
 
-/// Welcher Bildschirm gerade steht. Phase 3 ersetzt den Starter durch die
-/// echten Menues; der Weg Run -> Ergebnis -> zurueck bleibt.
+/// Welcher Bildschirm gerade steht. Die Unterseiten des Menues (Talente, Shop,
+/// ...) blendet `MenuView` selbst ueber ihrer Kulisse ein. Der Weg
+/// Run -> Ergebnis -> zurueck bleibt.
 enum Screen {
-    case launcher
+    case menu
     case run(RunSetup, id: UUID)
     case result(RunSummary)
+    case challengeResult(ChallengeSummary)
 }
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published var screen = Screen.launcher
-    /// Der Spielstand fuer die Anzeige. Geschrieben wird nur am Rundenende
-    /// (`RunFinisher`) - hier wird nur nachgeladen.
+    @Published var screen = Screen.menu
+    /// Der Spielstand fuer die Anzeige. Geschrieben wird am Rundenende
+    /// (`RunFinisher`) und bei Handlungen in den Menues (`change`).
     @Published private(set) var save: SaveData
+    /// Seite, die das Menue beim naechsten Erscheinen oeffnet - etwa die
+    /// Talentvergabe nach "Rematch" im Duellergebnis.
+    @Published var pendingPage: MenuPage?
+
+    /// Duellzustand ueber alle Bildschirme (Einfuehrung, Runde, Ergebnis) -
+    /// wie das Modul `ChallengeSystem.ts`. Lebt nur, solange die App laeuft.
+    let challenge = ChallengeSystem(save: .shared, bonuses: ProgressionChallengeBonuses(save: .shared))
+    /// Rekord der Endlos-Serien auf diesem Geraet.
+    let endlessRecord = EndlessRecordStore()
 
     init() {
         save = SaveSystem.shared.load()
@@ -42,10 +53,97 @@ final class AppModel: ObservableObject {
         screen = .result(summary)
     }
 
-    func backToLauncher() {
+    // MARK: Endlos
+
+    /// MenuScene.ts `endless`: immer ab Runde 1 in der ersten Welt.
+    func startEndless() {
+        startEndlessRound(EndlessSystem.newSession(id: UUID().uuidString.lowercased()))
+    }
+
+    func startEndlessRound(_ state: EndlessState) {
+        save = SaveSystem.shared.load()
+        screen = .run(RunSetup.endless(state, save: save), id: UUID())
+    }
+
+    /// Ende einer Sitzung - Runde verfehlt oder am Checkpoint ausgestiegen.
+    func finishEndless(_ summary: RunSummary) {
+        if let state = summary.endless { endlessRecord.offer(state) }
+        showResult(summary)
+    }
+
+    // MARK: Tageslauf und Duell
+
+    /// WorldInfoScene.ts `tageslauf`. Schon verbucht heisst: nicht noch einmal.
+    func startDaily(worldId: String) {
+        let state = challenge.startDaily(worldId)
+        guard state.dailyCompleted != true, let key = state.dailyKey else { return }
+        save = SaveSystem.shared.load()
+        screen = .run(RunSetup.daily(worldId: worldId, key: key, save: save), id: UUID())
+    }
+
+    /// DuelSelectScene.ts `startBotChallenge` - ohne Server-Match (Phase 4/5).
+    func prepareBot(worldId: String) {
+        challenge.startBot(worldId, difficulty: ChallengeConfig.botDefaultDifficulty)
+    }
+
+    func startBotRun() {
+        save = SaveSystem.shared.load()
+        guard let setup = RunSetup.bot(challenge, save: save) else { return }
+        screen = .run(setup, id: UUID())
+    }
+
+    /// ChallengeScene.ts `startRematch`: neuer Seed, der Build bleibt als Vorschlag.
+    func rematchBot() {
+        challenge.rematch()
+        pendingPage = .duel
+        backToMenu()
+    }
+
+    func showChallengeResult(_ summary: ChallengeSummary) {
+        save = SaveSystem.shared.load()
+        screen = .challengeResult(summary)
+    }
+
+    func leaveChallenge() {
+        challenge.clear()
+        backToMenu()
+    }
+
+    /// Ergebnis einer Aenderung aus den Menues (Kauf, Ausruesten, Schalter).
+    enum ChangeOutcome {
+        /// Die Regel hat abgelehnt; der Spielstand blieb unberuehrt.
+        case rejected
+        case saved
+        /// Gebucht, aber nicht in den Speicher gekommen - die Anzeige zeigt
+        /// den neuen Stand, darf ihn aber nicht "gespeichert" nennen.
+        case unsaved
+    }
+
+    /// Eine Handlung aus den Menues: frisch laden, die Core-Regel anwenden,
+    /// genau einmal schreiben. Nur auf Tippen, nie im Frame-Takt (CLAUDE.md
+    /// "Der Spielstand wird einmal pro Run geschrieben" gilt sinngemaess:
+    /// kein Schreiben in einer Schleife).
+    ///
+    /// Frisch laden statt `save` zu veraendern: `save` ist nur die Anzeige und
+    /// koennte hinter einem Rundenende zurueckliegen.
+    @discardableResult
+    func change(_ rule: (inout SaveData) -> Bool) -> ChangeOutcome {
+        var next = SaveSystem.shared.load()
+        guard rule(&next) else { return .rejected }
+        let written = SaveSystem.shared.save(next)
+        save = next
+        return written ? .saved : .unsaved
+    }
+
+    /// Fuer Aufrufe, die schon selbst schreiben (`SaveSystem.markCosmeticsSeen`).
+    func reloadSave() {
+        save = SaveSystem.shared.load()
+    }
+
+    func backToMenu() {
         SoundPlayer.shared.suspend()
         save = SaveSystem.shared.load()
-        screen = .launcher
+        screen = .menu
     }
 }
 
@@ -56,12 +154,14 @@ struct RootView: View {
         ZStack {
             Color(hex: PaletteHex.panel).ignoresSafeArea()
             switch model.screen {
-            case .launcher:
-                LauncherView()
+            case .menu:
+                MenuView()
             case let .run(setup, id):
                 RunView(setup: setup).id(id)
             case let .result(summary):
                 ResultView(summary: summary)
+            case let .challengeResult(summary):
+                ChallengeResultView(summary: summary)
             }
         }
         .statusBarHidden()

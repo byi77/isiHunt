@@ -91,4 +91,6 @@ enum PaletteHex {
     static let buttonSurface: UInt32 = 0x202b48
     /// `SERIES_HOLD_VISUALS.color`.
     static let seriesHold: UInt32 = 0xffffff
+    /// `Palette.daily` - Tageslauf und geschuetzte Serie.
+    static let daily: UInt32 = 0x46d7c3
 }

@@ -7,7 +7,12 @@ extension GameScene {
     // MARK: Figur
 
     func updatePlayer(dtSec: Double) {
-        let direction = input.direction(fromX: player.x, fromY: player.y)
+        var direction = input.direction(fromX: player.x, fromY: player.y)
+        #if DEBUG
+        if DebugAutopilot.enabled, direction.x == 0, direction.y == 0 {
+            direction = DebugAutopilot.direction(from: GamePoint(x: player.x, y: player.y), orbs: collectibles)
+        }
+        #endif
         player.move(dtSec: dtSec, direction: direction, bounds: playfield)
         player.syncNode(in: space)
     }
@@ -18,6 +23,7 @@ extension GameScene {
     func updateCombo(deltaMs: Double) {
         let result = scoring.update(deltaMs)
         if result.comboRevived {
+            rescueUsedThisRound = true
             let at = space.scenePoint(player.x, player.y)
             effects.floatingText(at: at, text: "WIEDERGEBURT", color: PaletteHex.gold, size: HudLayout.floatingFontSize)
             effects.rescueFlash(at: at)
@@ -102,7 +108,7 @@ extension GameScene {
         }
         haptics.caught(orb.rarity.id)
 
-        hud.setScore(scoring.currentScore)
+        hud.setScore(setup.scoreOffset + scoring.currentScore)
         player.setSeriesAgility(ScoreRules.agilityForSeries(outcome.combo))
         hud.setCombo(
             combo: outcome.combo, multiplier: outcome.multiplier,
@@ -205,7 +211,7 @@ extension GameScene {
             obstacle.markHit()
             let effectScale = 1 - setup.stats.obstacleResistance
             let at = space.scenePoint(obstacle.x, obstacle.y)
-            if obstacle.mode == .brake {
+            if obstacle.mode == .brake || setup.obstaclesOnlyBrake {
                 player.applySlow(
                     durationMs: GameConfig.worldBrakeDurationMs * effectScale,
                     factor: 1 - (1 - GameConfig.worldBrakeFactor) * effectScale
@@ -238,30 +244,90 @@ extension GameScene {
         if remainingMs <= 0 { endRun() }
     }
 
-    /// GameScene.ts `endRun`, Solo-Zweig. Gerechnet und gespeichert wird
-    /// sofort; das Ergebnis erscheint erst nach `runEndLingerMs`, damit der
-    /// letzte Fang ausklingt.
+    /// GameScene.ts `endRun`. Gerechnet und gespeichert wird sofort; das
+    /// Ergebnis erscheint erst nach `runEndLingerMs`, damit der letzte Fang
+    /// ausklingt.
     func endRun() {
         guard phase != .ended else { return }
         phase = .ended
         clearPendingCollectibles()
-        finishedSummary = RunFinisher.finish(
-            scoring: scoring, world: setup.world, totalMs: totalMs, frameStats: frameStats.summary
+        removeShieldRing()
+        let outcome = RunFinisher.finish(
+            setup: setup, scoring: scoring, frameStats: frameStats.summary,
+            carry: .init(
+                combo: scoring.currentCombo, holdProgress: scoring.currentHoldProgress,
+                rescueUsed: rescueUsedThisRound)
         )
+        finishedOutcome = outcome
         lingerRemainingMs = RunVisuals.runEndLingerMs
-        if let summary = finishedSummary {
-            sound.runEnded(
-                levelsGained: summary.progression.levelsGained,
-                achievements: summary.progression.unlockedAchievementIds.count
-            )
-        }
+        sound.runEnded(levelsGained: outcome.levelsGained, achievements: outcome.achievementCount)
     }
 
     func updateLinger(deltaMs: Double) {
-        guard let summary = finishedSummary else { return }
+        guard let outcome = finishedOutcome else { return }
         lingerRemainingMs -= deltaMs
         if lingerRemainingMs > 0 { return }
-        finishedSummary = nil
-        runDelegate?.runFinished(summary)
+        finishedOutcome = nil
+        runDelegate?.runFinished(outcome)
+    }
+
+    // MARK: Mitgenommene Serie (Endlos)
+
+    /// GameScene.ts `create` (`carriedSeries`): HUD und Figur zeigen die
+    /// Serie der Vorrunde schon im Countdown, samt Schutzring.
+    func showCarriedSeries() {
+        let combo = scoring.currentCombo
+        guard combo > 0 else { return }
+        hud.setCombo(
+            combo: combo, multiplier: scoring.currentMultiplier,
+            holdProgress: scoring.currentHoldProgress, rescueReady: scoring.rescueReady
+        )
+        hud.setComboWindow(ratio: 1)
+        player.setSeriesAgility(ScoreRules.agilityForSeries(combo))
+        guard scoring.shieldRatio > 0 else { return }
+        let ring = SKShapeNode()
+        ring.strokeColor = UIColor(hex: PaletteHex.daily)
+        ring.fillColor = UIColor(hex: PaletteHex.daily, alpha: SeriesShieldStyle.fillAlpha)
+        ring.lineWidth = SeriesShieldStyle.lineWidth
+        ring.zPosition = ZLayer.player - 1
+        world.addChild(ring)
+        shieldRing = ring
+    }
+
+    /// GameScene.ts `announceCarriedSeries`: Der Schutz beginnt jetzt.
+    func announceCarriedSeries() {
+        guard scoring.currentCombo > 0 else { return }
+        effects.floatingText(
+            at: space.scenePoint(player.x, player.y), text: "SERIE GESCH\u{00DC}TZT",
+            color: PaletteHex.daily, size: HudLayout.floatingFontSize
+        )
+    }
+
+    /// GameScene.ts `updateShieldRing`: schrumpft und verblasst mit dem
+    /// Schutz, flackert in der letzten Sekunde, damit sein Ende nicht
+    /// ueberrascht.
+    func updateShieldRing(deltaMs: Double) {
+        guard let ring = shieldRing else { return }
+        let ratio = scoring.shieldRatio
+        if ratio <= 0 {
+            removeShieldRing()
+            return
+        }
+        shieldElapsedMs += deltaMs
+        let style = SeriesShieldStyle.self
+        let blinkOff = ratio < style.blinkBelowRatio && !UIAccessibility.isReduceMotionEnabled
+            && Int((shieldElapsedMs / style.blinkPeriodMs).rounded(.down)) % 2 == 1
+        let radius = player.collectRadius * (style.radiusEnd + (style.radiusStart - style.radiusEnd) * ratio)
+        // Pfad neu statt skalieren: Ein skalierter SKShapeNode zeichnet Linie
+        // und Fuellung unsauber. Ein Kreis je Frame ist billig.
+        ring.path = CGPath(
+            ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2), transform: nil)
+        ring.alpha = blinkOff ? style.alphaMin : style.alphaMin + (style.alphaMax - style.alphaMin) * ratio
+        ring.position = space.scenePoint(player.x, player.y)
+    }
+
+    func removeShieldRing() {
+        shieldRing?.removeFromParent()
+        shieldRing = nil
     }
 }

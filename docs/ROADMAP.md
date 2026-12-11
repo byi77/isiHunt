@@ -8,7 +8,7 @@ steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
 - [x] Phase 1: Regeln als Swift-Paket `native/IsiHuntCore`, gegen Fixtures aus dem TS-Code getestet (2026-12-09)
 - [x] Phase 2: Spielszene vollstaendig in SpriteKit (Welten, Hindernisse, Talente, Effekte), App `native/IsiHunt` im Stil D (ADR-0044) (2026-12-10)
 - [ ] Neue Klaenge und Countdown-Ansage per KI-Sprecher (ElevenLabs)
-- [ ] Phase 3: Menues in SwiftUI
+- [x] Phase 3: Menues in SwiftUI im Stil D: Hauptmenue, Talente, Shop, Sammlung, Erfolge, Optionen, Endlos, Tageslauf, Bot-Duell, Ergebnis (2026-12-11)
 - [ ] Phase 4: Backend ueber `supabase-swift` (Anmeldung, Abgleich, Bestenliste, Outbox, Schluesselbund)
 - [ ] Phase 5: Online-Duell
 - [ ] Phase 6: TestFlight und App Store

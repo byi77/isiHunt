@@ -6,8 +6,10 @@ import SwiftUI
 @MainActor
 final class RunController: ObservableObject, GameSceneDelegate {
     @Published private(set) var pauseReason: GameScene.PauseReason?
+    /// Endlos: Runde geschafft - der Checkpoint steht ueber der Szene.
+    @Published private(set) var checkpoint: EndlessRoundResult?
     private(set) var scene: GameScene?
-    var onFinished: ((RunSummary) -> Void)?
+    var onFinished: ((RunOutcome) -> Void)?
     var onAborted: (() -> Void)?
 
     func makeScene(viewSize: CGSize, setup: RunSetup) {
@@ -21,7 +23,18 @@ final class RunController: ObservableObject, GameSceneDelegate {
 
     func runPaused(reason: GameScene.PauseReason) { pauseReason = reason }
     func runResumed() { pauseReason = nil }
-    func runFinished(_ summary: RunSummary) { onFinished?(summary) }
+
+    func runFinished(_ outcome: RunOutcome) {
+        // Duell und Tageslauf koennen enden, waehrend ihr Pausenbildschirm
+        // steht - die Simulation lief darunter weiter.
+        pauseReason = nil
+        if case let .endless(result) = outcome, result.passed {
+            checkpoint = result
+            return
+        }
+        onFinished?(outcome)
+    }
+
     func runAborted() { onAborted?() }
 }
 
@@ -54,8 +67,14 @@ struct RunView: View {
                     pauseButton
                 }
                 .onAppear {
-                    controller.onFinished = { model.showResult($0) }
-                    controller.onAborted = { model.backToLauncher() }
+                    controller.onFinished = { outcome in
+                        switch outcome {
+                        case let .solo(summary): model.showResult(summary)
+                        case let .endless(result): model.finishEndless(result.summary)
+                        case let .challenge(summary): model.showChallengeResult(summary)
+                        }
+                    }
+                    controller.onAborted = { abort() }
                     // Texturen erst auf die GPU, dann die Szene: Der erste Fang
                     // einer Seltenheit soll nicht ruckeln (Stil D, ARCHITECTURE 7).
                     let size = geo.size
@@ -70,8 +89,17 @@ struct RunView: View {
                 PauseOverlay(
                     reason: reason,
                     talentLines: setup.activeTalentLines,
+                    mode: setup.mode,
+                    tint: setup.style.deep.bottom,
                     onResume: { controller.scene?.resume() },
                     onQuit: { controller.scene?.abortRun() }
+                )
+            }
+            if let checkpoint = controller.checkpoint {
+                EndlessCheckpointView(
+                    result: checkpoint,
+                    onContinue: { model.startEndlessRound($0) },
+                    onExit: { model.finishEndless(checkpoint.summary) }
                 )
             }
         }
@@ -80,6 +108,23 @@ struct RunView: View {
         // Runde, und fortgesetzt wird ohnehin nur von Hand.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { controller.scene?.pauseForInterruption() }
+        }
+    }
+
+    /// GameScene.ts `abortRun`: zurueck ins Menue. Endlos: Die abgebrochene
+    /// Runde zaehlt nicht, die schon verbuchten Runden aber - sie stehen
+    /// laengst im Spielstand, also auch im Rekord.
+    private func abort() {
+        switch setup.mode {
+        case let .endless(state) where state.round > 1:
+            var completed = state
+            completed.round = state.round - 1
+            model.endlessRecord.offer(completed)
+            model.backToMenu()
+        case .bot, .daily:
+            model.leaveChallenge()
+        default:
+            model.backToMenu()
         }
     }
 
@@ -114,59 +159,91 @@ struct RunView: View {
 struct PauseOverlay: View {
     let reason: GameScene.PauseReason
     let talentLines: [ActiveTalentLine]
+    let mode: RunMode
+    /// Weltfarbe der laufenden Runde fuer das Glas.
+    let tint: UInt32
     let onResume: () -> Void
     let onQuit: () -> Void
+    /// HudScene.ts `quitArmed`: Im Endlosmodus kostet ein Fehltipp die ganze
+    /// Serie - der erste Tipp fragt nur nach.
+    @State private var quitArmed = false
+
+    private var isEndless: Bool {
+        if case .endless = mode { return true }
+        return false
+    }
+
+    /// Duell und Tageslauf halten unter dem Bildschirm nicht an.
+    private var keepsRunning: Bool {
+        switch mode {
+        case .daily, .bot: true
+        default: false
+        }
+    }
 
     var body: some View {
         ZStack {
-            Color.black.opacity(0.72).ignoresSafeArea()
-            VStack(spacing: 14) {
-                Text(reason == .interrupted ? "ANGEHALTEN" : "PAUSE")
-                    .font(.title.weight(.heavy))
-                    .foregroundStyle(Color(hex: PaletteHex.ink))
-                if reason == .interrupted {
-                    Text("Die App war kurz im Hintergrund.")
-                        .font(.subheadline)
-                        .foregroundStyle(Color(hex: PaletteHex.inkDim))
+            RunOverlayShade()
+            VStack(spacing: ModeStyle.checkpointSpacing) {
+                VStack(spacing: MenuStyle.lineSpacing) {
+                    Text(reason == .interrupted ? "ANGEHALTEN" : "PAUSE")
+                        .font(.system(size: ResultStyle.overlayTitleSize, weight: .heavy, design: .rounded))
+                        .kerning(ResultStyle.overlayTitleKern)
+                        .foregroundStyle(Color(hex: PaletteHex.ink))
+                        .accessibilityAddTraits(.isHeader)
+                    if reason == .interrupted {
+                        Text("Die App war kurz im Hintergrund.")
+                            .font(.system(size: PageStyle.cardBodySize, design: .rounded))
+                            .foregroundStyle(Color(hex: PaletteHex.inkDim))
+                    }
+                    if keepsRunning {
+                        ResultPill(text: "Die Runde l\u{00E4}uft weiter.", icon: "clock.fill",
+                                   color: Color(hex: PaletteHex.gold), glowing: true)
+                    }
                 }
                 if !talentLines.isEmpty {
-                    Text("DEINE TALENTE")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(Color(hex: PaletteHex.ink))
                     // Zwei Spalten statt Fliesstext: Zahlen vergleicht man senkrecht.
-                    VStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: MenuStyle.lineSpacing) {
+                        EyebrowText("DEINE TALENTE", color: Color(hex: PaletteHex.gold))
                         ForEach(talentLines, id: \.name) { line in
                             HStack {
                                 Text("\(line.name) \(line.rank)")
+                                    .foregroundStyle(Color(hex: PaletteHex.ink))
                                 Spacer()
                                 Text(line.effect).monospacedDigit()
+                                    .foregroundStyle(Color(hex: PaletteHex.inkDim))
                             }
-                            .font(.footnote)
-                            .foregroundStyle(Color(hex: PaletteHex.inkDim))
+                            .font(.system(size: ResultStyle.pauseTalentSize, weight: .medium, design: .rounded))
                         }
                     }
+                    .padding(ResultStyle.tilePadding)
+                    .background(RoundedRectangle(cornerRadius: ResultStyle.tileCornerRadius, style: .continuous)
+                        .fill(.white.opacity(ResultStyle.tileFillAlpha)))
                 }
-                Button(action: onResume) {
-                    Text("Weiter").font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                GoldButton(title: "WEITER", icon: "play.fill", action: onResume)
+                VStack(spacing: MenuStyle.chipStackSpacing) {
+                    QuietButton(title: quitArmed ? "WIRKLICH VERLASSEN?" : "Run verlassen",
+                                icon: "rectangle.portrait.and.arrow.right",
+                                color: quitArmed ? Color(hex: PaletteHex.danger) : Color(hex: PaletteHex.inkDim),
+                                tint: tint) {
+                        if isEndless && !quitArmed {
+                            withAnimation(.spring(duration: MenuStyle.pressSpring)) { quitArmed = true }
+                            return
+                        }
+                        onQuit()
+                    }
+                    Text(isEndless
+                        ? "Die Serie endet, diese Runde wird nicht gewertet."
+                        : "Ein abgebrochener Run wird nicht gewertet.")
+                        .font(.system(size: PageStyle.cardMetaSize, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color(hex: PaletteHex.danger).opacity(MenuStyle.subtitleAlpha))
+                        .multilineTextAlignment(.center)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color(hex: PaletteHex.gold))
-                .foregroundStyle(Color.black)
-                Button(action: onQuit) {
-                    Text("Run verlassen").font(.subheadline).frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.bordered)
-                .tint(Color(hex: PaletteHex.ink))
-                Text("Ein abgebrochener Run wird nicht gewertet.")
-                    .font(.caption)
-                    .foregroundStyle(Color(hex: PaletteHex.danger))
             }
-            .padding(24)
-            .background(
-                RoundedRectangle(cornerRadius: 18).fill(Color(hex: PaletteHex.panel))
-            )
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color(hex: PaletteHex.gold), lineWidth: 1.5))
-            .padding(.horizontal, 32)
+            .padding(PageStyle.dialogPadding)
+            .frame(maxWidth: ResultStyle.overlayMaxWidth)
+            .glassPanel(tint: tint)
+            .padding(.horizontal, MenuStyle.horizontalPadding)
         }
     }
 }

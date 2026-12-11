@@ -93,6 +93,24 @@ Schatten.
 „SERIE n · ×m“ in der Polarlichtfarbe mit weichem Schein; darunter leuchtende
 Haarlinien für Restzeit und Serienfenster. Pausenknopf als rundes Glas.
 
+**Menüs (Phase 3, 11.12.2026).** Abgenommen auf dem iPhone („sieht gut
+aus“). Alle Bildschirme außerhalb der Runde stehen vor derselben lebenden
+Kulisse (`MenuScene`): Tiefsee und Polarlichter der gewählten Welt, groß in
+der Mitte deren gemalter Planet mit Orbitring, davor das 3D-Schiff des
+Spielers mit Flamme und Spur. Darüber dunkle Glasflächen (Material, mit der
+Weltfarbe getönt, feine Lichtkante oben, weicher Schatten) statt
+iOS-Standardoptik; Seiten blenden über der Kulisse ein, ohne
+`NavigationStack`, damit die Tiefsee nie verschwindet. Listen dunkeln sie
+leicht ab; Planet und Schiff stehen nur in Menü, Shop und Ergebnis.
+Hauptaktion ist ein goldener Verlaufsknopf mit pulsierendem Schein (`JAGD`,
+`NOCHMAL`, `REMATCH`, ohne Puls bei „Bewegung reduzieren“), Nebenaktionen
+Glasknöpfe in Weltfarbe oder leise Sekundärknöpfe. Kennzahlen als Glas-Chips
+(Münzen gold, Talentpunkte violett). Ergebnis: Punktzahl groß in Gold mit
+Schein; Duell mit „SIEG“ grün, „NIEDERLAGE“ rot und leuchtender Siegerspalte.
+Checkpoint und Pause sind Glaskarten über der unscharf abgedunkelten Runde.
+Trenner in Texten ist „ · “. Zahlen: `MenuStyle`, `PageStyle`, `ModeStyle`,
+gemeinsame Bausteine in `UI/GlassComponents.swift`.
+
 **Technik.** Keine `SKEffectNode`-/CIFilter-Unschärfe; Weichheit steckt in
 vorgezeichneten Verlaufstexturen. Effekte kommen aus Pools, Texturen werden
 vor dem Countdown vorgeladen.

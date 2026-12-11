@@ -235,6 +235,9 @@ enum ShipStyle {
     static let renderOversample: Double = 2
     /// Fallback, wenn die gewaehlte Form kein 3D-Modell hat (`arrow` u. a.).
     static let fallbackModel = 1
+    /// Duell: ungefaerbter Rumpf wie `0xffffff` in GameScene.ts - gekaufte
+    /// Farben duerfen die Spieler nicht unterscheidbar machen.
+    static let neutralHullTint: UInt32 = 0xffffff
     static let modelCount = 9
     /// Rollen: Bogenmass je (Seitengeschwindigkeit / Grundtempo), gedeckelt.
     static let bankPerLateral: Double = 1.4

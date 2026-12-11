@@ -365,24 +365,31 @@ isiHunt/
 │   └── DECISIONS.md            Warum so und nicht anders
 ├── native/
 │   ├── IsiHuntCore/            Swift-Paket: Regeln aus src/systems/, ohne Darstellung (ADR-0043)
-│   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems
+│   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems (u. a. EndlessSystem)
 │   │   ├── Tests/              Swift Testing, Fixtures aus dem TS-Code
 │   │   └── fixtures/           *.fixtures.ts: erzeugen die Referenzdaten per Vitest
-│   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run auf IsiHuntCore (ADR-0043, Phase 2a)
+│   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
 │       ├── IsiHunt.xcodeproj   Ziel IsiHunt, io.github.byi77.isihunt.native, haengt am lokalen Paket
 │       └── IsiHunt/
-│           ├── App/            @main, Bildschirmwechsel Starter → Run → Ergebnis
+│           ├── App/            @main, Bildschirmwechsel Menue → Run → Ergebnis; AppModel.change() schreibt
+│           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal)
 │           ├── Audio/          SoundPlayer: AVAudioEngine, vorverkabelte Stimmen, Feedback-Gate (Port SoundSystem.ts)
 │           ├── Config/         App-seitige Zahlen mit TS-Quelle: Darstellung, Entity-Regeln, Weltfarben;
-│           │                   DeepSeaStyle (Stil D, ADR-0044), AudioCatalog (Port config/audio.ts)
+│           │                   DeepSeaStyle (Stil D, ADR-0044), AudioCatalog (Port config/audio.ts);
+│           │                   MenuStyle, PageStyle, ModeStyle (Menues, Seiten, Modi, Ergebnis)
 │           ├── Entities/       Figur, Relikt (Planet + Orbit + Monde), Hindernis (Mine), Vorwarnung;
 │           │                   ShipNode: OBJ-Modell per ModelIO in SK3DNode, Flamme, Spur
 │           ├── Input/          InputController: Finger → Richtungsvektor
 │           ├── Resources/      Planeten (webp), Flammenbilder, Schiffsmodelle (OBJ/MTL), Klaenge (wav) -
 │           │                   Kopien aus public/assets, landen flach im App-Bundle
 │           ├── Scenes/         GameScene (Update-Reihenfolge wie GameScene.ts), RunSetup, RunFinisher, FrameClock,
-│           │                   DeepSeaBackdrop (Kulisse), RunEffects (Effekt-Pools, Wackeln, Vignette)
-│           └── UI/             HUD, Starter, Pause, Ergebnis, Texturen, Shaders (Planet, Bogen), RoundedText, Haptik
+│           │                   DeepSeaBackdrop (Kulisse), RunEffects (Effekt-Pools, Wackeln, Vignette),
+│           │                   MenuScene (Kulisse hinter allen Menues: Planet + 3D-Schiff),
+│           │                   DebugAutopilot (nur DEBUG, ISIHUNT_AUTOPILOT=1, fuer Simulator-Laeufe)
+│           └── UI/             MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
+│                               ChallengePages (Tageslauf, Bot-Duell), EndlessViews (Vorseite, Checkpoint),
+│                               GlassComponents (gemeinsame Glas-Bausteine), HUD, Pause, Ergebnis,
+│                               Texturen, Shaders (Planet, Bogen), RoundedText, Haptik
 ├── prototypes/
 │   └── spritekit/              Kernrunde nativ in SpriteKit, Engine-Probe (ADR-0042)
 ├── public/                     Statische Dateien, 1:1 nach dist/
