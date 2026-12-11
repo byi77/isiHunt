@@ -65,7 +65,8 @@ steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
 - [x] Alle Effekte neu: vorgerendert aus `scripts/render-sfx.mjs`, Summenbus
       mit Kompressor, alte Oszillator-Toene als Fallback (ADR-0029).
 - [x] Countdown mit Sprachansage „Drei – Zwei – Eins – Los geht's!“
-      (Thorsten-Stimme, CC0); Bildschirmtext `LOS GEHT'S!`.
+      (seit 11.12.2026 Stimme 6 aus Qwen3-TTS, ADR-0045); Bildschirmtext
+      `LOS GEHT'S!`.
 - [x] Neue Klaenge fuer Zurueck, Umschalter, verblasste seltene Relikte,
       Pause/Weiter, getrennten Online-Gegner und freigeschaltete Erfolge.
 - [ ] Lautstaerken und Bass-Klaenge auf dem Handy-Lautsprecher abhoeren und in

@@ -14,14 +14,11 @@
  *
  *   node scripts/render-sfx.mjs
  *
- * Die Stimmclips (voice-*.wav) entstehen separat mit Piper, siehe
- * `--voice` unten und docs/SOUND_ASSETS.md.
- *
- *   node scripts/render-sfx.mjs --voice <ordner-mit-piper.exe-und-modell>
+ * Die Stimmclips (voice-*.wav) entstehen nicht hier: Seit 2026-12-11 kommen
+ * sie aus Qwen3-TTS mit der Referenzstimme 6 (docs/SOUND_ASSETS.md, ADR-0045).
  */
 
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -585,72 +582,16 @@ function render() {
   }
 }
 
-// ---------- Stimme (optional, braucht Piper lokal) ----------
-
-const VOICE_LINES = [
-  ['voice-3', 'Drei!'],
-  ['voice-2', 'Zwei!'],
-  ['voice-1', 'Eins!'],
-  ['voice-go', "Los geht's!"],
-];
-
-// Thorsten-Voice, CC0 (docs/SOUND_ASSETS.md). Sprecher "neutral" des
-// emotionalen Modells, ohne Nachbearbeitung - so im Hoertest ausgewaehlt.
-const VOICE_MODEL = 'de_DE-thorsten_emotional-medium.onnx';
-const VOICE_SPEAKER = '4';
-
-function readWav(file) {
-  const b = readFileSync(file);
-  let o = 12;
-  let rate = 22050;
-  let data = new Float32Array(0);
-  while (o < b.length) {
-    const id = b.toString('ascii', o, o + 4);
-    const size = b.readUInt32LE(o + 4);
-    if (id === 'fmt ') rate = b.readUInt32LE(o + 12);
-    if (id === 'data') {
-      data = new Float32Array(size / 2);
-      for (let i = 0; i < data.length; i++) data[i] = b.readInt16LE(o + 8 + i * 2) / 32768;
-    }
-    o += 8 + size;
-  }
-  return { rate, data };
-}
-
-function renderVoice(piperDir) {
-  const tmp = join(OUT, '.voice-tmp.wav');
-  for (const [name, text] of VOICE_LINES) {
-    execFileSync(
-      join(piperDir, 'piper', 'piper.exe'),
-      [
-        '-m',
-        join(piperDir, VOICE_MODEL),
-        '--speaker',
-        VOICE_SPEAKER,
-        '--length_scale',
-        '0.85',
-        '-f',
-        tmp,
-      ],
-      { input: text, stdio: ['pipe', 'ignore', 'ignore'] },
-    );
-    const { rate, data } = readWav(tmp);
-    if (rate !== OUT_RATE) throw new Error(`Piper liefert ${rate} Hz statt ${OUT_RATE} Hz`);
-    // Vorne knapp an den Einsatz schneiden: der Countdown-Takt ist 700 ms, jede
-    // Millisekunde Stille davor verschiebt die Zahl gegen die Anzeige.
-    let start = 0;
-    while (start < data.length && Math.abs(data[start]) < 0.02) start++;
-    const clip = tidy(data.slice(Math.max(0, start - 100)), OUT_RATE);
-    writeFileSync(join(OUT, `${name}.wav`), encodeWav(clip, OUT_RATE));
-    written.push(join(OUT, `${name}.wav`));
-  }
-  rmSync(tmp, { force: true });
-}
-
 mkdirSync(OUT, { recursive: true });
-const voiceIndex = process.argv.indexOf('--voice');
-if (voiceIndex >= 0) renderVoice(process.argv[voiceIndex + 1]);
-else render();
+// Frueher renderte `--voice` den Countdown mit Piper. Die Stimme stammt jetzt
+// aus Qwen3-TTS; ein alter Aufruf darf die Dateien nicht still ueberschreiben.
+if (process.argv.includes('--voice')) {
+  console.error(
+    '--voice gibt es nicht mehr: Countdown-Stimme siehe docs/SOUND_ASSETS.md (ADR-0045).',
+  );
+  process.exit(1);
+}
+render();
 
 for (const file of written) {
   const size = readFileSync(file).length;

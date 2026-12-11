@@ -9,6 +9,11 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed — countdown voice (2026-12-11)
+
+- Replace the countdown voice ("Drei, Zwei, Eins, Los geht's!") in the web version and the native app: a Qwen3-TTS clone of the project's own synthetic voice 6, picked per line from six takes and processed with compression, presence and a short room (ADR-0045).
+- `scripts/render-sfx.mjs --voice` (Piper) is gone and now stops with a pointer to `docs/SOUND_ASSETS.md`, so it cannot overwrite the new files.
+
 ### Added — Swift port, phase 2 (2026-12-10)
 
 - Add the native app `native/IsiHunt` (bundle `io.github.byi77.isihunt.native`): the full 90-second run in SpriteKit on top of `IsiHuntCore`, with all worlds, obstacles, world rules, talents, magnet, rescue, HUD, pause, result screen and one save per run.

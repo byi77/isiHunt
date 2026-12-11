@@ -933,7 +933,7 @@ alles, was gleichzeitig klingt, zueinander passt. Dateien und Lizenzen:
 | Button           | weicher Tap mit kurzem Transienten; Zurueck tiefer und fallend                                                                                     |
 | Umschalter       | zwei Blips, steigend fuer an, fallend fuer aus                                                                                                     |
 | Weltwechsel      | Swoosh plus Glocke, die je Welt hoeher gestimmt ist                                                                                                |
-| Countdown        | Sprachansage "Drei - Zwei - Eins - Los geht's!" (Thorsten-Stimme, CC0)                                                                             |
+| Countdown        | Sprachansage "Drei - Zwei - Eins - Los geht's!" (Stimme 6, Qwen3-TTS, ADR-0045)                                                                    |
 | Reliktfang       | Grau dumpf, Glas-Pling, Kristall, Glocken-Arpeggio, Chor-Pad, Legendaer mit Sub-Drop und Glitzer; Grau/Gewoehnlich leicht in der Tonhoehe gestreut |
 | Combo-Stufe      | Riser in eine Glocke, je Stufe hoeher, ab Stufe 4 mit Glitzer                                                                                      |
 | Hindernis        | Bremse als "Tape-Stop", Strafe als digitaler Glitch                                                                                                |

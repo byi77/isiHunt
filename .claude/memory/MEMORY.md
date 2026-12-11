@@ -1,7 +1,7 @@
 - [Doku nur auf Nachfrage](docs-nur-auf-nachfrage.md) — Markdown-Doku erst nach Task-Ende aktualisieren, vorher immer fragen
 - [Playtest immer mit --watch](playtest-immer-mit-watch.md) — isiHunt-Tests nie headless starten, der Nutzer will zusehen
 - [Denken auf Deutsch](denken-auf-deutsch.md) — Denkbloecke auf Deutsch, nicht nur die Antworten
-- [Sound-Umbau](sound-umbau-planung.md) — Web ADR-0029; native Countdown-Stimme: Qwen verworfen, als Naechstes ElevenLabs Starter auf Windows
+- [Sound-Umbau](sound-umbau-planung.md) — Web ADR-0029; Countdown-Stimme seit 2026-12-11 Qwen-Klon Stimme 6 (ADR-0045); offen: iPhone-Abhoeren, Stil-D-Effekte
 - [Diagnose-Rueckbau Namensfeld](diagnose-rueckbau-namensfeld.md) — befristete Debug-Ausgabe in Profile/AccountScene nach der Messung entfernen
 - [Phaser-4-Migration](phaser4-migration.md) — live seit v0.1.420 (2026-09-29); offen: Handy-Bildrate, Waechter-Schwelle; Fallen: Masken, GL-y, CI ohne GPU
 - [iPhone sauber neu installieren](iphone-reinstall-clean.md) — vor jeder Installation die alte App vom iPhone loeschen

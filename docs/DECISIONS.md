@@ -2159,3 +2159,31 @@ Töne ausdrücklich gutgeheißen hat. Sie stehen als reine Anzeigefarben in der
 App (`RarityDisplay`, `DeepSeaStyle.swift`); die kanonischen Farben in
 IsiHuntCore (`Rarities.swift`, ART_STYLE 2.1) bleiben unberührt, weil Regeln
 und Web-Version an ihnen hängen.
+
+## ADR-0045 — Countdown-Stimme aus Qwen3-TTS mit Stimme 6 (11.12.2026)
+
+Status: angenommen durch Hoertest und Auswahl des Benutzers (11.12.2026:
+„alle qwen stimme 6 varianten sind nicht schlecht“, danach Mix V3/V3/V1/V5).
+
+**Kontext.** Der Countdown sprach seit ADR-0029 die CC0-Stimme Thorsten aus
+Piper, Sprecher „neutral“ - Urteil „war ok“, zu wenig Schwung. Für die native
+App war eine motivierende, sportliche deutsche Ansage gewünscht. Qwen3-TTS
+auf dem Mac (VoiceDesign und Klon ohne feste Referenz), die freien
+ElevenLabs-Stimmen und Chatterbox Multilingual überzeugten nicht.
+
+**Entscheidung.** Die vier Ansagen sind ein Qwen3-TTS-Base-Klon (Apache-2.0)
+der eigenen synthetischen „Stimme 6“ aus isiLive, je Ansage die beste von
+sechs Varianten, mit Kompressor, Präsenz-EQ und kurzem Raum nachbearbeitet.
+Dateinamen und Format bleiben; Web-Version und native App nutzen dieselben
+Dateien. Rezept und Prüfsummen: SOUND_ASSETS.md.
+
+**Gründe.** Die Stimme ist bereits abgenommen und gehört dem Projekt (keine
+reale Person, keine Fremdlizenz), läuft kostenlos lokal und ist für weitere
+Ansagen wiederverwendbar. Die feste Referenz hält den Klang stabil, was den
+Mac-Runden fehlte.
+
+**Folgen.** Der Piper-Pfad in `scripts/render-sfx.mjs` (`--voice`) entfällt
+und bricht jetzt mit Hinweis ab, damit er die Dateien nicht überschreibt.
+Die Web-Version bekommt die neue Stimme trotz Einfrierung (ADR-0043) auf
+Wunsch des Benutzers mit. Neue Ansagen (etwa „Letzte Chance!“) entstehen mit
+derselben Referenz. Wirkung auf dem iPhone-Lautsprecher ist noch ungehört.

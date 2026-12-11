@@ -1,11 +1,13 @@
 # Sound-Assets und Audio-Lizenzen
 
-**Stand:** 2026-09-24
+**Stand:** 2026-12-11
 
 Alle Klaenge sind vorgerenderte WAV-Dateien (22,05 kHz, mono, 16 Bit) unter
-`public/assets/audio/`. Die Effekte sind im Projekt selbst synthetisiert, die
-Countdown-Stimme stammt aus einem CC0-Datensatz. Es gibt keine Fremdlizenz mit
-Auflagen. Warum Dateien statt Laufzeit-Synthese: ADR-0029.
+`public/assets/audio/`; die native App nutzt dieselben Dateien unter
+`native/IsiHunt/IsiHunt/Resources/Audio/`. Die Effekte sind im Projekt selbst
+synthetisiert, die Countdown-Stimme ist lokal mit einem Apache-2.0-Modell
+erzeugt. Es gibt keine Fremdlizenz mit Auflagen. Warum Dateien statt
+Laufzeit-Synthese: ADR-0029; warum diese Stimme: ADR-0045.
 
 ## Lizenzregeln
 
@@ -27,21 +29,43 @@ Lizenzfrage. Das Skript ist deterministisch: ein erneuter Lauf erzeugt
 byte-gleiche Dateien (geprueft 2026-09-24). Aendern heisst: Skript aendern,
 neu rendern, Hashes unten nachtragen.
 
-**Stimme (`voice-*.wav`)** - [Piper](https://github.com/rhasspy/piper)
-(Release 2023.11.14-2, Windows) mit dem Modell
-`de_DE-thorsten_emotional-medium`, Sprecher `neutral` (Id 4),
-`--length_scale 0.85`, ohne Nachbearbeitung ausser Zuschnitt. Die Stimme
-beruht auf dem [Thorsten-Voice-Datensatz](https://www.openslr.org/110/),
-Lizenz **CC0**, keine Attribution erforderlich. Erzeugt 2026-09-24:
+**Stimme (`voice-*.wav`)** - seit 2026-12-11 lokal erzeugt mit
+[Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base)
+`Qwen/Qwen3-TTS-12Hz-1.7B-Base`, Revision
+`fd4b254389122332181a7c3db7f27e918eec64e3`, Lizenz **Apache-2.0**, keine
+Attribution in der App erforderlich. Die Stimme ist ein Klon der eigenen
+"Stimme 6" aus isiLive: eine synthetische Stimme, die selbst mit Qwen3-TTS
+VoiceDesign entworfen wurde - keine reale Person, keine Fremdaufnahme.
+Referenz `deutsch-6.ogg`, SHA-256
+`FFA833F33E67F908E1C77CB218B7E1634E608388E0EC3FC16E77AF04EA65E4DD`
+(privates isiLive-Archiv `research/isilive-audio/auswahl-stimme-6-v3`).
 
-```bash
-node scripts/render-sfx.mjs --voice <ordner mit piper/piper.exe und dem .onnx-Modell>
-```
+Rezept (Windows, RTX 5080, Werkzeuge lokal unter `C:\Git\isihunt-audio-tools`,
+nicht versioniert):
 
-Verworfene Stimmquellen und Gruende (Recherche 2026-09-24): ElevenLabs
-kommerziell erst ab Starter-Tarif; Kokoro-82M ohne Deutsch; Pixabay-Lizenz
-nicht CC0; Windows-SAPI-Stimmen hoerbar roboterhaft. Bleibt der Wunsch nach
-mehr "Hype", ist ElevenLabs der naechste Kandidat - dann mit neuem Eintrag.
+- `generate_voice_clone`, Sprache German, `x_vector_only_mode=False`,
+  `max_new_tokens=120`, bfloat16, SDPA; Texte `Drei!`, `Zwei!`, `Eins!`,
+  `Los geht's!` gemeinsam in einem Stapel, Seed `202612110 + (Variante - 1)`.
+- Je Ansage die beste von sechs Varianten (Hoertest 2026-12-11):
+  Drei Variante 3, Zwei Variante 3, Eins Variante 1, Los geht's Variante 5.
+- Nachbearbeitung "sport" mit ffmpeg: 44,1 kHz, Hochpass 80 Hz, Randstille
+  weg (-42 dB), dann Hochpass 90 Hz, EQ +3,5 dB bei 3,2 kHz und +2 dB bei
+  180 Hz, Kompressor (-22 dB, 4:1, 3/80 ms, +6 dB), kurzer Raum
+  `aecho=0.85:0.5:38|71:0.18|0.10`; zuletzt 22,05 kHz (soxr), 16 Bit,
+  True Peak -1 dBTP. Kein Tempo-Eingriff noetig.
+- Jede Zahl ist kuerzer als der Countdown-Takt von 700 ms (0,35 / 0,48 /
+  0,49 s), "Los geht's" 0,71 s. Whisper large-v3-turbo erkennt alle vier
+  Woerter richtig.
+
+Eine neue GPU-Erzeugung kann trotz gleicher Seeds abweichen; die Dateien
+hier sind die Quelle. `scripts/render-sfx.mjs --voice` gibt es nicht mehr.
+
+Frueher (2026-09-24 bis 2026-12-10): Piper mit der CC0-Stimme
+`de_DE-thorsten_emotional-medium`, Sprecher `neutral` - Nutzerurteil "war ok",
+zu wenig Schwung. Verworfen 2026-12-10/11: Qwen3-TTS VoiceDesign und Base-Klon
+ohne Stimme-6-Referenz (Mac, zwei Runden), ElevenLabs-Free-Stimmen, Chatterbox
+Multilingual (Standardstimme mit englischem Akzent, Stimme-6-Klon unsauberer
+als Qwen). ElevenLabs Starter bleibt der Plan B.
 
 ## Inventar
 
@@ -73,12 +97,12 @@ mehr "Hype", ist ElevenLabs der naechste Kandidat - dann mit neuem Eintrag.
 | `sfx-resume.wav`            | Weiter                             | `0C70D3AE73934F047811EA2EDF2C0D1A8FA3806ECDD3E80A8EF201AE3D776978` |
 | `sfx-opponent-left.wav`     | Online-Gegner getrennt             | `53D75FD32148F66FC72D12B1CAF10D165F29BCDE58E0F7BCBA2F44A7A7CE7CCF` |
 | `sfx-achievement.wav`       | Erfolg freigeschaltet (nach Run)   | `49DFF9CD0DF9C40C9BD56B9671D4D06C8ECA5FF3B73165FCB563447CABB5ADDB` |
-| `voice-3.wav`               | Countdown "Drei!"                  | `083B1239CB6D14307B98335C5E808881A254E6A63CA05355849135C6649B91F8` |
-| `voice-2.wav`               | Countdown "Zwei!"                  | `7015EFCC4ADB9CD18B46C87E3D3820FDB090A74150E778BA10CC3FD1C1163543` |
-| `voice-1.wav`               | Countdown "Eins!"                  | `9CA2686B5DD46BDD34EA55BD5536D5177091F650040D4418FEFB72A8C795E1A4` |
-| `voice-go.wav`              | Countdown "Los geht's!"            | `E1F6B6D2A4AC449D0401D8CB6855BB696BC68E4E923830F3AD0A0DD12D407FBE` |
+| `voice-3.wav`               | Countdown "Drei!"                  | `8C92DF6BD722CCC842F4E34F3B1F439E5C752927388815A9C350305DA2C0BDC2` |
+| `voice-2.wav`               | Countdown "Zwei!"                  | `97AF9573912355F04AAE7877F4D73600233832DB4B47B1576E7343E188244B93` |
+| `voice-1.wav`               | Countdown "Eins!"                  | `875E25D5815750B62BDC9B2F8C6A9CF26657FB16E9DEC6DA54AAC5ED2C3FEB66` |
+| `voice-go.wav`              | Countdown "Los geht's!"            | `67AD2AB88542408AFDB963A4213C980270B78A74BCC06B6B90CB14C3C93DA51B` |
 
-Gesamtgroesse rund 1,07 MB; der Service Worker cached sie vorab mit.
+Gesamtgroesse rund 1,12 MB; der Service Worker cached sie vorab mit.
 
 Entfernt 2026-09-24: `cc0-ui-click.wav` (OpenGameArt "Click", qubodup, CC0,
 SHA-256 `9E8DBBD4…912E`) - ersetzt durch `sfx-ui-tap.wav`.
