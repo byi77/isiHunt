@@ -25,6 +25,13 @@ final class EndlessRecordStore: ObservableObject {
         best = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Record.self, from: $0) }
     }
 
+    /// Nach Abmelden oder Kontoloeschung: Der Rekord gehoert zum Profil, das
+    /// gerade vom Geraet entfernt wurde.
+    func clear() {
+        defaults.removeObject(forKey: Self.key)
+        best = nil
+    }
+
     /// Wie die Web-Bestenliste: gewertet wird der Gesamtstand der Serie.
     /// `round` ist die zuletzt gespielte Runde.
     func offer(_ state: EndlessState) {

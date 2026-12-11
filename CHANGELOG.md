@@ -9,6 +9,16 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — External beta checks (2026-12-11)
+
+- Ship a privacy manifest with the native app (no tracking; reasons for UserDefaults and system boot time).
+- Show the open-source licenses of all Swift packages in the native settings.
+- Extend the privacy policy with duels, sync codes, technical access data, US transfers, web account deletion and a minimum age.
+
+### Fixed
+
+- Clear the endless record on sign-out and account deletion so the next account on the device starts without it.
+
 ### Added — TestFlight readiness (2026-12-11)
 
 - Delete your own account in the native app (Settings → Account) after confirming with your player name; the new server function `delete_own_account()` (phase 2.73) removes the profile, progress, purchases, leaderboard entries and the sign-in so the name becomes free again (ADR-0048).

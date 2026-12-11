@@ -55,6 +55,10 @@ final class AccountModel: ObservableObject {
     /// Wird nach jeder Uebernahme vom Server gerufen - das Menue zeigt dann
     /// den neuen Stand.
     var onSaveChanged: (() -> Void)?
+    /// Nach Abmelden oder Loeschen ist das Geraet wieder ohne Profil. Was
+    /// ausserhalb des Spielstands liegt (Endlos-Rekord), raeumt der Besitzer
+    /// dabei mit ab - sonst saehe das naechste Konto den Rekord des vorigen.
+    var onLocalProfileCleared: (() -> Void)?
 
     private let flow: AccountFlow?
     private let backend: AccountBackend?
@@ -412,6 +416,7 @@ final class AccountModel: ObservableObject {
             // Wie im Web nach dem Abmelden: Erststart-Bildschirm.
             mode = .signUp
             showSignedOut()
+            onLocalProfileCleared?()
             onSaveChanged?()
         case .failure(let failure):
             signOutError = failure.message
@@ -445,6 +450,7 @@ final class AccountModel: ObservableObject {
             // Nach `showSignedOut`, das den Status leert: Der Konto-Bildschirm
             // bestaetigt, was passiert ist.
             status = AccountStatus(text: AccountText.deleteDone, tone: .hint)
+            onLocalProfileCleared?()
             onSaveChanged?()
             return true
         case .failure(let failure):

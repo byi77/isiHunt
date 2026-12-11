@@ -24,6 +24,7 @@ struct SettingsPage: View {
     @StateObject private var feedback = FeedbackModel()
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
+    @State private var showLicenses = false
 
     private var save: SaveData { model.save }
 
@@ -102,6 +103,13 @@ struct SettingsPage: View {
                                     .foregroundStyle(accent)
                                     .frame(minHeight: MenuStyle.minTouchTarget, alignment: .leading)
                             }
+                            Button { showLicenses = true } label: {
+                                Label("Lizenzen", systemImage: "doc.text.fill")
+                                    .font(.system(size: PageStyle.cardBodySize, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(accent)
+                                    .frame(minHeight: MenuStyle.minTouchTarget, alignment: .leading)
+                            }
+                            .sheet(isPresented: $showLicenses) { LicensesSheet(accent: accent) }
                             Text("Dein Spielstand wird automatisch auf diesem Ger\u{00E4}t gespeichert.")
                                 .font(.system(size: PageStyle.cardMetaSize, design: .rounded))
                                 .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))

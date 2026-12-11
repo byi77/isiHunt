@@ -18,6 +18,7 @@ struct IsiHuntApp: App {
                     let model = model
                     let account = account
                     account.onSaveChanged = { model.reloadSave() }
+                    account.onLocalProfileCleared = { model.endlessRecord.clear() }
                     model.onMenuReturn = { account.menuReturned() }
                     model.account = account
                     await account.start()

@@ -373,9 +373,13 @@ isiHunt/
 │   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
 │       ├── IsiHunt.xcodeproj   Ziel IsiHunt, io.github.byi77.isihunt.native, haengt am lokalen Paket
 │       ├── Info.plist          ITSAppUsesNonExemptEncryption = NO (nur HTTPS; PKCE/JWT gehoeren zur Anmeldung)
+│       ├── IsiHunt/PrivacyInfo.xcprivacy  Datenschutz-Manifest: kein Tracking, Kennung + Spielfortschritt fuer
+│       │                       die App-Funktion; Gruende fuer UserDefaults (CA92.1) und Systemuhr (35F9.1)
 │       ├── scripts/            generate-backend-config.sh (URL + anon key), stamp-build-version.sh
 │       │                       (CFBundleVersion = Repo-Version aus package.json), testflight.sh
-│       │                       (npm run ios:testflight: Archiv + Upload, nur bei sauberem Arbeitsbaum)
+│       │                       (npm run ios:testflight: Archiv + Upload, nur bei sauberem Arbeitsbaum),
+│       │                       collect-licenses.sh (Lizenztexte der Swift-Pakete -> Resources/Licenses.txt,
+│       │                       von Hand nach jeder Aenderung an Package.resolved)
 │       └── IsiHunt/
 │           ├── App/            @main, Bildschirmwechsel Menue → Run → Ergebnis; AppModel.change() schreibt
 │           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
@@ -398,7 +402,7 @@ isiHunt/
 │           │                   DeepSeaBackdrop (Kulisse), RunEffects (Effekt-Pools, Wackeln, Vignette),
 │           │                   MenuScene (Kulisse hinter allen Menues: Planet + 3D-Schiff),
 │           │                   DebugAutopilot (nur DEBUG, ISIHUNT_AUTOPILOT=1, fuer Simulator-Laeufe)
-│           └── UI/             AccountView (Anmelden/Registrieren), AccountDeletion (Rueckfrage mit Namenseingabe), MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
+│           └── UI/             AccountView (Anmelden/Registrieren), AccountDeletion (Rueckfrage mit Namenseingabe), LicensesSheet (Lizenztexte), MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
 │                               ChallengePages (Tageslauf, Bot-Duell), EndlessViews (Vorseite, Checkpoint),
 │                               GlassComponents (gemeinsame Glas-Bausteine), HUD, Pause, Ergebnis,
 │                               SyncStatusViews (Kapsel im Menue, Zeile in den Optionen),
