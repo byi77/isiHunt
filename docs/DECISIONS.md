@@ -2199,6 +2199,7 @@ Fortschritt. Ein Schritt wäre zu groß, deshalb drei: 4a Konto, 4b Fortschritt
 hochladen, 4c Bestenliste und Profil.
 
 **Entscheidung.**
+
 - `supabase-swift` 2.55.8 (MIT), fest gepinnt, nur die Produkte `Auth` und
   `PostgREST`. Name und PIN werden exakt wie in `AuthSystem.ts` auf
   Supabase-Auth abgebildet (normalisierter Alias als E-Mail-Lokalteil, PIN als
@@ -2251,6 +2252,7 @@ Stand wird nicht hochgeladen. Abmelden lädt zuerst hoch und wird abgelehnt,
 solange noch etwas wartet.
 
 **Abweichungen vom Web.**
+
 - Die Bot-Match-ID wird parallel zur Talentvergabe geholt und nachträglich
   angehängt; kommt sie erst nach Rundenende, bleibt die Prämie wie im Web
   ohne ID nur lokal, mit Hinweis.
@@ -2258,3 +2260,37 @@ solange noch etwas wartet.
   Menü-Abgleich; der Vormerk wird nur gelöscht, wenn er sich während des
   Aufrufs nicht geändert hat.
 - Jede Warteschlange steht unter einem einzigen Schlüssel (ein Prozess).
+
+## ADR-0048 — Konto löschen in der nativen App (11.12.2026)
+
+Status: angenommen durch die Benutzerauswahl „Ja, vorher einbauen“
+(11.12.2026); Migration 2.73 eingespielt und mit
+`verify_account_deletion.sql` geprüft.
+
+**Kontext.** Apple verlangt für Apps mit Kontoanlage die Löschung in der App
+(Guideline 5.1.1(v)) – eine echte Löschung, keine Deaktivierung. Ob schon die
+TestFlight-Prüfung darauf besteht, ist nicht belegt; Guideline 2.2 verlangt
+aber, dass Beta-Builds den Richtlinien folgen. Deshalb vor dem ersten
+TestFlight-Build.
+
+**Entscheidung.** Neue Serverfunktion `delete_own_account()` (Phase 2.73,
+SECURITY DEFINER, nur `authenticated`): löscht nur `auth.uid()` – alle Zeilen
+mit Nutzerbezug in fester Reihenfolge (ON DELETE RESTRICT bei Boosts), die
+Bestenliste (`scores`, ohne Fremdschlüssel), `saves` unter der Konto-ID,
+`profiles` und zuletzt `auth.users`, damit der Name wieder frei wird.
+Eingelöste oder an das Konto gebundene Belohnungscodes werden gesperrt statt
+gelöscht; Duellergebnisse anonymisiert, weil die Wertung der Mitspieler
+gebucht ist; laufende Duellräume wie bei `leave_duel_room` geschlossen.
+Admin-Konten werden abgewiesen (Protokoll der Belohnungscodes). Die Funktion
+ist wiederholbar, damit ein zweiter Versuch nach verlorener Antwort gefahrlos
+ist.
+
+In der App: Optionen → Konto → „Konto löschen“ mit Rückfrage und Eingabe des
+Namens. Erst bei bestätigtem Erfolg löscht die App Outbox, Spielstand und
+Sitzung; bei Netzfehlern bleibt alles auf dem Gerät.
+
+**Folgen.** Keine bestehende Funktion ändert sich; das eingefrorene Web ruft
+die neue nie (ADR-0043). Der Strukturmarker bleibt bei 72, weil er an
+`BACKEND_SCHEMA_VERSION` des Web-Clients gekoppelt ist; `sql:check` hält das
+fest. Die Datenschutzerklärung (`public/datenschutz.html`, verlinkt in den
+Optionen) nennt die Löschung.

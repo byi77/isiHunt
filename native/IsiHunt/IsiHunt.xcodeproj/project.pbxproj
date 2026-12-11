@@ -63,6 +63,7 @@
 				B10000000000000000000003 /* Frameworks */,
 				B10000000000000000000008 /* Resources */,
 				B10000000000000000000019 /* Backend-Zugang aus .env.production */,
+				B1000000000000000000001A /* Build-Nummer aus package.json */,
 			);
 			buildRules = (
 			);
@@ -147,6 +148,30 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "\"$SRCROOT/scripts/generate-backend-config.sh\" \"$SRCROOT/../../.env.production\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\" \"$DERIVED_FILE_DIR/backend-config.stamp\"\n";
+			showEnvVarsInLog = 0;
+		};
+		B1000000000000000000001A /* Build-Nummer aus package.json */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 0;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/../../package.json",
+				"$(SRCROOT)/scripts/stamp-build-version.sh",
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
+			name = "Build-Nummer aus package.json";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(DERIVED_FILE_DIR)/build-version.stamp",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"$SRCROOT/scripts/stamp-build-version.sh\" \"$SRCROOT/../../package.json\" \"$TARGET_BUILD_DIR/$INFOPLIST_PATH\" \"$DERIVED_FILE_DIR/build-version.stamp\"\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */

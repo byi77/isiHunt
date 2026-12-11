@@ -76,6 +76,7 @@ public final class AccountFlow: @unchecked Sendable {
     public let sync: ProgressSync
     private let backendURL: String
     private let timeoutMs: Double
+    private let deleteTimeoutMs: Double
     private let nowMs: @Sendable () -> Double
     private let lock = NSLock()
     private var throttle = AuthThrottle()
@@ -88,12 +89,14 @@ public final class AccountFlow: @unchecked Sendable {
         backend: AccountBackend, saveSystem: SaveSystem, backendURL: String,
         outbox: ProgressOutbox? = nil, sync: ProgressSync? = nil,
         timeoutMs: Double = AccountConfig.backendTimeoutMs,
+        deleteTimeoutMs: Double = AccountConfig.deleteAccountTimeoutMs,
         nowMs: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 * 1_000 }
     ) {
         self.backend = backend
         self.saveSystem = saveSystem
         self.backendURL = backendURL
         self.timeoutMs = timeoutMs
+        self.deleteTimeoutMs = deleteTimeoutMs
         self.nowMs = nowMs
         let outbox = outbox ?? ProgressOutbox(storage: InMemorySaveStorage(), saveSystem: saveSystem)
         self.outbox = outbox
@@ -375,5 +378,62 @@ public final class AccountFlow: @unchecked Sendable {
             return .success(())
         }
         return .failure(failure ?? AccountFailure(.server, AccountText.invalidResponse))
+    }
+
+    // MARK: Konto loeschen (nur nativ, Apple 5.1.1(v), Phase 2.73)
+
+    /// Loescht das Konto auf dem Server und danach alles, was auf diesem
+    /// Geraet zu ihm gehoert: Spielstand, Outbox, Sitzung im Schluesselbund.
+    ///
+    /// Die Reihenfolge ist der Kern: **erst der Server, dann das Geraet.**
+    /// Scheitert der Aufruf - Funkloch, Zeitueberschreitung, Ablehnung -,
+    /// bleibt lokal alles stehen. Sonst waeren offene Laeufe weg, waehrend das
+    /// Konto weiterlebt. Ging nur die Antwort verloren, ist ein zweiter
+    /// Versuch gefahrlos: `delete_own_account` ist wiederholbar.
+    ///
+    /// Bewusst kein Upload vorher (anders als beim Abmelden): Was noch wartet,
+    /// wuerde gleich mitgeloescht.
+    public func deleteAccount(session: AccountSession, confirmation: String,
+                              online: Bool) async -> Result<Void, AccountFailure>
+    {
+        guard AccountRules.deletionConfirmed(confirmation, alias: session.alias) else {
+            return .failure(AccountFailure(.validation, AccountText.deleteNameMismatch))
+        }
+        guard online else { return .failure(AccountFailure(.offline, AccountText.deleteOffline)) }
+
+        let backend = self.backend
+        let answer: RawJSON
+        do {
+            answer = try await withDeadline(ms: deleteTimeoutMs) {
+                try await backend.rpc("delete_own_account", params: [:])
+            }
+        } catch {
+            return .failure(Self.deletionFailure(for: error))
+        }
+        // Nur ein ausdrueckliches `true` gilt als geloescht - eine leere oder
+        // fremde Antwort darf keine lokalen Daten kosten.
+        guard answer == .bool(true) else {
+            return .failure(AccountFailure(.server, AccountText.invalidResponse))
+        }
+
+        outbox.activeAccountId = nil
+        outbox.clearAccount(session.userId)
+        saveSystem.clearLocalProfile()
+        // supabase-swift entfernt die Sitzung lokal vor dem Netzaufruf und
+        // uebergeht 401/403/404 - die Antwort fuer ein geloeschtes Konto. Ein
+        // Netzfehler hier aendert nichts mehr: Das Konto ist schon weg.
+        _ = try? await call { try await backend.signOut() }
+        return .success(())
+    }
+
+    /// Wie `failure(for:)`, aber mit Saetzen, die sagen, ob geloescht wurde.
+    static func deletionFailure(for error: Error) -> AccountFailure {
+        switch error as? BackendFailure {
+        case .unreachable?: AccountFailure(.offline, AccountText.deleteUnreachable)
+        case .timeout?: AccountFailure(.server, AccountText.deleteTimeout)
+        case .rejected(let message)? where message.contains("Admin-Konten"):
+            AccountFailure(.rejected, AccountText.deleteAdminBlocked)
+        default: failure(for: error)
+        }
     }
 }

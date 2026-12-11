@@ -90,6 +90,19 @@ enum PageStyle {
     static let toggleTitleSize: Double = 16
     static let toggleDetailSize: Double = 12.5
     static let rowSpacing: Double = 12
+
+    // Versionsnummer (CLAUDE.md Regel 9) - dieselben Werte wie `#version`
+    // in index.html: klein, graublau, halb durchsichtig. Lesbar fuer einen
+    // Fehlerbericht, ohne neben den Knoepfen um Aufmerksamkeit zu werben.
+    static let versionTextSize: Double = 11
+    static let versionKern: Double = 0.66
+    static let versionInk: UInt32 = 0x9aa3bd
+    static let versionAlpha: Double = 0.55
+    static let versionTopPadding: Double = 6
+
+    // Konto loeschen: Namensfeld im Dialog
+    static let dialogFieldHeight: Double = 48
+    static let dialogFieldTextSize: Double = 16
 }
 
 /// Zahlen des Hangars (Shop): Vorschauflaeche und Bildleiste.

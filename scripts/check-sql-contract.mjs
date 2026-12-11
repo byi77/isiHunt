@@ -397,7 +397,7 @@ for (const [functionName, { file, body }] of latestDefinition) {
 }
 
 const migrationFiles = readdirSync(sqlDir).filter((name) =>
-  /^phase_2_(2[89]|3[0-9]|4[0-9]|5[0-9]|6[0-7])_.*\.sql$/.test(name),
+  /^phase_2_(2[89]|[3-7][0-9])_.*\.sql$/.test(name),
 );
 for (const file of migrationFiles) {
   const content = readFileSync(resolve(sqlDir, file), 'utf8').toLowerCase();
@@ -515,6 +515,93 @@ requireText(
   'Endlos-Gate x Runde Phase 2.72',
 );
 requireText(endlessMultiplierMigration, 'schema_version = 72', 'Migrationsmarker Phase 2.72');
+/*
+ * Phase 2.73: Konto loeschen (Apple 5.1.1(v)). Geprueft wird, was ein
+ * Textvergleich leisten kann: Rechte, Admin-Schutz, die Loeschreihenfolge
+ * vor den ON-DELETE-RESTRICT-Bezuegen und dass der Marker bei 72 bleibt -
+ * er ist an `BACKEND_SCHEMA_VERSION` des eingefrorenen Web gekoppelt.
+ * Ob PostgreSQL die Kaskade wirklich durchlaeuft, zeigt erst der Probelauf
+ * gegen eine Datenbank (supabase/verify_account_deletion.sql).
+ */
+const accountDeletionMigration = readFileSync(
+  resolve(sqlDir, 'phase_2_73_delete_own_account.sql'),
+  'utf8',
+);
+const accountDeletionVerification = readFileSync(
+  resolve(sqlDir, 'verify_account_deletion.sql'),
+  'utf8',
+);
+requireText(
+  accountDeletionMigration,
+  'create or replace function public.delete_own_account()',
+  'Konto-Loeschfunktion Phase 2.73',
+);
+requireText(accountDeletionMigration, 'security definer', 'Konto-Loeschung als SECURITY DEFINER');
+requireText(
+  accountDeletionMigration,
+  'set search_path = public',
+  'Konto-Loeschung mit search_path',
+);
+requireText(
+  accountDeletionMigration,
+  'revoke execute on function public.delete_own_account() from public, anon;',
+  'Konto-Loeschung nicht fuer anon',
+);
+requireText(
+  accountDeletionMigration,
+  'grant execute on function public.delete_own_account() to authenticated;',
+  'Konto-Loeschung fuer authenticated',
+);
+requireText(accountDeletionMigration, 'uid uuid := auth.uid();', 'Konto-Loeschung nur fuer sich');
+requireText(
+  accountDeletionMigration,
+  "raise exception 'Admin-Konten werden nicht in der App geloescht'",
+  'Admin-Schutz der Konto-Loeschung',
+);
+requireText(
+  accountDeletionMigration,
+  'delete from auth.users where id = uid;',
+  'Anmeldung wird mitgeloescht',
+);
+requireText(
+  accountDeletionMigration,
+  'delete from public.scores where player_id = uid;',
+  'Bestenliste ohne Fremdschluessel',
+);
+requireText(
+  accountDeletionMigration,
+  "set status = 'disabled', redeemed_by = null",
+  'Eingeloeste Codes vor der Check-Verletzung bewahren',
+);
+requireText(accountDeletionMigration, 'schema_version = 72', 'Migrationsguard Phase 2.73');
+if (/set\s+schema_version/.test(accountDeletionMigration)) {
+  failures.push('Phase 2.73: der Strukturmarker muss bei 72 bleiben (Web-Schemaerwartung)');
+}
+// RESTRICT prueft sofort: Versuche vor Boosts, Boosts vor Einloesungen.
+const deletionOrder = [
+  'delete from public.boost_run_attempts',
+  'delete from public.profile_boosts',
+  'delete from public.profile_run_effect_boosts',
+  'delete from public.reward_redemptions',
+  'delete from public.profiles',
+  'delete from auth.users',
+];
+const deletionPositions = deletionOrder.map((fragment) =>
+  accountDeletionMigration.indexOf(fragment),
+);
+if (
+  deletionPositions.some((position) => position < 0) ||
+  deletionPositions.some((position, index) => index > 0 && position < deletionPositions[index - 1])
+) {
+  failures.push(
+    `Phase 2.73: Loeschreihenfolge muss ${deletionOrder.join(' -> ')} sein (ON DELETE RESTRICT)`,
+  );
+}
+requireText(
+  accountDeletionVerification,
+  "to_regprocedure('public.delete_own_account()')",
+  'Live-Verifikation Konto-Loeschung',
+);
 const rewardCodePresetMigration = readFileSync(
   resolve(sqlDir, 'phase_2_63_reward_code_preset_grants.sql'),
   'utf8',

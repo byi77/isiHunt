@@ -364,6 +364,22 @@ public final class ProgressOutbox: @unchecked Sendable {
         changed()
     }
 
+    /// Nach der Kontoloeschung: alles dieses Kontos weg, auch Quarantaene und
+    /// Zaehler. Anders als `clearAfterReset` gibt es kein Konto mehr, dem ein
+    /// spaeterer Upload etwas gutschreiben koennte - und eine liegengebliebene
+    /// Warteschlange waere Spieldaten eines geloeschten Kontos auf dem Geraet.
+    public func clearAccount(_ account: String) {
+        lock.withLock {
+            volatile[account] = nil
+            for key in [Key.events, Key.rejected, Key.invalid, Key.botVictories, Key.rejectedBotVictories,
+                        Key.botVictoryAttempts, Key.cosmetics, Key.bestScore]
+            {
+                remove(key + account)
+            }
+        }
+        changed()
+    }
+
     public func pendingCount(account: String) -> Int {
         pendingEvents(account: account).count
     }

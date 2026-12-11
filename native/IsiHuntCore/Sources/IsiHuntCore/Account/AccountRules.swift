@@ -68,6 +68,15 @@ public enum AccountRules {
         return "\(normalizeAlias(alias))@\(domain)"
     }
 
+    /// Konto loeschen: Der eingetippte Name muss zum Konto passen - gross,
+    /// klein und Leerraum am Rand zaehlen nicht, wie beim Anmelden. Ein Konto
+    /// ohne bekannten Namen kann nichts vergleichen; dort genuegt die
+    /// Rueckfrage.
+    public static func deletionConfirmed(_ input: String, alias: String?) -> Bool {
+        guard let alias, !normalizeAlias(alias).isEmpty else { return true }
+        return normalizeAlias(input) == normalizeAlias(alias)
+    }
+
     /// TS `currentAlias`: der in den Metadaten hinterlegte Alias, sonst der
     /// Teil der internen Adresse vor dem `@`.
     public static func displayAlias(metadataAlias: String?, email: String?) -> String? {

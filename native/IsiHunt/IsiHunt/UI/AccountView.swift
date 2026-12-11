@@ -5,7 +5,8 @@ import SwiftUI
 /// Konto-Bildschirm vor dem Menue (Phase 4a) nach dem Vorbild
 /// `AccountScene.ts` im Erststart: Anmelden mit Name und PIN oder ein neues
 /// Profil anlegen. Es gibt keinen Zurueck-Knopf - seit ADR-0026 fuehrt kein
-/// Weg am Konto vorbei ins Menue.
+/// Weg am Konto vorbei ins Menue. Hierher fuehrt auch die Kontoloeschung;
+/// die Statuszeile bestaetigt sie dann. Unten steht die Versionsnummer.
 ///
 /// Dieselbe Tiefsee-Kulisse wie das Menue, damit die Anmeldung wie dessen
 /// Vorraum wirkt und nicht wie ein fremdes Formular.
@@ -40,6 +41,9 @@ struct AccountView: View {
                         welcome
                         card
                         statusLine
+                        // Auch vor der Anmeldung: Gerade ein Fehler beim
+                        // Einloggen braucht die Nummer im Bericht.
+                        VersionLabel()
                     }
                     .padding(.horizontal, MenuStyle.horizontalPadding)
                     .padding(.top, MenuStyle.topPadding)

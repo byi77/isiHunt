@@ -40,4 +40,12 @@ public enum AccountConfig {
     /// erneuert werden muss. Danach geht es ohne sie weiter - zur Anmeldung.
     public static let startupSessionTimeoutOnlineMs: Double = 1_500
     public static let startupSessionTimeoutOfflineMs: Double = 250
+
+    // MARK: Konto loeschen (`delete_own_account`, Phase 2.73)
+
+    /// Laenger als `backendTimeoutMs`: Die Loeschung raeumt rund zwanzig
+    /// Tabellen in einer Transaktion. Eine abgebrochene Wartezeit laesst offen,
+    /// ob geloescht wurde - die soll nicht schon an einem langsamen Netz
+    /// entstehen.
+    public static let deleteAccountTimeoutMs: Double = 15_000
 }

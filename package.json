@@ -1,6 +1,6 @@
 {
   "name": "isihunt",
-  "version": "0.1.442",
+  "version": "0.1.443",
   "private": true,
   "type": "module",
   "description": "isiHunt - ein farbenfroher 2D-Arcade-Collector fuer mobile Browser",
@@ -24,6 +24,7 @@
     "performance:matrix": "node scripts/render-matrix.mjs",
     "performance:realtime": "node scripts/performance-check.mjs --realtime",
     "performance:gameplay": "node scripts/gameplay-performance-check.mjs",
+    "ios:testflight": "sh native/IsiHunt/scripts/testflight.sh",
     "ios:check": "node scripts/check-ios-support.mjs",
     "ios:sync": "npm run build && cap sync ios",
     "sql:check": "node scripts/check-sql-contract.mjs",

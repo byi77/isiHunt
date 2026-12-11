@@ -40,6 +40,8 @@ final class AccountModel: ObservableObject {
     @Published private(set) var signOutError: String?
     /// "Ausstehende Aenderungen werden gesichert ..." waehrend des Abmeldens.
     @Published private(set) var signOutNote: String?
+    /// Warum die Kontoloeschung nicht durchging - im Dialog angezeigt.
+    @Published private(set) var deleteError: String?
     /// Zustand des Uploads - TS `SyncStatusSystem`.
     @Published private(set) var syncStatus = DataSyncStatus.upToDate
     /// Wie viele Laeufe noch auf den Server warten (ProfileScene.ts).
@@ -416,5 +418,43 @@ final class AccountModel: ObservableObject {
             onSaveChanged?()
             refreshSyncStatus()
         }
+    }
+
+    // MARK: Konto loeschen (Apple 5.1.1(v), `delete_own_account`)
+
+    /// `true`, wenn das Konto geloescht ist - dann steht der Konto-Bildschirm.
+    /// Bei `false` bleibt der Dialog offen und zeigt `deleteError`.
+    @discardableResult
+    func deleteAccount(confirmation: String) async -> Bool {
+        guard !busy, let flow, case .signedIn(let session) = phase else { return false }
+        busy = true
+        deleteError = nil
+        // Kein Wiederholversuch darf waehrenddessen hochladen: Was der Server
+        // gleich loescht, soll nicht noch gebucht werden.
+        cancelRetry()
+        cancelUploadRetry()
+        let result = await flow.deleteAccount(session: session, confirmation: confirmation, online: network.online)
+        busy = false
+        switch result {
+        case .success:
+            pullFailure = nil
+            lastPullAt = 0
+            signOutError = nil
+            mode = .signUp
+            showSignedOut()
+            // Nach `showSignedOut`, das den Status leert: Der Konto-Bildschirm
+            // bestaetigt, was passiert ist.
+            status = AccountStatus(text: AccountText.deleteDone, tone: .hint)
+            onSaveChanged?()
+            return true
+        case .failure(let failure):
+            deleteError = failure.message
+            refreshSyncStatus()
+            return false
+        }
+    }
+
+    func clearDeleteError() {
+        deleteError = nil
     }
 }

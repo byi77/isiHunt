@@ -11,7 +11,11 @@ steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
 - [x] Phase 3: Menues in SwiftUI im Stil D: Hauptmenue, Talente, Shop, Sammlung, Erfolge, Optionen, Endlos, Tageslauf, Bot-Duell, Ergebnis (2026-12-11)
 - [x] Phase 4a: Konto ueber `supabase-swift` - Anmelden/Registrieren mit Name und PIN, Sitzung im Schluesselbund, Fortschritt vom Server lesen (ADR-0046) (2026-12-11)
 - [x] Phase 4b: Fortschritt hochladen - Outbox je Konto, Runden, Talente, Shop, Tages- und Bot-Bonus, Bestwert, Login-Bonus (ADR-0047) (2026-12-11)
-- [ ] TestFlight vorgezogen (vor 4c): Konto loeschen in der App, Versionsnummer anzeigen, Datenschutzseite, erster Upload, oeffentlicher Link fuer Familie und Freunde
+- [ ] TestFlight vorgezogen (vor 4c), fuer Familie und Freunde per oeffentlichem Link
+  - [x] Konto loeschen in der App (ADR-0048, Migration 2.73 eingespielt) (2026-12-11)
+  - [x] Versionsnummer in der App, Build-Nummer = Repo-Version (2026-12-11)
+  - [x] Datenschutzseite `public/datenschutz.html`, verlinkt in den Optionen (2026-12-11)
+  - [ ] App in App Store Connect, erster Upload (`npm run ios:testflight`), Beta-Pruefung, oeffentlicher Link
 - [ ] Phase 4c: Bestenlisten, Profil mit Namensaenderung, Belohnungscodes
 - [ ] Phase 5: Online-Duell
 - [ ] Phase 6: TestFlight und App Store

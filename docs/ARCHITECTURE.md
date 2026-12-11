@@ -373,11 +373,15 @@ isiHunt/
 │   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
 │       ├── IsiHunt.xcodeproj   Ziel IsiHunt, io.github.byi77.isihunt.native, haengt am lokalen Paket
 │       ├── Info.plist          ITSAppUsesNonExemptEncryption = NO (nur HTTPS; PKCE/JWT gehoeren zur Anmeldung)
+│       ├── scripts/            generate-backend-config.sh (URL + anon key), stamp-build-version.sh
+│       │                       (CFBundleVersion = Repo-Version aus package.json), testflight.sh
+│       │                       (npm run ios:testflight: Archiv + Upload, nur bei sauberem Arbeitsbaum)
 │       └── IsiHunt/
 │           ├── App/            @main, Bildschirmwechsel Menue → Run → Ergebnis; AppModel.change() schreibt
 │           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
 │           │                   AccountModel: Konto als Eingangstor, Outbox hochladen und Abgleich beim Start,
-│           │                   bei Netzrueckkehr, im Vordergrund und bei Menue-Rueckkehr (ADR-0047)
+│           │                   bei Netzrueckkehr, im Vordergrund und bei Menue-Rueckkehr (ADR-0047);
+│           │                   Konto loeschen ueber delete_own_account (ADR-0048); AppVersion fuer die Versionsanzeige
 │           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth, PostgREST), BackendEnvironment
 │           │                   (URL + anon key aus der Info.plist), NetworkMonitor, DebugAccountBackend (nur DEBUG)
 │           ├── Assets.xcassets AppIcon (1024 px ohne Alphakanal, erzeugt von scripts/generate-icons.mjs)
@@ -394,7 +398,7 @@ isiHunt/
 │           │                   DeepSeaBackdrop (Kulisse), RunEffects (Effekt-Pools, Wackeln, Vignette),
 │           │                   MenuScene (Kulisse hinter allen Menues: Planet + 3D-Schiff),
 │           │                   DebugAutopilot (nur DEBUG, ISIHUNT_AUTOPILOT=1, fuer Simulator-Laeufe)
-│           └── UI/             AccountView (Anmelden/Registrieren), MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
+│           └── UI/             AccountView (Anmelden/Registrieren), AccountDeletion (Rueckfrage mit Namenseingabe), MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
 │                               ChallengePages (Tageslauf, Bot-Duell), EndlessViews (Vorseite, Checkpoint),
 │                               GlassComponents (gemeinsame Glas-Bausteine), HUD, Pause, Ergebnis,
 │                               SyncStatusViews (Kapsel im Menue, Zeile in den Optionen),

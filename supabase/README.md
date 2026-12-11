@@ -37,6 +37,19 @@ der Vorrunde (die Serie laeuft ueber den Checkpoint weiter).
 `max_plausible_score` bleibt unveraendert. Nach Phase 2.72 erwartet
 `verify_migration_state.sql` Schema **72**.
 
+## Konto loeschen (Phase 2.73)
+
+`phase_2_73_delete_own_account.sql` ergaenzt `delete_own_account()` fuer die
+native App (Apple Guideline 5.1.1(v), ADR-0048). Die Funktion loescht nur das
+eigene Konto (`auth.uid()`) samt allen Zeilen mit Nutzerbezug und dem Eintrag
+in `auth.users`; eingeloeste oder gebundene Belohnungscodes werden gesperrt,
+Duellergebnisse anonymisiert, Admin-Konten abgewiesen. Das Web ruft sie nie.
+Der Strukturmarker bleibt bewusst bei **72**, weil er an
+`BACKEND_SCHEMA_VERSION` des eingefrorenen Web-Clients gekoppelt ist; den
+Nachweis fuehrt deshalb `verify_account_deletion.sql` (read-only). Eingespielt
+und geprueft am 2026-12-11 (Eigentuemer `postgres`, `anon` gesperrt,
+`authenticated` frei).
+
 ## Reihenfolge
 
 **Der Zahlenteil im Dateinamen ist die Reihenfolge, nicht die

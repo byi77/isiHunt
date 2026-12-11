@@ -12,7 +12,8 @@ import SwiftUI
 /// Behauptung. Sie stehen deshalb sichtbar als "kommt" da.
 ///
 /// Konto: angemeldet als <Name>, Stand des Uploads mit "Profil abgleichen"
-/// und Abmelden - wie der Kontoteil von `ProfileScene.ts`.
+/// und Abmelden - wie der Kontoteil von `ProfileScene.ts`. Dazu, nur nativ,
+/// "Konto loeschen" (Apple 5.1.1(v)). Ganz unten die Versionsnummer.
 struct SettingsPage: View {
     let accent: Color
     let tint: UInt32
@@ -22,6 +23,7 @@ struct SettingsPage: View {
     @EnvironmentObject private var account: AccountModel
     @StateObject private var feedback = FeedbackModel()
     @State private var confirmSignOut = false
+    @State private var confirmDelete = false
 
     private var save: SaveData { model.save }
 
@@ -72,6 +74,15 @@ struct SettingsPage: View {
                                 account.requestUpload()
                                 account.pullIfDue(force: true)
                             }
+                            Divider().overlay(.white.opacity(MenuStyle.trackAlpha))
+                            // Bewusst zuletzt und in Warnfarbe: die einzige
+                            // Handlung hier, die sich nicht zuruecknehmen laesst.
+                            AccentButton(title: "Konto l\u{00F6}schen", icon: "trash",
+                                         accent: Color(hex: PaletteHex.danger), tint: tint,
+                                         enabled: !account.busy, wide: true) {
+                                account.clearDeleteError()
+                                confirmDelete = true
+                            }
                         }
                         section("IMPRESSUM") {
                             VStack(alignment: .leading, spacing: MenuStyle.lineSpacing) {
@@ -85,10 +96,17 @@ struct SettingsPage: View {
                                 .font(.system(size: PageStyle.cardBodySize, design: .rounded))
                                 .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.subtitleAlpha))
                                 .fixedSize(horizontal: false, vertical: true)
+                            Link(destination: LegalLinks.privacyPolicy) {
+                                Label("Datenschutzerkl\u{00E4}rung", systemImage: "hand.raised.fill")
+                                    .font(.system(size: PageStyle.cardBodySize, weight: .semibold, design: .rounded))
+                                    .foregroundStyle(accent)
+                                    .frame(minHeight: MenuStyle.minTouchTarget, alignment: .leading)
+                            }
                             Text("Dein Spielstand wird automatisch auf diesem Ger\u{00E4}t gespeichert.")
                                 .font(.system(size: PageStyle.cardMetaSize, design: .rounded))
                                 .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
                         }
+                        VersionLabel()
                     }
                     .padding(.bottom, PageStyle.listBottomInset)
                 }
@@ -107,8 +125,23 @@ struct SettingsPage: View {
                     }
                 )
             }
+            if confirmDelete {
+                DeleteAccountDialog(
+                    alias: account.signedInAlias, busy: account.busy, error: account.deleteError, tint: tint,
+                    onCancel: { confirmDelete = false },
+                    onConfirm: { typed in
+                        Task {
+                            // Bei Erfolg wechselt die App ohnehin zum
+                            // Konto-Bildschirm; bei Fehler bleibt der Dialog
+                            // mit dem Grund offen.
+                            if await account.deleteAccount(confirmation: typed) { confirmDelete = false }
+                        }
+                    }
+                )
+            }
         }
         .animation(.spring(duration: MenuStyle.pressSpring), value: confirmSignOut)
+        .animation(.spring(duration: MenuStyle.pressSpring), value: confirmDelete)
     }
 
     /// "Angemeldet als <Name>" - der Name wie in `ProfileScene.ts`

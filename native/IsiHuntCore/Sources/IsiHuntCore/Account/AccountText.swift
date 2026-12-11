@@ -54,6 +54,24 @@ public enum AccountText {
 
     public static let signOutOffline = "Offline-Abmeldung nicht m\u{00F6}glich. Bitte stelle eine Internetverbindung her."
 
+    // MARK: Nur nativ - Konto loeschen (Apple 5.1.1(v), Phase 2.73)
+
+    public static let deleteTitle = "Konto endg\u{00FC}ltig l\u{00F6}schen?"
+    public static let deleteDetail = "Dein Profil, dein Fortschritt, deine M\u{00FC}nzen, K\u{00E4}ufe und Bestenlisten-Eintr\u{00E4}ge werden auf dem Server gel\u{00F6}scht. Das l\u{00E4}sst sich nicht r\u{00FC}ckg\u{00E4}ngig machen. Dein Name wird danach f\u{00FC}r andere frei."
+    public static func deletePrompt(alias: String) -> String {
+        "Tippe zur Best\u{00E4}tigung deinen Namen \u{201E}\(alias)\u{201C} ein."
+    }
+    public static let deleteWorking = "Konto wird gel\u{00F6}scht ..."
+    public static let deleteDone = "Dein Konto wurde gel\u{00F6}scht. Du kannst jederzeit ein neues Profil anlegen."
+    public static let deleteNameMismatch = "Der eingegebene Name passt nicht zu deinem Konto. Es wurde nichts gel\u{00F6}scht."
+    public static let deleteOffline = "Zum L\u{00F6}schen brauchst du Internet. Dein Konto wurde nicht gel\u{00F6}scht."
+    public static let deleteUnreachable = "Keine Verbindung zum Server. Dein Konto wurde nicht gel\u{00F6}scht - versuche es noch einmal."
+    /// Ehrlich statt beruhigend: Nach einer abgebrochenen Wartezeit kann der
+    /// Server schon geloescht haben. Ein zweiter Versuch ist gefahrlos, weil
+    /// die Loeschung auf dem Server wiederholbar ist.
+    public static let deleteTimeout = "Der Server hat nicht rechtzeitig geantwortet. Ob dein Konto schon gel\u{00F6}scht ist, ist unklar - bitte versuche es noch einmal."
+    public static let deleteAdminBlocked = "Admin-Konten lassen sich nicht in der App l\u{00F6}schen."
+
     // MARK: Nur nativ - verstaendliche Fassungen roher Server-Meldungen
 
     /// Das Web zeigt bei der Registrierung und beim Profilabruf die rohe

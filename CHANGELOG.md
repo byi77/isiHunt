@@ -9,6 +9,13 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — TestFlight readiness (2026-12-11)
+
+- Delete your own account in the native app (Settings → Account) after confirming with your player name; the new server function `delete_own_account()` (phase 2.73) removes the profile, progress, purchases, leaderboard entries and the sign-in so the name becomes free again (ADR-0048).
+- Show the version and build number in the native app's settings and account screen; development builds take the build number from `package.json`.
+- Add the privacy policy page `datenschutz.html` and link it from the native settings.
+- Add `npm run ios:testflight` to archive and upload a TestFlight build with the repository version as build number.
+
 ### Added — Swift port, phase 4b: upload progress (2026-12-11)
 
 - Upload native solo runs, endless rounds, daily runs with the daily bonus, bot victories, talent purchases and resets, shop purchases, best scores and the daily login bonus with the same server functions and payloads as the web version, through a per-account outbox that keeps entries on network errors and quarantines only known rejections (ADR-0047).

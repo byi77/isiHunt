@@ -29,6 +29,11 @@ enum AccountDemo: String, CaseIterable {
     /// die Datei `DebugAccountBackend.offlineFlag` im tmp-Ordner der App liegt.
     /// Jeder Aufruf steht in `DebugAccountBackend.rpcLog`.
     case upload
+    /// Wie `signedIn`, aber als Admin-Konto: Der Server lehnt
+    /// `delete_own_account` ab (Phase 2.73) - zeigt die Fehlermeldung im
+    /// Loeschdialog. Die Loeschung selbst fuehren `signedIn` und `upload` vor;
+    /// in `upload` gilt dafuer auch das Funkloch.
+    case adminDelete
 
     static let argument = "-IsiHuntAccountDemo"
 
@@ -43,7 +48,7 @@ enum AccountDemo: String, CaseIterable {
     var autoSubmit: (alias: String, pin: String)? {
         switch self {
         case .wrongPin, .offline, .nameTaken: (alias: "Nina", pin: "000000")
-        case .signUp, .signIn, .signedIn, .upload: nil
+        case .signUp, .signIn, .signedIn, .upload, .adminDelete: nil
         }
     }
 
@@ -70,7 +75,7 @@ actor DebugAccountBackend: AccountBackend {
 
     init(demo: AccountDemo) {
         self.demo = demo
-        stored = demo == .signedIn || demo == .upload
+        stored = demo == .signedIn || demo == .upload || demo == .adminDelete
             ? AccountSession(userId: "00000000-0000-4000-8000-000000000001", metadataAlias: "nina",
                              email: "nina@demo.invalid", expiresAt: Date().timeIntervalSince1970 + 3_600)
             : nil
@@ -218,6 +223,16 @@ actor DebugAccountBackend: AccountBackend {
                 ProgressionSystem.purchaseTalent(id, in: &server)
             else { throw BackendFailure.rejected("Nicht genug Talentpunkte") }
             return try profileRow()
+        case "delete_own_account":
+            // Wie Phase 2.73: Admin-Konten lehnt der Server ab; sonst ist das
+            // Profil weg, die Sitzung endet erst mit `signOut` des Clients.
+            await pause()
+            if demo == .adminDelete { throw BackendFailure.rejected("Admin-Konten werden nicht in der App geloescht") }
+            server = SaveData()
+            bookedEvents = [:]
+            bookedMatches = []
+            loginBonusDay = nil
+            return .bool(true)
         case "reset_talents":
             guard ProgressionSystem.resetTalents(in: &server) else {
                 throw BackendFailure.rejected("Keine investierten Talentpunkte")

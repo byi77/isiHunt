@@ -369,6 +369,8 @@ actor FakeServer: AccountBackend {
     private var signOutError: BackendFailure?
     private var signOutKeepsSession = false
     private var signInDelayMs: UInt64 = 0
+    private var rpcResults: [String: RawJSON] = [:]
+    private var rpcDelayMs: UInt64 = 0
 
     func setStored(_ session: AccountSession?) { stored = session }
     func setRefreshed(_ session: AccountSession) { refreshed = session }
@@ -384,6 +386,8 @@ actor FakeServer: AccountBackend {
         signOutKeepsSession = keepsSession
     }
     func setSignInDelay(milliseconds: UInt64) { signInDelayMs = milliseconds }
+    func setRpcResult(_ function: String, _ raw: RawJSON) { rpcResults[function] = raw }
+    func setRpcDelay(milliseconds: UInt64) { rpcDelayMs = milliseconds }
 
     private func session(for email: String) -> AccountSession {
         let name = String(email.split(separator: "@").first ?? "")
@@ -425,6 +429,8 @@ actor FakeServer: AccountBackend {
         log.append((["rpc", function] + rendered).joined(separator: " "))
         if let rpcError { throw rpcError }
         if let once = onceErrors.removeValue(forKey: function) { throw once }
+        if rpcDelayMs > 0 { try await Task.sleep(nanoseconds: rpcDelayMs * 1_000_000) }
+        if let result = rpcResults[function] { return result }
         return function == "initialize_profile_progress" ? initialized : profile
     }
 }
