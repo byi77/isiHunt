@@ -372,6 +372,7 @@ isiHunt/
 │   │   └── fixtures/           *.fixtures.ts: erzeugen die Referenzdaten per Vitest
 │   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
 │       ├── IsiHunt.xcodeproj   Ziel IsiHunt, io.github.byi77.isihunt.native, haengt am lokalen Paket
+│       ├── Info.plist          ITSAppUsesNonExemptEncryption = NO (nur HTTPS; PKCE/JWT gehoeren zur Anmeldung)
 │       └── IsiHunt/
 │           ├── App/            @main, Bildschirmwechsel Menue → Run → Ergebnis; AppModel.change() schreibt
 │           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
@@ -379,6 +380,7 @@ isiHunt/
 │           │                   bei Netzrueckkehr, im Vordergrund und bei Menue-Rueckkehr (ADR-0047)
 │           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth, PostgREST), BackendEnvironment
 │           │                   (URL + anon key aus der Info.plist), NetworkMonitor, DebugAccountBackend (nur DEBUG)
+│           ├── Assets.xcassets AppIcon (1024 px ohne Alphakanal, erzeugt von scripts/generate-icons.mjs)
 │           ├── Audio/          SoundPlayer: AVAudioEngine, vorverkabelte Stimmen, Feedback-Gate (Port SoundSystem.ts)
 │           ├── Config/         App-seitige Zahlen mit TS-Quelle: Darstellung, Entity-Regeln, Weltfarben;
 │           │                   DeepSeaStyle (Stil D, ADR-0044), AudioCatalog (Port config/audio.ts);
@@ -415,7 +417,7 @@ isiHunt/
 │   ├── memory/                 Claude-Erinnerungen, per memory:save gepflegt
 │   └── global/                 Was sonst nur in ~/.claude staende (9.6)
 ├── scripts/
-│   ├── generate-icons.mjs      Zeichnet die App-Icons (npm run icons)
+│   ├── generate-icons.mjs      Zeichnet die App-Icons fuer Web und native App (npm run icons)
 │   ├── render-sfx.mjs          Synthetisiert alle Klaenge nach public/assets/audio (ADR-0029)
 │   ├── bump-version.mjs        Patch-Version +1, vom pre-commit-Hook gerufen
 │   ├── check-deploy.mjs        Liegt der lokale Stand wirklich live? (deploy:check)

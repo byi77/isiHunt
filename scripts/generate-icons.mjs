@@ -52,6 +52,17 @@ const ICONS = [
     size: 1024,
     opaque: true,
   },
+  // Dasselbe Motiv fuer die Swift-App (ADR-0043). Eigene Datei statt eines
+  // Verweises auf den Capacitor-Katalog: Die Swift-App soll ohne den
+  // Capacitor-Ordner bauen, und TestFlight prueft dieselbe Alpha-Regel.
+  {
+    file: join(
+      ROOT_DIR,
+      'native/IsiHunt/IsiHunt/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png',
+    ),
+    size: 1024,
+    opaque: true,
+  },
 ];
 
 // Startbild der nativen App. Das Capacitor-Template liefert dort sein eigenes

@@ -5,5 +5,11 @@
 	<!-- ProMotion: ohne diesen Schluessel deckelt iOS Apps auf dem iPhone bei 60 Hz (ADR-0042). -->
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- Exportkontrolle: Die App verschluesselt nur ueber HTTPS des Systems; supabase-swift
+	     hasht dazu den PKCE-Code (SHA256) und prueft JWT-Signaturen - beides dient der
+	     Anmeldung. Mit dem Schluessel entfallen die Verschluesselungsfragen bei jeder
+	     Einreichung (App Store Connect, "Overview of export compliance"). -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 </dict>
 </plist>
