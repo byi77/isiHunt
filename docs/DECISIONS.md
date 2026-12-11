@@ -2187,3 +2187,39 @@ und bricht jetzt mit Hinweis ab, damit er die Dateien nicht überschreibt.
 Die Web-Version bekommt die neue Stimme trotz Einfrierung (ADR-0043) auf
 Wunsch des Benutzers mit. Neue Ansagen (etwa „Letzte Chance!“) entstehen mit
 derselben Referenz. Wirkung auf dem iPhone-Lautsprecher ist noch ungehört.
+
+## ADR-0046 — Natives Konto über supabase-swift (11.12.2026)
+
+Status: angenommen; Phase 4a auf dem iPhone gegen den Produktionsserver
+geprüft (11.12.2026: „Login klappt“).
+
+**Kontext.** Phase 4 (ADR-0043) bringt das Backend in die native App. Die
+Web-Version ruft rund 40 Serverfunktionen auf; der Server führt den
+Fortschritt. Ein Schritt wäre zu groß, deshalb drei: 4a Konto, 4b Fortschritt
+hochladen, 4c Bestenliste und Profil.
+
+**Entscheidung.**
+- `supabase-swift` 2.55.8 (MIT), fest gepinnt, nur die Produkte `Auth` und
+  `PostgREST`. Name und PIN werden exakt wie in `AuthSystem.ts` auf
+  Supabase-Auth abgebildet (normalisierter Alias als E-Mail-Lokalteil, PIN als
+  Passwort); Swift-Tests prüfen das gegen Referenzdaten aus dem TS-Code.
+  Bestehende Web-Konten melden sich dadurch unverändert an.
+- Die Sitzung liegt im Schlüsselbund. Ohne Anmeldung kein Spiel (ADR-0026);
+  mit gespeicherter Sitzung startet die App auch offline.
+- URL und anon key kommen beim Bauen aus der versionierten `.env.production`
+  (eine Quelle für Web und App): Eine Build-Phase
+  (`native/IsiHunt/scripts/generate-backend-config.sh`) schreibt sie in die
+  Info.plist des Produkts und gibt den Schlüssel nie aus. Eine generierte
+  Swift-Datei kompilierte Xcode nicht mit, und in einer xcconfig beginnt `//`
+  einen Kommentar.
+- Netzcode in `Backend/` hinter einem Protokoll, damit Tests einen
+  nachgebauten Server nutzen. Am Produktionsserver wird nicht automatisiert
+  getestet: keine Anmeldung, keine Testkonten.
+
+**Übergangsregel bis 4b.** Die App liest den Fortschritt nur
+(`get_profile_progress`); einziger Schreibaufruf ist
+`initialize_profile_progress` beim Registrieren. Beim Anmelden verwirft sie
+den lokalen Stand, der Server führt. In der App erspielte Runden werden bis
+4b nicht hochgeladen und können beim nächsten Abgleich verloren gehen; der
+Web-Stand ist davon nicht betroffen. Die Ansatzstellen tragen im Code den
+Vermerk `PHASE 4b`.

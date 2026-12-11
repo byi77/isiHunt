@@ -1,0 +1,84 @@
+import Foundation
+
+/// Texte des Kontos. Die Saetze stammen aus `AuthSystem.ts` und
+/// `AccountScene.ts` (Erststart-Fassung - die App kennt keinen Weg ins Menue
+/// ohne Konto, also ist jeder Besuch des Konto-Bildschirms ein Erststart).
+///
+/// Im Core statt in der App, weil `AccountFlow` sie erzeugt und die Tests sie
+/// gegen das Web pruefen. Umlaute als Escapes (CLAUDE.md "Sprache").
+public enum AccountText {
+    // MARK: AuthSystem.ts
+
+    public static let invalidSignInAlias = "Alias: \(AccountConfig.aliasMinLength)-\(AccountConfig.aliasMaxLength) Zeichen, nur a-z, 0-9, - und _"
+    public static let invalidSignUp = "Name: \(AccountConfig.aliasMinLength)-\(AccountConfig.aliasMaxLength) Zeichen, nur Buchstaben/Zahlen und h\u{00F6}chstens \(PlayerName.maxDigits) Zahlen; dazu ein \(AccountConfig.pinLength)-stelliger PIN erforderlich."
+    public static let signInFallback = "Alias oder Zugang ung\u{00FC}ltig"
+    public static let signUpFallback = "Profil konnte nicht angelegt werden"
+    public static let notConfigured = "Kein Online-Dienst eingerichtet"
+
+    public static func throttled(seconds: Int) -> String {
+        "Zu viele Fehlversuche. Bitte in \(seconds) Sekunden erneut versuchen."
+    }
+
+    /// TS `readableAuthError`.
+    public static func readableAuthError(_ message: String, fallback: String) -> String {
+        let normalized = message.lowercased()
+        if normalized.contains("email not confirmed") {
+            return "Profil noch nicht freigeschaltet: In Supabase \u{201E}Confirm email\u{201C} ausschalten und das Profil danach neu anlegen."
+        }
+        if normalized.contains("invalid login credentials") {
+            return "Alias oder Zugang ist nicht korrekt."
+        }
+        if normalized.contains("email address") && normalized.contains("invalid") {
+            return "Alias-Login im Backend ist noch nicht korrekt konfiguriert."
+        }
+        return message.isEmpty ? fallback : message
+    }
+
+    // MARK: AccountScene.ts (Erststart)
+
+    public static let signUpWelcome = "Erstelle dein Profil mit Name und PIN. Danach startet deine erste Jagd."
+    public static let signInWelcome = "Melde dich mit deinem Namen und deiner PIN an. Danach geht es zur Jagd."
+    public static let signUpHint = "Hier legst du dein erstes Profil an. Daf\u{00FC}r brauchst du Internet."
+    public static let signInHint = "Gib deinen Namen und deine PIN ein. Dann tippe auf EINLOGGEN.\nNoch kein Profil? Tippe unten auf NEUES ANLEGEN."
+    public static let signInMissing = "Bitte gib deinen Namen und deine PIN ein. Dann tippe auf EINLOGGEN."
+    public static let signInChecking = "Anmeldung wird gepr\u{00FC}ft ..."
+    public static let signInFailed = "Einloggen hat nicht geklappt. Pr\u{00FC}fe deinen Namen und deine PIN und versuche es noch einmal.\nNoch kein Profil? Tippe auf NEUES ANLEGEN."
+    public static let signInOffline = "Zum Einloggen brauchst du Internet. Bitte verbinde dein Ger\u{00E4}t und versuche es dann noch einmal."
+    public static let firstProfileOffline = "F\u{00FC}r das erste Profil brauchst du Internet. Verbinde dein Ger\u{00E4}t und versuche es dann noch einmal."
+    public static let signUpInvalid = "Bitte einen Namen mit Buchstaben/Zahlen (h\u{00F6}chstens \(PlayerName.maxDigits) Zahlen), einen \(AccountConfig.pinLength)-stelligen PIN und die Wiederholung korrekt eingeben."
+    public static let signUpCreating = "Profil wird angelegt ..."
+    public static let signUpWithoutSession = "Profil angelegt, aber noch nicht freigeschaltet. Bitte \u{201E}Confirm email\u{201C} in Supabase ausschalten und das Profil danach neu anlegen."
+    public static let profileLoading = "Gemeinsames Profil wird geladen ..."
+
+    // MARK: ProfileScene.ts
+
+    public static let signOutOffline = "Offline-Abmeldung nicht m\u{00F6}glich. Bitte stelle eine Internetverbindung her."
+
+    // MARK: Nur nativ - verstaendliche Fassungen roher Server-Meldungen
+
+    /// Das Web zeigt bei der Registrierung und beim Profilabruf die rohe
+    /// Antwort an ("User already registered", "Profilstand laden:
+    /// Zeitueberschreitung"). Die App uebersetzt die bekannten Faelle; alles
+    /// Unbekannte geht unveraendert durch, damit ein Fehlerbericht die echte
+    /// Meldung traegt.
+    public static let nameTaken = "Dieser Name ist schon vergeben. Melde dich an oder w\u{00E4}hle einen anderen Namen."
+    public static let rateLimited = "Zu viele Versuche. Bitte kurz warten und dann noch einmal versuchen."
+    public static let serverTimeout = "Der Server antwortet gerade nicht. Bitte versuche es gleich noch einmal."
+    public static let unreachable = "Keine Verbindung zum Server. Pr\u{00FC}fe dein Internet und versuche es noch einmal."
+    public static let invalidResponse = "Der Server hat unerwartet geantwortet. Bitte versuche es sp\u{00E4}ter noch einmal."
+    public static let sessionLost = "Deine Anmeldung ist abgelaufen. Bitte melde dich neu an."
+
+    public static func friendly(_ message: String) -> String {
+        let normalized = message.lowercased()
+        if normalized.contains("user already registered")
+            || normalized.contains("spielername bereits vergeben")
+            || normalized.contains("name ist bereits vergeben")
+        {
+            return nameTaken
+        }
+        if normalized.contains("for security purposes") || normalized.contains("rate limit") {
+            return rateLimited
+        }
+        return message
+    }
+}

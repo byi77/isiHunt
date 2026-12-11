@@ -9,15 +9,20 @@ import SwiftUI
 ///
 /// Effektstufe und "Bildrate anzeigen" stehen im Spielstand, aber keine
 /// native Stelle liest sie bisher - ein Schalter ohne Wirkung waere eine
-/// Behauptung. Sie stehen deshalb sichtbar als "kommt" da, ebenso Profil,
-/// Konto und Abgleich (Phase 4).
+/// Behauptung. Sie stehen deshalb sichtbar als "kommt" da, ebenso das
+/// Hochladen des Fortschritts (Phase 4b).
+///
+/// Konto (Phase 4a): angemeldet als <Name>, Abmelden - wie der Kontoteil von
+/// `ProfileScene.ts`.
 struct SettingsPage: View {
     let accent: Color
     let tint: UInt32
     let onBack: () -> Void
 
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: AccountModel
     @StateObject private var feedback = FeedbackModel()
+    @State private var confirmSignOut = false
 
     private var save: SaveData { model.save }
 
@@ -43,10 +48,21 @@ struct SettingsPage: View {
                                        detail: "Die Messung steht vorerst immer auf der Ergebnisseite.",
                                        icon: "speedometer")
                         }
-                        section("PROFIL & GER\u{00C4}TE") {
-                            pendingRow(title: "Profil, Konto und Abgleich",
-                                       detail: "Name, Anmeldung und Mehrger\u{00E4}te-Abgleich kommen mit Phase 4.",
-                                       icon: "person.crop.circle")
+                        section("KONTO") {
+                            accountRow
+                            if let error = account.signOutError {
+                                Label(error, systemImage: "exclamationmark.triangle.fill")
+                                    .font(.system(size: PageStyle.toggleDetailSize, weight: .medium, design: .rounded))
+                                    .foregroundStyle(Color(hex: PaletteHex.gold))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            AccentButton(title: "Abmelden", icon: "rectangle.portrait.and.arrow.right",
+                                         accent: Color(hex: PaletteHex.inkDim), tint: tint,
+                                         enabled: !account.busy, wide: true) { confirmSignOut = true }
+                            Divider().overlay(.white.opacity(MenuStyle.trackAlpha))
+                            pendingRow(title: "Fortschritt hochladen",
+                                       detail: "Beim Start l\u{00E4}dt die App dein Profil vom Server. L\u{00E4}ufe auf diesem Ger\u{00E4}t werden vorerst nur hier gespeichert.",
+                                       icon: "arrow.triangle.2.circlepath")
                         }
                         section("IMPRESSUM") {
                             VStack(alignment: .leading, spacing: MenuStyle.lineSpacing) {
@@ -60,7 +76,7 @@ struct SettingsPage: View {
                                 .font(.system(size: PageStyle.cardBodySize, design: .rounded))
                                 .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.subtitleAlpha))
                                 .fixedSize(horizontal: false, vertical: true)
-                            Text("Dein Spielstand wird automatisch lokal gespeichert.")
+                            Text("Dein Spielstand wird automatisch auf diesem Ger\u{00E4}t gespeichert.")
                                 .font(.system(size: PageStyle.cardMetaSize, design: .rounded))
                                 .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
                         }
@@ -70,7 +86,45 @@ struct SettingsPage: View {
                 .scrollIndicators(.hidden)
             }
             FeedbackOverlay(model: feedback, tint: tint)
+            if confirmSignOut {
+                GlassConfirmation(
+                    title: "Abmelden?",
+                    detail: "Dein Profil bleibt auf dem Server. Was du seit der Anmeldung auf diesem Ger\u{00E4}t gespielt hast, l\u{00E4}dt diese Version noch nicht hoch - es geht beim Abmelden verloren.",
+                    confirmTitle: "Abmelden", accent: Color(hex: PaletteHex.danger), tint: tint,
+                    onCancel: { confirmSignOut = false },
+                    onConfirm: {
+                        confirmSignOut = false
+                        Task { await account.signOut() }
+                    }
+                )
+            }
         }
+        .animation(.spring(duration: MenuStyle.pressSpring), value: confirmSignOut)
+    }
+
+    /// "Angemeldet als <Name>" - der Name wie in `ProfileScene.ts`
+    /// (`AuthSystem.currentAlias()`).
+    private var accountRow: some View {
+        HStack(spacing: MenuStyle.innerSpacing) {
+            Image(systemName: "person.crop.circle.fill")
+                .font(.system(size: MenuStyle.goalSymbolSize, weight: .semibold))
+                .foregroundStyle(accent)
+                .frame(width: MenuStyle.tabIconBox)
+            VStack(alignment: .leading, spacing: MenuStyle.tightSpacing) {
+                Text("Angemeldet als")
+                    .font(.system(size: PageStyle.toggleDetailSize, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
+                Text(account.signedInAlias ?? "angemeldetes Profil")
+                    .font(.system(size: AccountStyle.accountNameSize, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.ink))
+                    .lineLimit(1)
+                    .minimumScaleFactor(MenuStyle.minTextScale)
+            }
+            Spacer(minLength: 0)
+            if account.busy { ProgressView().tint(accent) }
+        }
+        .frame(minHeight: MenuStyle.minTouchTarget)
+        .accessibilityElement(children: .combine)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

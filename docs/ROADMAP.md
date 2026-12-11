@@ -9,7 +9,9 @@ steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
 - [x] Phase 2: Spielszene vollstaendig in SpriteKit (Welten, Hindernisse, Talente, Effekte), App `native/IsiHunt` im Stil D (ADR-0044) (2026-12-10)
 - [ ] Neue Klaenge und Countdown-Ansage per KI-Sprecher (ElevenLabs)
 - [x] Phase 3: Menues in SwiftUI im Stil D: Hauptmenue, Talente, Shop, Sammlung, Erfolge, Optionen, Endlos, Tageslauf, Bot-Duell, Ergebnis (2026-12-11)
-- [ ] Phase 4: Backend ueber `supabase-swift` (Anmeldung, Abgleich, Bestenliste, Outbox, Schluesselbund)
+- [x] Phase 4a: Konto ueber `supabase-swift` - Anmelden/Registrieren mit Name und PIN, Sitzung im Schluesselbund, Fortschritt vom Server lesen (ADR-0046) (2026-12-11)
+- [ ] Phase 4b: Fortschritt hochladen (Outbox, Talente, Shop, Tages- und Bot-Bonus, Bestwert)
+- [ ] Phase 4c: Bestenlisten, Profil mit Namensaenderung, Belohnungscodes
 - [ ] Phase 5: Online-Duell
 - [ ] Phase 6: TestFlight und App Store
 

@@ -365,14 +365,18 @@ isiHunt/
 │   └── DECISIONS.md            Warum so und nicht anders
 ├── native/
 │   ├── IsiHuntCore/            Swift-Paket: Regeln aus src/systems/, ohne Darstellung (ADR-0043)
-│   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems (u. a. EndlessSystem)
+│   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems (u. a. EndlessSystem),
+│   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046)
 │   │   ├── Tests/              Swift Testing, Fixtures aus dem TS-Code
 │   │   └── fixtures/           *.fixtures.ts: erzeugen die Referenzdaten per Vitest
 │   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
 │       ├── IsiHunt.xcodeproj   Ziel IsiHunt, io.github.byi77.isihunt.native, haengt am lokalen Paket
 │       └── IsiHunt/
 │           ├── App/            @main, Bildschirmwechsel Menue → Run → Ergebnis; AppModel.change() schreibt
-│           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal)
+│           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
+│           │                   AccountModel: Konto als Eingangstor, Abgleich beim Start und bei Menue-Rueckkehr
+│           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth, PostgREST), BackendEnvironment
+│           │                   (URL + anon key aus der Info.plist), NetworkMonitor, DebugAccountBackend (nur DEBUG)
 │           ├── Audio/          SoundPlayer: AVAudioEngine, vorverkabelte Stimmen, Feedback-Gate (Port SoundSystem.ts)
 │           ├── Config/         App-seitige Zahlen mit TS-Quelle: Darstellung, Entity-Regeln, Weltfarben;
 │           │                   DeepSeaStyle (Stil D, ADR-0044), AudioCatalog (Port config/audio.ts);
@@ -386,7 +390,7 @@ isiHunt/
 │           │                   DeepSeaBackdrop (Kulisse), RunEffects (Effekt-Pools, Wackeln, Vignette),
 │           │                   MenuScene (Kulisse hinter allen Menues: Planet + 3D-Schiff),
 │           │                   DebugAutopilot (nur DEBUG, ISIHUNT_AUTOPILOT=1, fuer Simulator-Laeufe)
-│           └── UI/             MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
+│           └── UI/             AccountView (Anmelden/Registrieren), MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
 │                               ChallengePages (Tageslauf, Bot-Duell), EndlessViews (Vorseite, Checkpoint),
 │                               GlassComponents (gemeinsame Glas-Bausteine), HUD, Pause, Ergebnis,
 │                               Texturen, Shaders (Planet, Bogen), RoundedText, Haptik

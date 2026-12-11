@@ -9,6 +9,13 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Swift port, phase 4a: account (2026-12-11)
+
+- Sign in and sign up in the native app with player name and PIN against the same Supabase accounts as the web version, via `supabase-swift` 2.55.8 (Auth and PostgREST only); the session lives in the keychain and the app starts offline with a stored session (ADR-0046).
+- Read the player's progress from the server after sign-in and on returning to the menu; the native app uploads nothing yet (phase 4b).
+- Add the account screen in style D and an account section with sign-out in the settings.
+- Port the name, PIN and lockout rules and the server-to-save mapping to `IsiHuntCore`, checked against TypeScript fixtures (339 Swift tests).
+
 ### Added — Swift port, phase 3 (2026-12-11)
 
 - Replace the native app's world picker with a main menu in style D: the deep-sea backdrop with the selected world's painted planet and the player's 3D ship behind glass panels for level, XP, coins, talent points, world choice with stars, next goal and the HUNT button.

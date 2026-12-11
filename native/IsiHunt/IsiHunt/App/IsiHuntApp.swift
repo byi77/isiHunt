@@ -4,11 +4,28 @@ import SwiftUI
 @main
 struct IsiHuntApp: App {
     @StateObject private var model = AppModel()
+    @StateObject private var account = AccountModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(model)
+                .environmentObject(account)
+                .task {
+                    // Beide leben so lange wie die App; ein Kreis aus den
+                    // zwei Rueckrufen wird nie abgebaut werden muessen.
+                    let model = model
+                    let account = account
+                    account.onSaveChanged = { model.reloadSave() }
+                    model.onMenuReturn = { account.menuReturned() }
+                    await account.start()
+                }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Zurueck aus dem Hintergrund: gedrosselt abgleichen, wie das Web
+            // bei jeder Rueckkehr ins Menue.
+            if phase == .active { account.pullIfDue(force: false) }
         }
     }
 }
@@ -38,6 +55,8 @@ final class AppModel: ObservableObject {
     let challenge = ChallengeSystem(save: .shared, bonuses: ProgressionChallengeBonuses(save: .shared))
     /// Rekord der Endlos-Serien auf diesem Geraet.
     let endlessRecord = EndlessRecordStore()
+    /// Rueckkehr ins Menue - das Konto prueft dort Sitzung und Abgleich.
+    var onMenuReturn: (() -> Void)?
 
     init() {
         save = SaveSystem.shared.load()
@@ -144,15 +163,40 @@ final class AppModel: ObservableObject {
         SoundPlayer.shared.suspend()
         save = SaveSystem.shared.load()
         screen = .menu
+        onMenuReturn?()
     }
 }
 
 struct RootView: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: AccountModel
 
     var body: some View {
         ZStack {
             Color(hex: PaletteHex.panel).ignoresSafeArea()
+            switch account.phase {
+            case .starting:
+                // Hoechstens `startupSessionTimeoutOnlineMs` - danach steht
+                // Menue oder Anmeldung.
+                Color(hex: PaletteHex.panel).ignoresSafeArea()
+            case .signedOut:
+                // Seit ADR-0026 wird nur angemeldet gespielt: kein Weg ins
+                // Menue an diesem Bildschirm vorbei.
+                AccountView()
+                    .transition(.opacity)
+            case .signedIn:
+                gameScreen
+            }
+        }
+        .animation(.easeInOut(duration: PageStyle.pageFadeSec), value: account.phase)
+        .statusBarHidden()
+        .persistentSystemOverlays(.hidden)
+        .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var gameScreen: some View {
+        ZStack {
             switch model.screen {
             case .menu:
                 MenuView()
@@ -164,8 +208,5 @@ struct RootView: View {
                 ChallengeResultView(summary: summary)
             }
         }
-        .statusBarHidden()
-        .persistentSystemOverlays(.hidden)
-        .preferredColorScheme(.dark)
     }
 }

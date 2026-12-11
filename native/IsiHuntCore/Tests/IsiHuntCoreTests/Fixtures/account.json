@@ -1,0 +1,2827 @@
+{
+ "rules": {
+  "constants": {
+   "aliasMinLength": 3,
+   "aliasMaxLength": 16,
+   "pinLength": 6,
+   "maxAttempts": 5,
+   "failureWindowMs": 900000,
+   "lockoutMs": 300000,
+   "backendTimeoutMs": 5000,
+   "syncMinIntervalMs": 30000,
+   "syncRetryDelaysMs": [
+    5000,
+    15000,
+    60000
+   ]
+  },
+  "names": [
+   {
+    "input": "",
+    "normalized": "",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "ab",
+    "normalized": "ab",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "abc",
+    "normalized": "abc",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "Abc",
+    "normalized": "abc",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "  Max  ",
+    "normalized": "max",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "max_2000",
+    "normalized": "max_2000",
+    "validAlias": true,
+    "validNewAlias": false
+   },
+   {
+    "input": "max-2000",
+    "normalized": "max-2000",
+    "validAlias": true,
+    "validNewAlias": false
+   },
+   {
+    "input": "max 2000",
+    "normalized": "max 2000",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "Max2000",
+    "normalized": "max2000",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "max12345",
+    "normalized": "max12345",
+    "validAlias": true,
+    "validNewAlias": false
+   },
+   {
+    "input": "max1234",
+    "normalized": "max1234",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "1234",
+    "normalized": "1234",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "12345",
+    "normalized": "12345",
+    "validAlias": true,
+    "validNewAlias": false
+   },
+   {
+    "input": "aaaaaaaaaaaaaaaa",
+    "normalized": "aaaaaaaaaaaaaaaa",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "aaaaaaaaaaaaaaaaa",
+    "normalized": "aaaaaaaaaaaaaaaaa",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": " zoe　",
+    "normalized": "zoe",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "﻿bob ",
+    "normalized": "bob",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "neo",
+    "normalized": "neo",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "\tlia\n",
+    "normalized": "lia",
+    "validAlias": true,
+    "validNewAlias": true
+   },
+   {
+    "input": "ÄRGER",
+    "normalized": "ärger",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "İsa",
+    "normalized": "i̇sa",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "straße",
+    "normalized": "straße",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "ＡＢＣ",
+    "normalized": "ａｂｃ",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "🎯abc",
+    "normalized": "🎯abc",
+    "validAlias": false,
+    "validNewAlias": false
+   },
+   {
+    "input": "Nina_",
+    "normalized": "nina_",
+    "validAlias": true,
+    "validNewAlias": false
+   },
+   {
+    "input": "--x",
+    "normalized": "--x",
+    "validAlias": true,
+    "validNewAlias": false
+   }
+  ],
+  "pins": [
+   {
+    "input": "",
+    "valid": false
+   },
+   {
+    "input": "12345",
+    "valid": false
+   },
+   {
+    "input": "123456",
+    "valid": true
+   },
+   {
+    "input": "1234567",
+    "valid": false
+   },
+   {
+    "input": "12345a",
+    "valid": false
+   },
+   {
+    "input": "１２３４５６",
+    "valid": false
+   },
+   {
+    "input": " 123456",
+    "valid": false
+   },
+   {
+    "input": "000000",
+    "valid": true
+   }
+  ]
+ },
+ "mapping": [
+  {
+   "backendUrl": "https://abcdefghijklmnop.supabase.co",
+   "alias": "  Max2000 ",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max2000@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "max2000@abcdefghijklmnop.supabase.co",
+     "password": "654321",
+     "data": {
+      "alias": "max2000"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://abcdefghijklmnop.supabase.co",
+   "alias": "nina",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "nina@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "nina@abcdefghijklmnop.supabase.co",
+     "password": "654321",
+     "data": {
+      "alias": "nina"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://abcdefghijklmnop.supabase.co",
+   "alias": "max_2000",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max_2000@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://abcdefghijklmnop.supabase.co",
+   "alias": "Zoe-1",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "zoe-1@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://Abcdefghijklmnop.Supabase.CO/",
+   "alias": "  Max2000 ",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max2000@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "max2000@abcdefghijklmnop.supabase.co",
+     "password": "654321",
+     "data": {
+      "alias": "max2000"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://Abcdefghijklmnop.Supabase.CO/",
+   "alias": "nina",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "nina@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "nina@abcdefghijklmnop.supabase.co",
+     "password": "654321",
+     "data": {
+      "alias": "nina"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://Abcdefghijklmnop.Supabase.CO/",
+   "alias": "max_2000",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max_2000@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://Abcdefghijklmnop.Supabase.CO/",
+   "alias": "Zoe-1",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "zoe-1@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://abcdefghijklmnop.supabase.co:443/pfad?x=1",
+   "alias": "  Max2000 ",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max2000@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "max2000@abcdefghijklmnop.supabase.co",
+     "password": "654321",
+     "data": {
+      "alias": "max2000"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://abcdefghijklmnop.supabase.co:443/pfad?x=1",
+   "alias": "nina",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "nina@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "nina@abcdefghijklmnop.supabase.co",
+     "password": "654321",
+     "data": {
+      "alias": "nina"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://abcdefghijklmnop.supabase.co:443/pfad?x=1",
+   "alias": "max_2000",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max_2000@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "https://abcdefghijklmnop.supabase.co:443/pfad?x=1",
+   "alias": "Zoe-1",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "zoe-1@abcdefghijklmnop.supabase.co",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "http://127.0.0.1:54321",
+   "alias": "  Max2000 ",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max2000@127.0.0.1",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "max2000@127.0.0.1",
+     "password": "654321",
+     "data": {
+      "alias": "max2000"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "http://127.0.0.1:54321",
+   "alias": "nina",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "nina@127.0.0.1",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "nina@127.0.0.1",
+     "password": "654321",
+     "data": {
+      "alias": "nina"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "http://127.0.0.1:54321",
+   "alias": "max_2000",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max_2000@127.0.0.1",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "http://127.0.0.1:54321",
+   "alias": "Zoe-1",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "zoe-1@127.0.0.1",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "kein url",
+   "alias": "  Max2000 ",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max2000@example.com",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "max2000@example.com",
+     "password": "654321",
+     "data": {
+      "alias": "max2000"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "kein url",
+   "alias": "nina",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "nina@example.com",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "nina@example.com",
+     "password": "654321",
+     "data": {
+      "alias": "nina"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "kein url",
+   "alias": "max_2000",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max_2000@example.com",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "kein url",
+   "alias": "Zoe-1",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "zoe-1@example.com",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "",
+   "alias": "  Max2000 ",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max2000@example.com",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "max2000@example.com",
+     "password": "654321",
+     "data": {
+      "alias": "max2000"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "",
+   "alias": "nina",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": true,
+    "error": null
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "nina@example.com",
+     "password": "123456"
+    },
+    {
+     "kind": "signUp",
+     "email": "nina@example.com",
+     "password": "654321",
+     "data": {
+      "alias": "nina"
+     }
+    }
+   ]
+  },
+  {
+   "backendUrl": "",
+   "alias": "max_2000",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "max_2000@example.com",
+     "password": "123456"
+    }
+   ]
+  },
+  {
+   "backendUrl": "",
+   "alias": "Zoe-1",
+   "signIn": {
+    "ok": true,
+    "error": null
+   },
+   "signUp": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+   },
+   "calls": [
+    {
+     "kind": "signIn",
+     "email": "zoe-1@example.com",
+     "password": "123456"
+    }
+   ]
+  }
+ ],
+ "errors": {
+  "cases": [
+   {
+    "message": "Invalid login credentials",
+    "signIn": "Alias oder Zugang ist nicht korrekt.",
+    "signUp": "Alias oder Zugang ist nicht korrekt."
+   },
+   {
+    "message": "invalid LOGIN credentials (code 400)",
+    "signIn": "Alias oder Zugang ist nicht korrekt.",
+    "signUp": "Alias oder Zugang ist nicht korrekt."
+   },
+   {
+    "message": "Email not confirmed",
+    "signIn": "Profil noch nicht freigeschaltet: In Supabase „Confirm email“ ausschalten und das Profil danach neu anlegen.",
+    "signUp": "Profil noch nicht freigeschaltet: In Supabase „Confirm email“ ausschalten und das Profil danach neu anlegen."
+   },
+   {
+    "message": "Unable to validate email address: invalid format",
+    "signIn": "Alias-Login im Backend ist noch nicht korrekt konfiguriert.",
+    "signUp": "Alias-Login im Backend ist noch nicht korrekt konfiguriert."
+   },
+   {
+    "message": "Email address \"x@y\" is invalid",
+    "signIn": "Alias-Login im Backend ist noch nicht korrekt konfiguriert.",
+    "signUp": "Alias-Login im Backend ist noch nicht korrekt konfiguriert."
+   },
+   {
+    "message": "User already registered",
+    "signIn": "User already registered",
+    "signUp": "User already registered"
+   },
+   {
+    "message": "Password should be at least 6 characters.",
+    "signIn": "Password should be at least 6 characters.",
+    "signUp": "Password should be at least 6 characters."
+   },
+   {
+    "message": "For security purposes, you can only request this after 12 seconds.",
+    "signIn": "For security purposes, you can only request this after 12 seconds.",
+    "signUp": "For security purposes, you can only request this after 12 seconds."
+   },
+   {
+    "message": "",
+    "signIn": "Alias oder Zugang ungültig",
+    "signUp": "Profil konnte nicht angelegt werden"
+   }
+  ],
+  "signUpWithoutSession": {
+   "ok": true,
+   "hasSession": false
+  },
+  "invalidSignIn": {
+   "ok": false,
+   "error": "Alias: 3-16 Zeichen, nur a-z, 0-9, - und _"
+  },
+  "invalidSignUp": {
+   "ok": false,
+   "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+  },
+  "invalidSignUpPin": {
+   "ok": false,
+   "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und höchstens 4 Zahlen; dazu ein 6-stelliger PIN erforderlich."
+  }
+ },
+ "throttle": [
+  {
+   "atMs": 1796990400000,
+   "alias": "Nina",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990401000,
+   "alias": "Nina",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990402000,
+   "alias": "Nina",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990403000,
+   "alias": "Nina",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990404000,
+   "alias": "Nina",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990404500,
+   "alias": "nina",
+   "succeeds": true,
+   "op": "signIn",
+   "sent": false,
+   "ok": false,
+   "error": "Zu viele Fehlversuche. Bitte in 300 Sekunden erneut versuchen."
+  },
+  {
+   "atMs": 1796990703001,
+   "alias": "nina",
+   "succeeds": true,
+   "op": "signIn",
+   "sent": false,
+   "ok": false,
+   "error": "Zu viele Fehlversuche. Bitte in 1 Sekunden erneut versuchen."
+  },
+  {
+   "atMs": 1796990704000,
+   "alias": "nina",
+   "succeeds": true,
+   "op": "signIn",
+   "sent": true,
+   "ok": true,
+   "error": null
+  },
+  {
+   "atMs": 1796990710000,
+   "alias": "nina",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990710500,
+   "alias": "max",
+   "succeeds": false,
+   "op": "signUp",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990800000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990801000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990802000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796990803000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796991700000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796991700001,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796991800000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796991801000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796991802000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": true,
+   "ok": false,
+   "error": "Alias oder Zugang ist nicht korrekt."
+  },
+  {
+   "atMs": 1796991803000,
+   "alias": "zoe",
+   "succeeds": false,
+   "op": "signIn",
+   "sent": false,
+   "ok": false,
+   "error": "Zu viele Fehlversuche. Bitte in 299 Sekunden erneut versuchen."
+  },
+  {
+   "atMs": 1796991805000,
+   "alias": "zoe",
+   "succeeds": true,
+   "op": "signIn",
+   "sent": false,
+   "ok": false,
+   "error": "Zu viele Fehlversuche. Bitte in 297 Sekunden erneut versuchen."
+  }
+ ],
+ "profile": {
+  "normalize": [
+   {
+    "raw": null,
+    "result": null
+   },
+   {
+    "raw": [],
+    "result": null
+   },
+   {
+    "raw": {},
+    "result": null
+   },
+   {
+    "raw": {
+     "data": null
+    },
+    "result": null
+   },
+   {
+    "raw": {
+     "data": []
+    },
+    "result": null
+   },
+   {
+    "raw": {
+     "data": {
+      "level": 3
+     },
+     "total_xp": 120,
+     "updated_at": "2026-12-01T10:00:00.000Z"
+    },
+    "result": {
+     "data": {
+      "level": 3
+     },
+     "totalXp": 120,
+     "updatedAt": "2026-12-01T10:00:00.000Z"
+    }
+   },
+   {
+    "raw": [
+     {
+      "data": {
+       "level": 4
+      },
+      "total_xp": "77",
+      "updated_at": "2026-12-02T10:00:00+00:00"
+     }
+    ],
+    "result": {
+     "data": {
+      "level": 4
+     },
+     "totalXp": 77,
+     "updatedAt": "2026-12-02T10:00:00+00:00"
+    }
+   },
+   {
+    "raw": [
+     {
+      "data": {
+       "level": 5
+      },
+      "total_xp": -5,
+      "updated_at": 42
+     }
+    ],
+    "result": {
+     "data": {
+      "level": 5
+     },
+     "totalXp": 0,
+     "updatedAt": ""
+    }
+   },
+   {
+    "raw": {
+     "data": {
+      "level": 6
+     },
+     "total_xp": null
+    },
+    "result": {
+     "data": {
+      "level": 6
+     },
+     "totalXp": 0,
+     "updatedAt": ""
+    }
+   },
+   {
+    "raw": {
+     "data": {
+      "level": 7
+     },
+     "total_xp": "abc"
+    },
+    "result": {
+     "data": {
+      "level": 7
+     },
+     "totalXp": 0,
+     "updatedAt": ""
+    }
+   },
+   {
+    "raw": {
+     "data": {
+      "level": 8
+     },
+     "total_xp": true
+    },
+    "result": {
+     "data": {
+      "level": 8
+     },
+     "totalXp": 1,
+     "updatedAt": ""
+    }
+   },
+   {
+    "raw": {
+     "data": {
+      "level": 9
+     },
+     "total_xp": [
+      12
+     ]
+    },
+    "result": {
+     "data": {
+      "level": 9
+     },
+     "totalXp": 12,
+     "updatedAt": ""
+    }
+   },
+   {
+    "raw": {
+     "data": {
+      "level": 9
+     },
+     "total_xp": " 13 "
+    },
+    "result": {
+     "data": {
+      "level": 9
+     },
+     "totalXp": 13,
+     "updatedAt": ""
+    }
+   },
+   {
+    "raw": "text",
+    "result": null
+   },
+   {
+    "raw": 12,
+    "result": null
+   }
+  ],
+  "pairs": [
+   {
+    "label": "beide neu",
+    "local": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": false,
+    "remoteReset": false,
+    "localAhead": false
+   },
+   {
+    "label": "Server hoeheres Level",
+    "local": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 5,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": true,
+    "remoteReset": false,
+    "localAhead": false
+   },
+   {
+    "label": "lokal weiter",
+    "local": {
+     "version": 9,
+     "level": 9,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 9000,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 40,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 4,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 12,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": false,
+    "remoteReset": false,
+    "localAhead": true
+   },
+   {
+    "label": "Kauf lokal - Muenzen ausgegeben",
+    "local": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 100,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 400,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow",
+      "dart"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 500,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": false,
+    "remoteReset": true,
+    "localAhead": false
+   },
+   {
+    "label": "Server mehr Talente",
+    "local": {
+     "version": 9,
+     "level": 10,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {
+      "reach": 1
+     },
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 10,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {
+      "reach": 2,
+      "luck": 1
+     },
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": true,
+    "remoteReset": false,
+    "localAhead": false
+   },
+   {
+    "label": "Server mehr Erfolge",
+    "local": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [
+      "first_run"
+     ],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": true,
+    "remoteReset": false,
+    "localAhead": false
+   },
+   {
+    "label": "Reset: Server leer, lokal gespielt",
+    "local": {
+     "version": 9,
+     "level": 12,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 5000,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 30,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 25,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 25,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": true,
+    "remoteReset": true,
+    "localAhead": true
+   },
+   {
+    "label": "Reset: nur Aura gekauft",
+    "local": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none",
+      "comet"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": false,
+    "remoteReset": true,
+    "localAhead": false
+   },
+   {
+    "label": "Phase-3-Testkauf lokal, Server frisch",
+    "local": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 300,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world",
+      "ember"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": false,
+    "remoteReset": true,
+    "localAhead": true
+   },
+   {
+    "label": "alter Cloud-Stand v7",
+    "local": {
+     "version": 9,
+     "level": 14,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 7,
+     "level": 20,
+     "xp": 0,
+     "coins": 0,
+     "talentPoints": 0
+    },
+    "remoteAhead": true,
+    "remoteReset": false,
+    "localAhead": false
+   },
+   {
+    "label": "kaputter Cloud-Stand",
+    "local": {
+     "version": 9,
+     "level": 1,
+     "xp": 0,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "level": "x",
+     "xp": null,
+     "totalRuns": -3,
+     "unlockedAchievements": "nein"
+    },
+    "remoteAhead": false,
+    "remoteReset": false,
+    "localAhead": false
+   },
+   {
+    "label": "gleich, Server mehr XP",
+    "local": {
+     "version": 9,
+     "level": 3,
+     "xp": 10,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remote": {
+     "version": 9,
+     "level": 3,
+     "xp": 11,
+     "talentPoints": 0,
+     "coins": 0,
+     "talents": {},
+     "bestScore": 0,
+     "bestScoreRecordedAt": null,
+     "bestCombo": 0,
+     "totalScore": 0,
+     "totalRuns": 0,
+     "totalPlayTimeMs": 0,
+     "totalCoinsEarned": 0,
+     "coinsSpent": 0,
+     "lastLoginBonusKey": null,
+     "lastDailyKey": null,
+     "dailyBestScore": 0,
+     "totalDailyRuns": 0,
+     "pendingDailyKey": null,
+     "pendingDailyEventId": null,
+     "pendingDailyCoins": 0,
+     "pendingDailyScore": 0,
+     "collected": {
+      "poor": 0,
+      "common": 0,
+      "uncommon": 0,
+      "rare": 0,
+      "epic": 0,
+      "legendary": 0
+     },
+     "unlockedAchievements": [],
+     "lastWorldId": "silberhain",
+     "ownedShipShapes": [
+      "arrow"
+     ],
+     "ownedShipColors": [
+      "world"
+     ],
+     "ownedShipAuras": [
+      "none"
+     ],
+     "shipShape": "arrow",
+     "shipColor": "world",
+     "shipAura": "none",
+     "newCosmeticIds": [],
+     "lastPurchasedCosmetic": null,
+     "soundEnabled": true,
+     "hapticsEnabled": true,
+     "showFrameRate": false,
+     "effectsQuality": "medium",
+     "effectsQualityAutoLowered": false,
+     "effectsDefaultRevision": 1,
+     "playerName": "",
+     "pendingPlayerName": null,
+     "cloudId": null,
+     "cloudUpdatedAt": null
+    },
+    "remoteAhead": true,
+    "remoteReset": false,
+    "localAhead": false
+   }
+  ]
+ },
+ "syncGate": {
+  "gate": [
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": true,
+     "force": false,
+     "lastStartedAt": 0,
+     "now": 1000000
+    },
+    "decision": {
+     "run": true
+    }
+   },
+   {
+    "input": {
+     "busy": true,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": true,
+     "force": false,
+     "lastStartedAt": 0,
+     "now": 1000000
+    },
+    "decision": {
+     "run": false,
+     "reason": "busy"
+    }
+   },
+   {
+    "input": {
+     "busy": true,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": false,
+     "force": false,
+     "lastStartedAt": 0,
+     "now": 1000000
+    },
+    "decision": {
+     "run": false,
+     "reason": "busy"
+    }
+   },
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": false,
+     "testProfile": false,
+     "online": true,
+     "force": false,
+     "lastStartedAt": 0,
+     "now": 1000000
+    },
+    "decision": {
+     "run": false,
+     "reason": "local-only",
+     "status": "local-only"
+    }
+   },
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": true,
+     "testProfile": true,
+     "online": false,
+     "force": false,
+     "lastStartedAt": 0,
+     "now": 1000000
+    },
+    "decision": {
+     "run": false,
+     "reason": "local-only",
+     "status": "local-only"
+    }
+   },
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": false,
+     "force": false,
+     "lastStartedAt": 0,
+     "now": 1000000
+    },
+    "decision": {
+     "run": false,
+     "reason": "offline",
+     "status": "offline"
+    }
+   },
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": true,
+     "force": false,
+     "lastStartedAt": 970001,
+     "now": 1000000
+    },
+    "decision": {
+     "run": false,
+     "reason": "throttled"
+    }
+   },
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": true,
+     "force": false,
+     "lastStartedAt": 970000,
+     "now": 1000000
+    },
+    "decision": {
+     "run": true
+    }
+   },
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": true,
+     "force": true,
+     "lastStartedAt": 999999,
+     "now": 1000000
+    },
+    "decision": {
+     "run": true
+    }
+   },
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": true,
+     "force": false,
+     "lastStartedAt": 1000005,
+     "now": 1000000
+    },
+    "decision": {
+     "run": false,
+     "reason": "throttled"
+    }
+   },
+   {
+    "input": {
+     "busy": false,
+     "cloudAvailable": true,
+     "testProfile": false,
+     "online": false,
+     "force": false,
+     "lastStartedAt": 999999,
+     "now": 1000000
+    },
+    "decision": {
+     "run": false,
+     "reason": "offline",
+     "status": "offline"
+    }
+   }
+  ],
+  "visibleChange": [
+   {
+    "before": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "after": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "reset": false,
+    "changed": false
+   },
+   {
+    "before": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "after": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "reset": true,
+    "changed": true
+   },
+   {
+    "before": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "after": {
+     "level": 4,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "reset": false,
+    "changed": true
+   },
+   {
+    "before": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "after": {
+     "level": 3,
+     "coins": 39,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "reset": false,
+    "changed": true
+   },
+   {
+    "before": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "after": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 901,
+     "totalRuns": 7
+    },
+    "reset": false,
+    "changed": true
+   },
+   {
+    "before": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 7
+    },
+    "after": {
+     "level": 3,
+     "coins": 40,
+     "bestScore": 900,
+     "totalRuns": 8
+    },
+    "reset": false,
+    "changed": true
+   }
+  ]
+ }
+}

@@ -1,0 +1,85 @@
+import Foundation
+
+/// Eine Anmeldung, wie die App sie braucht - ohne Supabase-Typen, damit der
+/// Core und seine Tests das SDK nicht kennen muessen.
+public struct AccountSession: Sendable, Equatable {
+    public let userId: String
+    /// `user_metadata.alias` - beim Registrieren gesetzt.
+    public let metadataAlias: String?
+    /// Interne, nicht zustellbare Adresse (`name@host`).
+    public let email: String?
+    /// Ablauf des Zugangstokens in Sekunden seit 1970.
+    public let expiresAt: Double
+
+    public init(userId: String, metadataAlias: String?, email: String?, expiresAt: Double) {
+        self.userId = userId
+        self.metadataAlias = metadataAlias
+        self.email = email
+        self.expiresAt = expiresAt
+    }
+
+    /// Sichtbarer Name des Kontos (TS `currentAlias`).
+    public var alias: String? {
+        AccountRules.displayAlias(metadataAlias: metadataAlias, email: email)
+    }
+}
+
+/// Warum ein Aufruf beim Server nicht ankam oder abgelehnt wurde.
+///
+/// Die Unterscheidung ist keine Formsache (CLAUDE.md "Wiederkehrende
+/// Fallen"): Ein Funkloch ist kein "fachlich abgelehnt". Nur `rejected` traegt
+/// eine Antwort des Servers.
+public enum BackendFailure: Error, Sendable, Equatable {
+    /// Keine Verbindung (Funkloch, Flugmodus, DNS).
+    case unreachable
+    /// Keine Antwort innerhalb von `AccountConfig.backendTimeoutMs`.
+    case timeout
+    /// Der Server hat geantwortet und abgelehnt - mit seiner Meldung.
+    case rejected(String)
+    /// Es gibt keine (gueltige) Sitzung mehr.
+    case missingSession
+    /// Die Antwort liess sich nicht lesen.
+    case invalidResponse
+    /// Keine Zugangsdaten in der App (Build ohne `.env.production`).
+    case notConfigured
+}
+
+/// Die Naht zwischen Kontoablauf und Netz.
+///
+/// Die App setzt hier supabase-swift ein (`SupabaseAccountBackend`), die Tests
+/// einen nachgebauten Server. Alles, was Regeln hat - welcher Name, welche
+/// Adresse, wann uebernommen wird -, liegt in `AccountFlow` und ist damit ohne
+/// Netz pruefbar.
+public protocol AccountBackend: Sendable {
+    /// Die im Schluesselbund gespeicherte Sitzung, ohne Netz und ohne
+    /// Erneuerung. Kann abgelaufen sein.
+    func storedSession() async -> AccountSession?
+    /// Eine gueltige Sitzung, notfalls erneuert (braucht dann Netz).
+    func validSession() async throws -> AccountSession
+    func signIn(email: String, password: String) async throws -> AccountSession
+    /// `nil`, wenn der Server das Konto anlegt, aber (noch) keine Sitzung
+    /// ausgibt - etwa bei eingeschalteter E-Mail-Bestaetigung.
+    func signUp(email: String, password: String, metadataAlias: String) async throws -> AccountSession?
+    func signOut() async throws
+    /// Aufruf einer Postgres-Funktion mit der Sitzung des Nutzers.
+    func rpc(_ function: String, params: [String: RawJSON]) async throws -> RawJSON
+}
+
+/// Wartet hoechstens `ms` auf `operation` - TS `withTimeout`.
+///
+/// Ohne Grenze haengt die Oberflaeche bei schlechtem Empfang beliebig lange.
+/// Ein Fehler der Operation selbst wird unveraendert weitergereicht.
+public func withDeadline<T: Sendable>(
+    ms: Double, _ operation: @escaping @Sendable () async throws -> T
+) async throws -> T {
+    try await withThrowingTaskGroup(of: T.self) { group in
+        group.addTask { try await operation() }
+        group.addTask {
+            try await Task.sleep(nanoseconds: UInt64(Swift.max(0, ms) * 1_000_000))
+            throw BackendFailure.timeout
+        }
+        defer { group.cancelAll() }
+        guard let first = try await group.next() else { throw BackendFailure.timeout }
+        return first
+    }
+}
