@@ -6,15 +6,19 @@ import SwiftUI
 /// "Lernen" fuer einen Talentpunkt. Der Reset ist kostenlos und erstattet
 /// alle Punkte - mit Rueckfrage wie im Web.
 ///
-/// Abweichung vom Web: kein Server-Kauf. Die native App kennt noch kein
-/// Profil (Phase 4); gebucht wird lokal ueber `ProgressionSystem`.
+/// Angemeldet bucht der Server (Phase 4b, wie `TalentScene.ts`): erst die
+/// Outbox, dann der Serverstand, dann `purchase_talent` bzw. `reset_talents`,
+/// und die Antwort wird uebernommen. Im Teststand bleibt alles lokal.
 struct TalentsPage: View {
     let accent: Color
     let tint: UInt32
     let onBack: () -> Void
 
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: AccountModel
     @State private var confirmReset = false
+    /// Eine Buchung beim Server laeuft - weitere Kaeufe warten (TS `busy`).
+    @State private var booking = false
     @StateObject private var feedback = FeedbackModel()
     @State private var purchaseCount = 0
 
@@ -39,7 +43,7 @@ struct TalentsPage: View {
                             ForEach(Talents.all.filter { $0.group == group }, id: \.id) { talent in
                                 TalentCard(talent: talent, rank: Talents.rank(save.talents, talent.id),
                                            effect: TalentEffectText.current(talent.id, stats: stats),
-                                           canLearn: save.talentPoints > 0,
+                                           canLearn: save.talentPoints > 0 && !booking,
                                            accent: accent, tint: tint) { learn(talent) }
                             }
                         }
@@ -92,7 +96,8 @@ struct TalentsPage: View {
     private var resetCard: some View {
         VStack(spacing: MenuStyle.innerSpacing) {
             AccentButton(title: "Talente zur\u{00FC}cksetzen", icon: "arrow.counterclockwise",
-                         accent: Color(hex: MenuPalette.talent), tint: tint, enabled: invested > 0, wide: true) {
+                         accent: Color(hex: MenuPalette.talent), tint: tint, enabled: invested > 0 && !booking,
+                         wide: true) {
                 withAnimation(.spring(duration: MenuStyle.pressSpring)) { confirmReset = true }
             }
             Text("Reset ist kostenlos und erstattet alle investierten Talentpunkte.")
@@ -106,7 +111,42 @@ struct TalentsPage: View {
 
     // MARK: Handlungen
 
+    /// Der Server bucht, wenn ein Konto da ist - der Teststand bleibt lokal.
+    private var serverSync: ProgressSync? {
+        guard account.isSignedIn, !SaveSystem.shared.isTestProfileActive() else { return nil }
+        return account.sync
+    }
+
+    private var bookingFeedback: Feedback {
+        Feedback(text: "Wird gebucht \u{00B7} bitte warten \u{2026}", icon: "hourglass", color: Color(hex: PaletteHex.gold))
+    }
+
+    private func failure(_ text: String) -> Feedback {
+        Feedback(text: text, icon: "exclamationmark.circle", color: Color(hex: PaletteHex.danger))
+    }
+
     private func learn(_ talent: TalentDef) {
+        guard !booking else { return }
+        if let sync = serverSync {
+            booking = true
+            feedback.show(bookingFeedback)
+            Task {
+                // Laeuft zu Ende, auch wenn die Seite inzwischen zu ist: Ein
+                // bezahlter Rang darf nicht verloren gehen (TalentScene.ts).
+                let result = await sync.purchaseTalent(talent.id)
+                booking = false
+                model.reloadSave()
+                switch result {
+                case .success:
+                    purchaseCount += 1
+                    feedback.show(Feedback(text: "\(talent.name) gelernt", icon: "sparkles", color: accent))
+                case .failure(let error):
+                    feedback.show(failure(error.message))
+                }
+                account.refreshSyncStatus()
+            }
+            return
+        }
         let outcome = model.change { ProgressionSystem.purchaseTalent(talent.id, in: &$0) }
         switch outcome {
         case .saved:
@@ -115,14 +155,31 @@ struct TalentsPage: View {
         case .unsaved:
             feedback.show(.unsaved)
         case .rejected:
-            feedback.show(Feedback(text: "Nicht genug Talentpunkte f\u{00FC}r diesen Rang.", icon: "exclamationmark.circle",
-                          color: Color(hex: PaletteHex.danger)))
+            feedback.show(failure("Nicht genug Talentpunkte f\u{00FC}r diesen Rang."))
         }
     }
 
     private func reset() {
-        let outcome = model.change { ProgressionSystem.resetTalents(in: &$0) }
         withAnimation(.spring(duration: MenuStyle.pressSpring)) { confirmReset = false }
+        guard !booking else { return }
+        if let sync = serverSync {
+            booking = true
+            feedback.show(bookingFeedback)
+            Task {
+                let result = await sync.resetTalents()
+                booking = false
+                model.reloadSave()
+                switch result {
+                case .success:
+                    feedback.show(Feedback(text: "Talente zur\u{00FC}ckgesetzt", icon: "arrow.counterclockwise",
+                                           color: accent))
+                case .failure(let error):
+                    feedback.show(failure(error.message))
+                }
+            }
+            return
+        }
+        let outcome = model.change { ProgressionSystem.resetTalents(in: &$0) }
         switch outcome {
         case .saved:
             feedback.show(Feedback(text: "Talente zur\u{00FC}ckgesetzt", icon: "arrow.counterclockwise", color: accent))

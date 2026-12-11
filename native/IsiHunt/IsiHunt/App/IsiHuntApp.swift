@@ -19,13 +19,18 @@ struct IsiHuntApp: App {
                     let account = account
                     account.onSaveChanged = { model.reloadSave() }
                     model.onMenuReturn = { account.menuReturned() }
+                    model.account = account
                     await account.start()
                 }
         }
         .onChange(of: scenePhase) { _, phase in
             // Zurueck aus dem Hintergrund: gedrosselt abgleichen, wie das Web
             // bei jeder Rueckkehr ins Menue.
-            if phase == .active { account.pullIfDue(force: false) }
+            if phase == .active {
+                account.pullIfDue(force: false)
+                // Gedrosselt ist nur das Lesen; wartende Laeufe gehen sofort.
+                account.requestUpload()
+            }
         }
     }
 }
@@ -52,11 +57,18 @@ final class AppModel: ObservableObject {
 
     /// Duellzustand ueber alle Bildschirme (Einfuehrung, Runde, Ergebnis) -
     /// wie das Modul `ChallengeSystem.ts`. Lebt nur, solange die App laeuft.
-    let challenge = ChallengeSystem(save: .shared, bonuses: ProgressionChallengeBonuses(save: .shared))
+    /// Angemeldet heisst hier: Die Outbox hat ein Konto - dieselbe Quelle,
+    /// aus der `awardBotVictory` entscheidet, ob eine Praemie nur lokal ist.
+    let challenge = ChallengeSystem(
+        save: .shared, bonuses: ProgressionChallengeBonuses(save: .shared),
+        isSignedIn: { ProgressOutbox.shared.activeAccountId != nil })
     /// Rekord der Endlos-Serien auf diesem Geraet.
     let endlessRecord = EndlessRecordStore()
     /// Rueckkehr ins Menue - das Konto prueft dort Sitzung und Abgleich.
     var onMenuReturn: (() -> Void)?
+    /// Upload, Bestwert und Bot-Match. Schwach: Das Konto lebt ohnehin so
+    /// lange wie die App.
+    weak var account: AccountModel?
 
     init() {
         save = SaveSystem.shared.load()
@@ -70,6 +82,21 @@ final class AppModel: ObservableObject {
     func showResult(_ summary: RunSummary) {
         save = SaveSystem.shared.load()
         screen = .result(summary)
+        // ResultScene.ts: nur Solo meldet einen Bestwert, Endlos nicht.
+        if summary.endless == nil { account?.submitBestScore(after: summary.stats) }
+    }
+
+    /// Laden: Kauf oder Ausruesten. Der Server bucht neue Kosmetik zum
+    /// Katalogpreis und fuehrt den Besitz zusammen (`sync_profile_cosmetics`).
+    func cosmeticsChanged() {
+        ProgressOutbox.shared.queueCosmeticSync(SaveSystem.shared.load())
+        account?.requestUpload()
+    }
+
+    /// Ein Rundenende hat Fortschritt eingereiht (`RunFinisher`) - hochladen,
+    /// solange der Spieler noch auf das Ergebnis schaut.
+    func progressQueued() {
+        account?.requestUpload()
     }
 
     // MARK: Endlos
@@ -100,9 +127,23 @@ final class AppModel: ObservableObject {
         screen = .run(RunSetup.daily(worldId: worldId, key: key, save: save), id: UUID())
     }
 
-    /// DuelSelectScene.ts `startBotChallenge` - ohne Server-Match (Phase 4/5).
+    /// DuelSelectScene.ts `startBotChallenge`. Das Web wartet vor dem Duell
+    /// auf `start_bot_match`; hier laeuft die Anfrage neben der Talentvergabe
+    /// und haengt die ID an, sobald sie da ist (`setBotMatchId` prueft, dass
+    /// es noch dasselbe, ungewertete Duell ist). Kommt sie erst nach dem
+    /// Rundenende, bleibt die Praemie wie im Web ohne ID nur lokal.
     func prepareBot(worldId: String) {
-        challenge.startBot(worldId, difficulty: ChallengeConfig.botDefaultDifficulty)
+        let state = challenge.startBot(worldId, difficulty: ChallengeConfig.botDefaultDifficulty)
+        requestBotMatch(seed: state.seed)
+    }
+
+    private func requestBotMatch(seed: String) {
+        guard let account else { return }
+        let challenge = challenge
+        Task {
+            guard let id = await account.startBotMatch() else { return }
+            challenge.setBotMatchId(id, forSeed: seed)
+        }
     }
 
     func startBotRun() {
@@ -113,7 +154,11 @@ final class AppModel: ObservableObject {
 
     /// ChallengeScene.ts `startRematch`: neuer Seed, der Build bleibt als Vorschlag.
     func rematchBot() {
-        challenge.rematch()
+        let state = challenge.rematch()
+        // ChallengeScene.ts `startRematch`: Jedes Duell bekommt ein eigenes
+        // Match - die alte ID ist verbucht oder gehoerte zur Niederlage.
+        challenge.setBotMatchId(nil, forSeed: state.seed)
+        requestBotMatch(seed: state.seed)
         pendingPage = .duel
         backToMenu()
     }

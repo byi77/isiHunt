@@ -320,7 +320,8 @@ struct ChallengeResultView: View {
                 rewardCard("TAGESBONUS", coins: reward.coins, xp: reward.xp)
             }
             if let reward = summary.botReward {
-                rewardCard("BOT BESIEGT", coins: reward.coins, xp: reward.xp)
+                rewardCard("BOT BESIEGT", coins: reward.coins, xp: reward.xp,
+                           note: reward.localOnly == true ? SyncText.botRewardLocalOnly : nil)
             }
             if isDaily {
                 ForEach(Array(summary.entries.enumerated()), id: \.offset) { _, entry in
@@ -363,13 +364,21 @@ struct ChallengeResultView: View {
             .accessibilityAddTraits(.isHeader)
     }
 
-    private func rewardCard(_ title: String, coins: Int, xp: Int) -> some View {
+    /// `note`: resultContent.ts - eine Bot-Praemie ohne Server-Match bleibt
+    /// auf dem Geraet und verschwindet beim naechsten Abgleich.
+    private func rewardCard(_ title: String, coins: Int, xp: Int, note: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: ResultStyle.sectionSpacing) {
             EyebrowText(title, color: Color(hex: PaletteHex.gold))
             HStack(spacing: ResultStyle.tileSpacing) {
                 RewardTile(icon: "circle.hexagongrid.fill", label: "COINS", value: "+\(GermanNumber.int(coins))",
                            color: Color(hex: MenuPalette.coin))
                 RewardTile(icon: "sparkles", label: "XP", value: "+\(GermanNumber.int(xp))", color: accent)
+            }
+            if let note {
+                Text(note)
+                    .font(.system(size: PageStyle.cardMetaSize, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .glassCard(tint: tint)

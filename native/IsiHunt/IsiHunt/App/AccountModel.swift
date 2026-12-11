@@ -25,11 +25,12 @@ struct AccountStatus: Hashable {
     let tone: Tone
 }
 
-/// Konto, Start-Gate und Profilabgleich fuer die Oberflaeche.
+/// Konto, Start-Gate, Profilabgleich und Upload fuer die Oberflaeche.
 ///
-/// Die Regeln stehen in `AccountFlow` (Core, getestet); hier bleibt nur, was
-/// die Oberflaeche braucht: Zustand fuer SwiftUI, Netzstatus, Drossel und
-/// Wiederholung des Start-Abgleichs (`MenuScene.synchronizeData`).
+/// Die Regeln stehen in `AccountFlow` und `ProgressSync` (Core, getestet);
+/// hier bleibt nur, was die Oberflaeche braucht: Zustand fuer SwiftUI,
+/// Netzstatus, Drossel und Wiederholung (`MenuScene.synchronizeData`,
+/// `ProgressSyncSystem.scheduleRetry`).
 @MainActor
 final class AccountModel: ObservableObject {
     @Published private(set) var phase = AccountPhase.starting
@@ -37,6 +38,17 @@ final class AccountModel: ObservableObject {
     @Published private(set) var busy = false
     @Published private(set) var status: AccountStatus?
     @Published private(set) var signOutError: String?
+    /// "Ausstehende Aenderungen werden gesichert ..." waehrend des Abmeldens.
+    @Published private(set) var signOutNote: String?
+    /// Zustand des Uploads - TS `SyncStatusSystem`.
+    @Published private(set) var syncStatus = DataSyncStatus.upToDate
+    /// Wie viele Laeufe noch auf den Server warten (ProfileScene.ts).
+    @Published private(set) var pendingRuns = 0
+    /// Ein Lauf steht nur im Arbeitsspeicher (Speicher voll).
+    @Published private(set) var outboxSaveFailed = false
+    /// Gerade zum ersten Mal heute gebuchter Login-Bonus - das Menue zeigt
+    /// ihn einmal an und setzt ihn zurueck.
+    @Published var loginBonusClaimed = false
 
     /// Wird nach jeder Uebernahme vom Server gerufen - das Menue zeigt dann
     /// den neuen Stand.
@@ -49,6 +61,14 @@ final class AccountModel: ObservableObject {
     private var pullBusy = false
     private var retryAttempt = 0
     private var retryTask: Task<Void, Never>?
+    private var uploadBusy = false
+    /// Der letzte Profilabgleich kam nicht durch - der Stand auf dem Geraet
+    /// ist dann "noch nicht aktuell", auch wenn nichts hochzuladen ist.
+    private var pullFailure: AccountFailure.Kind?
+    private var uploadAgain = false
+    private var uploadRetryAttempt = 0
+    private var uploadRetryTask: Task<Void, Never>?
+    private let outbox = ProgressOutbox.shared
     #if DEBUG
     private let demo = AccountDemo.current
     /// Die Vorfuehrung sendet ihre Eingabe nur einmal ab - nicht nach jedem
@@ -68,8 +88,30 @@ final class AccountModel: ObservableObject {
         backend = SupabaseAccountBackend(url: BackendEnvironment.url, publishableKey: BackendEnvironment.publishableKey)
         #endif
         self.backend = backend
-        flow = backend.map { AccountFlow(backend: $0, saveSystem: .shared, backendURL: BackendEnvironment.url) }
-        network.onReconnect = { [weak self] in self?.pullIfDue(force: true) }
+        flow = backend.map {
+            AccountFlow(backend: $0, saveSystem: .shared, backendURL: BackendEnvironment.url, outbox: .shared)
+        }
+        network.onReconnect = { [weak self] in
+            self?.pullIfDue(force: true)
+            self?.refreshSyncStatus()
+        }
+        outbox.onChange = { [weak self] in
+            Task { @MainActor in self?.refreshSyncStatus() }
+        }
+        #if DEBUG
+        if let flow {
+            Task { await flow.sync.setWarningHandler { print($0) } }
+        }
+        #endif
+    }
+
+    /// Die Upload-Seite fuer Talente, Bestwert und Bot-Match - `nil` ohne
+    /// eingerichteten Server.
+    var sync: ProgressSync? { flow?.sync }
+
+    var isSignedIn: Bool {
+        if case .signedIn = phase { return true }
+        return false
     }
 
     var signedInAlias: String? {
@@ -92,6 +134,7 @@ final class AccountModel: ObservableObject {
         }
         if let session = await flow.startupSession(online: network.online) {
             phase = .signedIn(session)
+            refreshSyncStatus()
             pullIfDue(force: false)
         } else {
             showSignedOut()
@@ -156,6 +199,7 @@ final class AccountModel: ObservableObject {
             // Betreten des Menues braechte nichts Neues.
             lastPullAt = Self.nowMs()
             onSaveChanged?()
+            refreshSyncStatus()
         case .failure(let failure):
             status = AccountStatus(text: failure.message, tone: .warning)
         }
@@ -163,31 +207,44 @@ final class AccountModel: ObservableObject {
 
     // MARK: Abgleich (MenuScene.synchronizeData / checkCloudSave)
 
-    /// Profil vom Server lesen, wenn die Drossel es erlaubt. `force` fuer
-    /// ausdrueckliche Anlaesse (Netz zurueck, Wiederholung).
+    /// Erst hochladen, dann Profil lesen, wenn die Drossel es erlaubt.
+    /// `force` fuer ausdrueckliche Anlaesse (Netz zurueck, Wiederholung,
+    /// "Profil abgleichen").
     func pullIfDue(force: Bool) {
         guard case .signedIn(let session) = phase, let flow else { return }
         let decision = SyncGate.decide(.init(
             busy: pullBusy, cloudAvailable: true, testProfile: SaveSystem.shared.isTestProfileActive(),
             online: network.online, force: force, lastStartedAt: lastPullAt, now: Self.nowMs()))
-        guard decision == .run else { return }
+        guard decision == .run else {
+            refreshSyncStatus()
+            return
+        }
         lastPullAt = Self.nowMs()
         pullBusy = true
+        refreshSyncStatus()
         Task {
-            let result = await flow.pullProfile(session: session)
+            let result = await flow.synchronize(session: session)
             pullBusy = false
             switch result {
-            case .success(let pull):
+            case .success(let report):
+                // Der Server hat geantwortet; was dabei liegen blieb, holt
+                // der Upload-Retry nach.
+                pullFailure = nil
                 cancelRetry()
-                if case .adopted(_, _, let visibleChange) = pull, visibleChange { onSaveChanged?() }
-                // PHASE 4b: Hier laedt das Web Kosmetik, Bestenliste und den
-                // Login-Bonus (`claim_daily_login_bonus`) - alles Schreibzugriffe.
+                onSaveChanged?()
+                if report.loginBonusClaimed { loginBonusClaimed = true }
+                if report.needsRetry { scheduleUploadRetry() } else { cancelUploadRetry() }
             case .failure(let failure):
                 // Eine verlorene Sitzung beendet keinen laufenden Run; der
                 // Waechter in `menuReturned` fuehrt beim naechsten Menue zur
                 // Anmeldung. Alles andere ist voruebergehend.
                 if failure.kind != .session { scheduleRetry() }
+                pullFailure = failure.kind
+                // Die Outbox ist vor dem Lesen gelaufen und hat womoeglich
+                // schon Server-Stand uebernommen.
+                onSaveChanged?()
             }
+            refreshSyncStatus()
         }
     }
 
@@ -212,6 +269,113 @@ final class AccountModel: ObservableObject {
         retryAttempt = 0
     }
 
+    // MARK: Upload (ProgressSyncSystem.flush)
+
+    /// Nach Rundenende, Bot-Sieg oder Ladenkauf: Outbox hochladen. Ein
+    /// laufender Upload wird nicht verdoppelt, aber einmal nachgeholt - der
+    /// neue Lauf soll nicht bis zum naechsten Ausloeser warten.
+    func requestUpload() {
+        guard isSignedIn, let flow else {
+            refreshSyncStatus()
+            return
+        }
+        if uploadBusy {
+            uploadAgain = true
+            return
+        }
+        uploadBusy = true
+        refreshSyncStatus()
+        Task {
+            var outcome = await flow.sync.flush()
+            while uploadAgain {
+                uploadAgain = false
+                outcome = await flow.sync.flush()
+            }
+            // Das Web schickt die Kosmetik erst beim naechsten Menue-Abgleich;
+            // hier gleich mit, damit die Anzeige nicht bis dahin "wartet"
+            // zeigt. Der Server fuehrt Besitz zusammen - ein frueher Aufruf
+            // aendert am Ergebnis nichts.
+            if !(await flow.sync.flushCosmetics()) { outcome = .retryLater }
+            uploadBusy = false
+            onSaveChanged?()
+            if outcome == .retryLater { scheduleUploadRetry() } else { cancelUploadRetry() }
+            refreshSyncStatus()
+        }
+    }
+
+    /// ResultScene.ts: Nach einem Solo-Lauf erst die Outbox, dann der
+    /// Bestwert - der Server verlangt fuer jeden Eintrag einen bestaetigten
+    /// Lauf als Beleg. Gemeldet wird jeder Solo-Lauf; der Server behaelt den
+    /// besten.
+    func submitBestScore(after stats: RunStats) {
+        guard case .signedIn(let session) = phase, let flow, !SaveSystem.shared.isTestProfileActive() else { return }
+        Task {
+            await flow.sync.flush()
+            let save = SaveSystem.shared.load()
+            guard !PlayerName.sanitize(save.playerName).isEmpty else { return }
+            let pending = PendingBestScore(
+                playerId: session.userId, playerName: save.playerName, worldId: stats.worldId, level: save.level,
+                score: stats.score, bestCombo: stats.bestCombo, durationMs: stats.durationMs ?? 0,
+                collected: stats.collected,
+                recordedAt: stats.completedAt ?? JSDate.isoString(ms: Self.nowMs()) ?? "")
+            await flow.sync.submitBestScore(pending)
+            refreshSyncStatus()
+        }
+    }
+
+    /// DuelSelectScene.ts `startBotChallenge`: Die Match-ID, an die der Server
+    /// die Siegpraemie bindet. `nil` ohne Konto oder ohne Antwort - dann
+    /// bleibt eine Praemie nur auf dem Geraet.
+    func startBotMatch() async -> String? {
+        guard isSignedIn, !SaveSystem.shared.isTestProfileActive(), let flow else { return nil }
+        return await flow.sync.startBotMatch()
+    }
+
+    /// Wie `ProgressSyncSystem.scheduleRetry`: 5 s, 15 s, dann jede Minute.
+    private func scheduleUploadRetry() {
+        guard uploadRetryTask == nil else { return }
+        let delays = AccountConfig.syncRetryDelaysMs
+        let delay = delays[min(uploadRetryAttempt, delays.count - 1)]
+        uploadRetryAttempt += 1
+        uploadRetryTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000))
+            guard !Task.isCancelled, let self else { return }
+            self.uploadRetryTask = nil
+            self.requestUpload()
+        }
+    }
+
+    private func cancelUploadRetry() {
+        uploadRetryTask?.cancel()
+        uploadRetryTask = nil
+        uploadRetryAttempt = 0
+    }
+
+    /// TS `SyncStatusSystem`: aktuell, wird abgeglichen, offline, wartet oder
+    /// (Testprofil) nur lokal.
+    func refreshSyncStatus() {
+        guard case .signedIn(let session) = phase else { return }
+        let account = session.userId
+        pendingRuns = outbox.pendingCount(account: account)
+        outboxSaveFailed = outbox.hasVolatileData
+        Task {
+            let networkFailure = await flow?.sync.lastFailureWasNetwork ?? false
+            let next: DataSyncStatus
+            if SaveSystem.shared.isTestProfileActive() {
+                next = .localOnly
+            } else if uploadBusy || pullBusy {
+                next = .syncing
+            } else if !outbox.hasAnythingPending(account: account), pullFailure == nil {
+                next = .upToDate
+            } else if !network.online || networkFailure || pullFailure == .offline {
+                next = .offline
+            } else {
+                next = .pending
+            }
+            if syncStatus != next { syncStatus = next }
+        }
+    }
+
     /// Rueckkehr ins Menue: zweiter Waechter wie in `MenuScene.create` - eine
     /// serverseitig beendete Sitzung fuehrt zur Anmeldung - und gedrosselter
     /// Abgleich.
@@ -219,6 +383,7 @@ final class AccountModel: ObservableObject {
         guard case .signedIn = phase, let backend else { return }
         Task {
             if await backend.storedSession() == nil {
+                flow?.sessionLost()
                 showSignedOut()
                 return
             }
@@ -232,11 +397,15 @@ final class AccountModel: ObservableObject {
         guard !busy, let flow else { return }
         busy = true
         signOutError = nil
+        signOutNote = SyncText.signOutSaving
         let result = await flow.signOut(online: network.online)
         busy = false
+        signOutNote = nil
         switch result {
         case .success:
             cancelRetry()
+            cancelUploadRetry()
+            pullFailure = nil
             lastPullAt = 0
             // Wie im Web nach dem Abmelden: Erststart-Bildschirm.
             mode = .signUp
@@ -244,6 +413,8 @@ final class AccountModel: ObservableObject {
             onSaveChanged?()
         case .failure(let failure):
             signOutError = failure.message
+            onSaveChanged?()
+            refreshSyncStatus()
         }
     }
 }

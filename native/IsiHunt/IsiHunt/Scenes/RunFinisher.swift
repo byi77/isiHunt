@@ -76,8 +76,10 @@ enum RunOutcome {
 /// Rundenende - `GameScene.ts endRun()` und `endEndlessRound()`.
 ///
 /// Die Praemien werden hier verrechnet, nicht erst im Ergebnisbildschirm:
-/// Von hier gehen dieselben Zahlen in den Spielstand (und ab Phase 4 in die
-/// Cloud). Ein spaeter aufgeschlagener Bonus waere reine Anzeige.
+/// Von hier gehen dieselben Zahlen in den Spielstand und in die Outbox
+/// (`ProgressOutbox`, Phase 4b). Ein spaeter aufgeschlagener Bonus waere
+/// reine Anzeige. Eingereiht wird nur, was das Web auch hochlaedt: Solo,
+/// Endlos-Runde, Tageslauf samt Bonus und ein Bot-Sieg mit Match-ID.
 ///
 /// Jeder Weg schreibt den Spielstand hoechstens einmal (CLAUDE.md "Der
 /// Spielstand wird einmal pro Run geschrieben").
@@ -91,7 +93,7 @@ enum RunFinisher {
 
     static func finish(
         setup: RunSetup, scoring: ScoreSystem, frameStats: String, carry: EndlessCarry,
-        saveSystem: SaveSystem = .shared, now: Date = Date()
+        saveSystem: SaveSystem = .shared, outbox: ProgressOutbox = .shared, now: Date = Date()
     ) -> RunOutcome {
         let raw = scoring.toRunStats(worldId: setup.world.id)
         let completedAt = JSDate.isoString(ms: now.timeIntervalSince1970 * 1000)
@@ -99,16 +101,18 @@ enum RunFinisher {
         case .solo:
             return .solo(finishSolo(
                 raw: raw, setup: setup, frameStats: frameStats, completedAt: completedAt,
-                saveSystem: saveSystem, now: now))
+                saveSystem: saveSystem, outbox: outbox, now: now))
         case let .endless(state):
             return .endless(finishEndless(
                 raw: raw, state: state, setup: setup, carry: carry, frameStats: frameStats,
-                completedAt: completedAt, saveSystem: saveSystem, now: now))
+                completedAt: completedAt, saveSystem: saveSystem, outbox: outbox, now: now))
         case let .daily(key):
             return .challenge(finishDaily(
-                raw: raw, key: key, setup: setup, completedAt: completedAt, saveSystem: saveSystem, now: now))
+                raw: raw, key: key, setup: setup, completedAt: completedAt, saveSystem: saveSystem,
+                outbox: outbox, now: now))
         case let .bot(challenge):
-            return .challenge(finishBot(raw: raw, challenge: challenge, setup: setup, completedAt: completedAt))
+            return .challenge(finishBot(
+                raw: raw, challenge: challenge, setup: setup, completedAt: completedAt, outbox: outbox))
         }
     }
 
@@ -127,12 +131,14 @@ enum RunFinisher {
 
     private static func finishSolo(
         raw: RunStats, setup: RunSetup, frameStats: String, completedAt: String?,
-        saveSystem: SaveSystem, now: Date
+        saveSystem: SaveSystem, outbox: ProgressOutbox, now: Date
     ) -> RunSummary {
         let stats = withBonus(raw, totalMs: setup.totalMs, completedAt: completedAt)
         var save = saveSystem.load()
         let progression = ProgressionSystem.applyRun(stats, to: &save, now: now)
         let saved = saveSystem.save(save)
+        // ResultScene.ts: einreihen, bevor irgendein Netzversuch startet.
+        outbox.enqueueRun(stats: stats, progression: progression)
         return RunSummary(
             worldName: setup.world.name, stats: stats, progression: progression, bestScore: save.bestScore,
             levelProgress: ProgressionSystem.getLevelProgress(save), saved: saved, frameStats: frameStats
@@ -144,7 +150,7 @@ enum RunFinisher {
     /// verlieren.
     private static func finishEndless(
         raw: RunStats, state: EndlessState, setup: RunSetup, carry: EndlessCarry, frameStats: String,
-        completedAt: String?, saveSystem: SaveSystem, now: Date
+        completedAt: String?, saveSystem: SaveSystem, outbox: ProgressOutbox, now: Date
     ) -> EndlessRoundResult {
         var session = state
         if carry.rescueUsed { session.rescueUsed = true }
@@ -153,6 +159,8 @@ enum RunFinisher {
         var save = saveSystem.load()
         let progression = ProgressionSystem.applyRun(stats, to: &save, now: now)
         let saved = saveSystem.save(save)
+        // GameScene.ts `endEndlessRound`: jede Runde, bestanden oder nicht.
+        outbox.enqueueRun(stats: stats, progression: progression)
         EndlessSystem.record(
             &session, stats: stats, coinsGained: progression.coinsGained,
             carriedCombo: carry.combo, carriedHoldProgress: carry.holdProgress)
@@ -168,12 +176,19 @@ enum RunFinisher {
     /// Fortschritt, der Tagesbonus kommt einmal je Tag dazu. Anders als TS in
     /// EINEM Schreibvorgang (`ChallengeSystem.applyDailyCompletion`).
     private static func finishDaily(
-        raw: RunStats, key: String, setup: RunSetup, completedAt: String?, saveSystem: SaveSystem, now: Date
+        raw: RunStats, key: String, setup: RunSetup, completedAt: String?, saveSystem: SaveSystem,
+        outbox: ProgressOutbox, now: Date
     ) -> ChallengeSummary {
         let stats = withBonus(raw, totalMs: setup.totalMs, completedAt: completedAt)
         var save = saveSystem.load()
         let progression = ProgressionSystem.applyRun(stats, to: &save, now: now)
-        let completion = ChallengeSystem.applyDailyCompletion(score: stats.score, key: key, to: &save)
+        // GameScene.ts: Der Tagesbonus traegt die Ereignis-ID seines Laufs -
+        // der Server bucht ihn erst, wenn genau dieser Lauf angekommen ist.
+        // Bei einem schon verbuchten Tag geht der Lauf trotzdem hoch, nur
+        // ohne Bonus (die Ablehnung 'Ungueltiger Tageslauf' wiegt dann nichts).
+        let eventId = outbox.enqueueRun(stats: stats, progression: progression, dailyKey: key)
+        let completion = ChallengeSystem.applyDailyCompletion(
+            score: stats.score, key: key, eventId: eventId, to: &save)
         let saved = saveSystem.save(save)
         let round = ChallengeRound(score: stats.score, bestCombo: stats.bestCombo, totalCollected: stats.totalCollected)
         return ChallengeSummary(
@@ -187,11 +202,13 @@ enum RunFinisher {
     /// GameScene.ts `endRun`, Duell-Zweig: Der Durchgang laesst den Spielstand
     /// unberuehrt - nur der Siegbonus wird gebucht (`awardBotVictory`).
     private static func finishBot(
-        raw: RunStats, challenge: ChallengeSystem, setup: RunSetup, completedAt: String?
+        raw: RunStats, challenge: ChallengeSystem, setup: RunSetup, completedAt: String?, outbox: ProgressOutbox
     ) -> ChallengeSummary {
         let stats = withBonus(raw, totalMs: setup.totalMs, completedAt: completedAt)
         challenge.submitRound(stats)
         let reward = challenge.awardBotVictory()
+        // GameScene.ts: Nur mit Match-ID gibt es etwas, das der Server buchen kann.
+        if let matchId = reward?.matchId { outbox.enqueueBotVictory(matchId: matchId) }
         let rounds = challenge.getState()?.rounds ?? []
         let entries = rounds.enumerated().map { index, round in
             ChallengeSummary.Entry(label: challenge.playerLabel(index), round: round)

@@ -1,0 +1,4341 @@
+{
+ "account": "account-1",
+ "now": "2026-08-17T12:00:00.000Z",
+ "flush": [
+  {
+   "name": "Solo angenommen",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 75,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 75,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Reihenfolge bleibt erhalten",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 2,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 3,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 3,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 3,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 300,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 4,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 4,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 400,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002",
+    "00000000-0000-4000-8000-000000000003"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    },
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000002",
+      "p_world_id": "nebelwald",
+      "p_score": 2,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    },
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000003",
+      "p_world_id": "nebelwald",
+      "p_score": 3,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 4,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Funkloch behaelt alles",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 10,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 20,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "network"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 10,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000002"
+    ],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "Funkloch nach dem ersten Lauf",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 10,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 20,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 30,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "network"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002",
+    "00000000-0000-4000-8000-000000000003"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 10,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    },
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000002",
+      "p_world_id": "nebelwald",
+      "p_score": 20,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [
+     "00000000-0000-4000-8000-000000000002",
+     "00000000-0000-4000-8000-000000000003"
+    ],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 50,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "bekannte Ablehnung wandert in die Quarantaene",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 10,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 20,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 30,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "reject",
+     "message": "P0001: Ungueltiger Tageslauf"
+    },
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 3,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 3,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 300,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002",
+    "00000000-0000-4000-8000-000000000003"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 10,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    },
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000002",
+      "p_world_id": "nebelwald",
+      "p_score": 20,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    },
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000003",
+      "p_world_id": "nebelwald",
+      "p_score": 30,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [
+     "00000000-0000-4000-8000-000000000002"
+    ],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 3,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Lauf-Typ-Konflikt ist dauerhaft",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Ereignis-ID bereits mit anderem Lauf-Typ verwendet"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Cooldown wird wiederholt",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 99,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Fortschrittslauf zu schnell eingereicht"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [
+     "00000000-0000-4000-8000-000000000001",
+     "00000000-0000-4000-8000-000000000002"
+    ],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "fehlender Profilstand wird wiederholt",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Profilstand noch nicht angelegt"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "unbekannte Meldung wird wiederholt",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Ungueltige Laufdauer"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "Antwort ohne Profil gilt trotzdem als gebucht",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": null
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Endlos-Runde",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 30000,
+      "endlessRound": 3,
+      "endlessSessionId": "12345678-90ab-4cde-8f01-234567890abc",
+      "endlessTalents": {
+       "magnetism": 1,
+       "focus": 1
+      }
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 5,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 3,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 3,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 300,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_endless_round",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 30000,
+      "p_coins_gained": 5,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [],
+      "p_round": 3,
+      "p_session_id": "12345678-90ab-4cde-8f01-234567890abc",
+      "p_talents": {
+       "magnetism": 1,
+       "focus": 1
+      }
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 3,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Endlos-Runde ohne Sitzung und Talente",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 30000,
+      "endlessRound": 1
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 3,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 3,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 300,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_endless_round",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 30000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_round": 1,
+      "p_talents": {}
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 3,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Tageslauf mit Bonus",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": "2026-08-17"
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": {
+    "key": "2026-08-17",
+    "eventIndex": 0,
+    "coins": 60,
+    "score": 1234,
+    "eventId": "00000000-0000-4000-8000-000000000001"
+   },
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 80,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 140,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": "2026-08-17"
+     }
+    },
+    {
+     "fn": "claim_daily_bonus",
+     "params": {
+      "p_daily_key": "2026-08-17",
+      "p_event_id": "00000000-0000-4000-8000-000000000001"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 140,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Tagesbonus wartet auf den Lauf",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": "2026-08-17"
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": {
+    "key": "2026-08-17",
+    "eventIndex": 0,
+    "coins": 60,
+    "score": 1234,
+    "eventId": "00000000-0000-4000-8000-000000000001"
+   },
+   "answers": [
+    {
+     "kind": "network"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": "2026-08-17"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [
+     "00000000-0000-4000-8000-000000000001"
+    ],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": "2026-08-17",
+    "pendingDailyCoins": 60,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "Tagesbonus dauerhaft abgelehnt",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": "2026-08-17"
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": {
+    "key": "2026-08-17",
+    "eventIndex": 0,
+    "coins": 60,
+    "score": 1234,
+    "eventId": "00000000-0000-4000-8000-000000000001"
+   },
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "reject",
+     "message": "Ungueltiger Tageslauf"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": "2026-08-17"
+     }
+    },
+    {
+     "fn": "claim_daily_bonus",
+     "params": {
+      "p_daily_key": "2026-08-17",
+      "p_event_id": "00000000-0000-4000-8000-000000000001"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Tagesbonus noch nicht synchronisiert",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": "2026-08-17"
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": {
+    "key": "2026-08-17",
+    "eventIndex": 0,
+    "coins": 60,
+    "score": 1234,
+    "eventId": "00000000-0000-4000-8000-000000000001"
+   },
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "reject",
+     "message": "Tageslauf noch nicht synchronisiert"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": "2026-08-17"
+     }
+    },
+    {
+     "fn": "claim_daily_bonus",
+     "params": {
+      "p_daily_key": "2026-08-17",
+      "p_event_id": "00000000-0000-4000-8000-000000000001"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": "2026-08-17",
+    "pendingDailyCoins": 60,
+    "level": 2,
+    "coins": 50,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "Tagesbonus ohne Profil in der Antwort",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": "2026-08-17"
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": {
+    "key": "2026-08-17",
+    "eventIndex": 0,
+    "coins": 60,
+    "score": 1234,
+    "eventId": "00000000-0000-4000-8000-000000000001"
+   },
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "ok",
+     "data": null
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": "2026-08-17"
+     }
+    },
+    {
+     "fn": "claim_daily_bonus",
+     "params": {
+      "p_daily_key": "2026-08-17",
+      "p_event_id": "00000000-0000-4000-8000-000000000001"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": "2026-08-17",
+    "pendingDailyCoins": 60,
+    "level": 2,
+    "coins": 50,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "Tagesbonus ausserhalb des Fensters verfaellt",
+   "runs": [],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": {
+    "key": "2026-08-10",
+    "eventIndex": -1,
+    "coins": 60,
+    "score": 1,
+    "eventId": "ffffffff-0000-4000-8000-000000000000"
+   },
+   "answers": [],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [],
+   "calls": [],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Bot-Siege: einer gebucht, einer dauerhaft abgelehnt",
+   "runs": [],
+   "botVictories": [
+    "aaaaaaaa-0000-4000-8000-000000000001",
+    "bbbbbbbb-0000-4000-8000-000000000002"
+   ],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "reject",
+     "message": "Bot-Duell nicht gestartet"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [],
+   "calls": [
+    {
+     "fn": "claim_bot_victory_bonus",
+     "params": {
+      "p_match_id": "aaaaaaaa-0000-4000-8000-000000000001"
+     }
+    },
+    {
+     "fn": "claim_bot_victory_bonus",
+     "params": {
+      "p_match_id": "bbbbbbbb-0000-4000-8000-000000000002"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [
+     "bbbbbbbb-0000-4000-8000-000000000002"
+    ],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Bot-Sieg im Cooldown haelt den Tagesbonus zurueck",
+   "runs": [],
+   "botVictories": [
+    "aaaaaaaa-0000-4000-8000-000000000001"
+   ],
+   "botVictoryAttempts": 0,
+   "pendingDaily": {
+    "key": "2026-08-17",
+    "eventIndex": -1,
+    "coins": 60,
+    "score": 1,
+    "eventId": "ffffffff-0000-4000-8000-000000000000"
+   },
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Bot-Duell zu schnell eingereicht"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [],
+   "calls": [
+    {
+     "fn": "claim_bot_victory_bonus",
+     "params": {
+      "p_match_id": "aaaaaaaa-0000-4000-8000-000000000001"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [
+     "aaaaaaaa-0000-4000-8000-000000000001"
+    ],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 1,
+    "pendingDailyKey": "2026-08-17",
+    "pendingDailyCoins": 60,
+    "level": 1,
+    "coins": 0,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "Bot-Sieg nach Buchung, zweiter im Funkloch",
+   "runs": [],
+   "botVictories": [
+    "aaaaaaaa-0000-4000-8000-000000000001",
+    "bbbbbbbb-0000-4000-8000-000000000002"
+   ],
+   "botVictoryAttempts": 7,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "network"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [],
+   "calls": [
+    {
+     "fn": "claim_bot_victory_bonus",
+     "params": {
+      "p_match_id": "aaaaaaaa-0000-4000-8000-000000000001"
+     }
+    },
+    {
+     "fn": "claim_bot_victory_bonus",
+     "params": {
+      "p_match_id": "bbbbbbbb-0000-4000-8000-000000000002"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [
+     "bbbbbbbb-0000-4000-8000-000000000002"
+    ],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 50,
+    "hasPendingData": true
+   }
+  },
+  {
+   "name": "Bot-Siege nach zu vielen Anlaeufen aufgegeben",
+   "runs": [],
+   "botVictories": [
+    "aaaaaaaa-0000-4000-8000-000000000001",
+    "bbbbbbbb-0000-4000-8000-000000000002"
+   ],
+   "botVictoryAttempts": 240,
+   "pendingDaily": {
+    "key": "2026-08-17",
+    "eventIndex": -1,
+    "coins": 60,
+    "score": 1,
+    "eventId": "ffffffff-0000-4000-8000-000000000000"
+   },
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 99,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [],
+   "calls": [
+    {
+     "fn": "claim_daily_bonus",
+     "params": {
+      "p_daily_key": "2026-08-17",
+      "p_event_id": "ffffffff-0000-4000-8000-000000000000"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [
+     "aaaaaaaa-0000-4000-8000-000000000001",
+     "bbbbbbbb-0000-4000-8000-000000000002"
+    ],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 99,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "Bot-Sieg ungueltig und Lauf vorher",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [
+    "aaaaaaaa-0000-4000-8000-000000000001"
+   ],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "reject",
+     "message": "Ungueltiges Bot-Duell"
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    },
+    {
+     "fn": "claim_bot_victory_bonus",
+     "params": {
+      "p_match_id": "aaaaaaaa-0000-4000-8000-000000000001"
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [
+     "aaaaaaaa-0000-4000-8000-000000000001"
+    ],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "zwei gleichzeitige Durchgaenge senden jeden Lauf einmal",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    },
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 2,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    },
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 3,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 3,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 300,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": true,
+   "flushTwice": false,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001",
+    "00000000-0000-4000-8000-000000000002"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    },
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000002",
+      "p_world_id": "nebelwald",
+      "p_score": 2,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 3,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  },
+  {
+   "name": "zweiter Durchgang sendet nichts erneut",
+   "runs": [
+    {
+     "stats": {
+      "worldId": "nebelwald",
+      "score": 1234,
+      "bestCombo": 7,
+      "bestMultiplier": 1.5,
+      "collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "totalCollected": 20,
+      "missed": 2,
+      "xpGained": 140,
+      "durationMs": 90000
+     },
+     "progression": {
+      "levelsGained": 0,
+      "newLevel": 1,
+      "talentPointsGained": 0,
+      "coinsGained": 25,
+      "unlockedWorldIds": [],
+      "unlockedAchievementIds": [
+       "first-run"
+      ],
+      "isNewBestScore": false
+     },
+     "dailyKey": null
+    }
+   ],
+   "botVictories": [],
+   "botVictoryAttempts": 0,
+   "pendingDaily": null,
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "data": {
+        "version": 9,
+        "level": 2,
+        "xp": 5,
+        "talentPoints": 0,
+        "coins": 50,
+        "talents": {},
+        "bestScore": 0,
+        "bestScoreRecordedAt": null,
+        "bestCombo": 0,
+        "totalScore": 0,
+        "totalRuns": 2,
+        "totalPlayTimeMs": 0,
+        "totalCoinsEarned": 0,
+        "coinsSpent": 0,
+        "lastLoginBonusKey": null,
+        "lastDailyKey": null,
+        "dailyBestScore": 0,
+        "totalDailyRuns": 0,
+        "pendingDailyKey": null,
+        "pendingDailyEventId": null,
+        "pendingDailyCoins": 0,
+        "pendingDailyScore": 0,
+        "collected": {
+         "poor": 0,
+         "common": 0,
+         "uncommon": 0,
+         "rare": 0,
+         "epic": 0,
+         "legendary": 0
+        },
+        "unlockedAchievements": [],
+        "lastWorldId": "silberhain",
+        "ownedShipShapes": [
+         "arrow"
+        ],
+        "ownedShipColors": [
+         "world"
+        ],
+        "ownedShipAuras": [
+         "none"
+        ],
+        "shipShape": "arrow",
+        "shipColor": "world",
+        "shipAura": "none",
+        "newCosmeticIds": [],
+        "lastPurchasedCosmetic": null,
+        "soundEnabled": true,
+        "hapticsEnabled": true,
+        "showFrameRate": false,
+        "effectsQuality": "medium",
+        "effectsQualityAutoLowered": false,
+        "effectsDefaultRevision": 1,
+        "playerName": "",
+        "pendingPlayerName": null,
+        "cloudId": null,
+        "cloudUpdatedAt": null
+       },
+       "total_xp": 200,
+       "updated_at": "2026-08-17T12:00:00.000Z"
+      }
+     ]
+    }
+   ],
+   "concurrent": false,
+   "flushTwice": true,
+   "eventIds": [
+    "00000000-0000-4000-8000-000000000001"
+   ],
+   "calls": [
+    {
+     "fn": "submit_progress_event",
+     "params": {
+      "p_event_id": "00000000-0000-4000-8000-000000000001",
+      "p_world_id": "nebelwald",
+      "p_score": 1234,
+      "p_best_combo": 7,
+      "p_xp_gained": 140,
+      "p_duration_ms": 90000,
+      "p_coins_gained": 25,
+      "p_talent_points_gained": 0,
+      "p_collected": {
+       "poor": 3,
+       "common": 10,
+       "uncommon": 4,
+       "rare": 2,
+       "epic": 1,
+       "legendary": 0
+      },
+      "p_achievement_ids": [
+       "first-run"
+      ],
+      "p_daily_key": null
+     }
+    }
+   ],
+   "after": {
+    "remainingEventIds": [],
+    "rejectedEventIds": [],
+    "botVictories": [],
+    "rejectedBotVictories": [],
+    "botVictoryAttempts": 0,
+    "pendingDailyKey": null,
+    "pendingDailyCoins": 0,
+    "level": 2,
+    "coins": 50,
+    "hasPendingData": false
+   }
+  }
+ ],
+ "botVictoryCap": {
+  "results": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   true,
+   false,
+   false,
+   true
+  ],
+  "stored": [
+   "cccccccc-0000-4000-8000-000000000000",
+   "cccccccc-0000-4000-8000-000000000001",
+   "cccccccc-0000-4000-8000-000000000002",
+   "cccccccc-0000-4000-8000-000000000003",
+   "cccccccc-0000-4000-8000-000000000004",
+   "cccccccc-0000-4000-8000-000000000005",
+   "cccccccc-0000-4000-8000-000000000006",
+   "cccccccc-0000-4000-8000-000000000007",
+   "cccccccc-0000-4000-8000-000000000008",
+   "cccccccc-0000-4000-8000-000000000009",
+   "cccccccc-0000-4000-8000-000000000010",
+   "cccccccc-0000-4000-8000-000000000011",
+   "cccccccc-0000-4000-8000-000000000012",
+   "cccccccc-0000-4000-8000-000000000013",
+   "cccccccc-0000-4000-8000-000000000014",
+   "cccccccc-0000-4000-8000-000000000015"
+  ]
+ },
+ "payloads": {
+  "roundedEvent": {
+   "fn": "submit_progress_event",
+   "params": {
+    "p_event_id": "00000000-0000-4000-8000-0000000000aa",
+    "p_world_id": "nebelwald",
+    "p_score": 100,
+    "p_best_combo": 3,
+    "p_xp_gained": 11,
+    "p_duration_ms": 90017,
+    "p_coins_gained": 3,
+    "p_talent_points_gained": 0,
+    "p_collected": {
+     "poor": 1,
+     "common": 0,
+     "uncommon": 0,
+     "rare": 0,
+     "epic": 0,
+     "legendary": 0
+    },
+    "p_achievement_ids": [],
+    "p_daily_key": null
+   }
+  },
+  "cosmetics": {
+   "call": {
+    "fn": "sync_profile_cosmetics",
+    "params": {
+     "p_owned_ship_shapes": [
+      "dart",
+      "orb"
+     ],
+     "p_owned_ship_colors": [
+      "white",
+      "ember"
+     ],
+     "p_owned_ship_auras": [
+      "none"
+     ],
+     "p_ship_shape": "orb",
+     "p_ship_color": "ember",
+     "p_ship_aura": "none",
+     "p_coins_spent": 340
+    }
+   },
+   "ok": true,
+   "clearedAfter": true
+  },
+  "talents": [
+   {
+    "fn": "purchase_talent",
+    "params": {
+     "p_talent_id": "magnetism"
+    }
+   },
+   {
+    "fn": "reset_talents",
+    "params": {}
+   }
+  ],
+  "loginBonus": {
+   "call": {
+    "fn": "claim_daily_login_bonus",
+    "params": {}
+   },
+   "claimed": true
+  },
+  "startBotMatch": {
+   "calls": [
+    {
+     "fn": "start_bot_match",
+     "params": {}
+    },
+    {
+     "fn": "start_bot_match",
+     "params": {}
+    }
+   ],
+   "value": "aaaaaaaa-0000-4000-8000-000000000001"
+  }
+ },
+ "bestScore": {
+  "input": {
+   "playerId": "player-77",
+   "playerName": "  Max  ",
+   "worldId": "nebelwald",
+   "level": 3.6,
+   "score": 4321.4,
+   "bestCombo": 12,
+   "durationMs": 90000.4,
+   "collected": {
+    "poor": 1,
+    "common": 2,
+    "uncommon": 3,
+    "rare": 4,
+    "epic": 0,
+    "legendary": 1
+   },
+   "recordedAt": "2026-08-16T21:15:00+02:00"
+  },
+  "cases": [
+   {
+    "name": "angenommen",
+    "answers": [
+     {
+      "kind": "ok",
+      "data": null
+     }
+    ],
+    "previousAttempts": null,
+    "calls": [
+     {
+      "fn": "submit_best_score",
+      "params": {
+       "p_player_id": "player-77",
+       "p_player_name": "Max",
+       "p_world_id": "nebelwald",
+       "p_player_level": 4,
+       "p_score": 4321,
+       "p_best_combo": 12,
+       "p_duration_ms": 90000,
+       "p_collected": {
+        "poor": 1,
+        "common": 2,
+        "uncommon": 3,
+        "rare": 4,
+        "epic": 0,
+        "legendary": 1
+       },
+       "p_access_token": null,
+       "p_recorded_at": "2026-08-16T19:15:00.000Z"
+      }
+     }
+    ],
+    "ok": true,
+    "pendingAfter": false,
+    "belegVersuche": null
+   },
+   {
+    "name": "Funkloch",
+    "answers": [
+     {
+      "kind": "network"
+     }
+    ],
+    "previousAttempts": null,
+    "calls": [
+     {
+      "fn": "submit_best_score",
+      "params": {
+       "p_player_id": "player-77",
+       "p_player_name": "Max",
+       "p_world_id": "nebelwald",
+       "p_player_level": 4,
+       "p_score": 4321,
+       "p_best_combo": 12,
+       "p_duration_ms": 90000,
+       "p_collected": {
+        "poor": 1,
+        "common": 2,
+        "uncommon": 3,
+        "rare": 4,
+        "epic": 0,
+        "legendary": 1
+       },
+       "p_access_token": null,
+       "p_recorded_at": "2026-08-16T19:15:00.000Z"
+      }
+     }
+    ],
+    "ok": false,
+    "pendingAfter": true,
+    "belegVersuche": null
+   },
+   {
+    "name": "nicht plausibel",
+    "answers": [
+     {
+      "kind": "reject",
+      "message": "Punktestand nicht plausibel"
+     }
+    ],
+    "previousAttempts": null,
+    "calls": [
+     {
+      "fn": "submit_best_score",
+      "params": {
+       "p_player_id": "player-77",
+       "p_player_name": "Max",
+       "p_world_id": "nebelwald",
+       "p_player_level": 4,
+       "p_score": 4321,
+       "p_best_combo": 12,
+       "p_duration_ms": 90000,
+       "p_collected": {
+        "poor": 1,
+        "common": 2,
+        "uncommon": 3,
+        "rare": 4,
+        "epic": 0,
+        "legendary": 1
+       },
+       "p_access_token": null,
+       "p_recorded_at": "2026-08-16T19:15:00.000Z"
+      }
+     }
+    ],
+    "ok": false,
+    "pendingAfter": false,
+    "belegVersuche": null
+   },
+   {
+    "name": "ungueltiges Profil",
+    "answers": [
+     {
+      "kind": "reject",
+      "message": "Ungueltiges Spielerprofil"
+     }
+    ],
+    "previousAttempts": null,
+    "calls": [
+     {
+      "fn": "submit_best_score",
+      "params": {
+       "p_player_id": "player-77",
+       "p_player_name": "Max",
+       "p_world_id": "nebelwald",
+       "p_player_level": 4,
+       "p_score": 4321,
+       "p_best_combo": 12,
+       "p_duration_ms": 90000,
+       "p_collected": {
+        "poor": 1,
+        "common": 2,
+        "uncommon": 3,
+        "rare": 4,
+        "epic": 0,
+        "legendary": 1
+       },
+       "p_access_token": null,
+       "p_recorded_at": "2026-08-16T19:15:00.000Z"
+      }
+     }
+    ],
+    "ok": false,
+    "pendingAfter": false,
+    "belegVersuche": null
+   },
+   {
+    "name": "Name vergeben",
+    "answers": [
+     {
+      "kind": "reject",
+      "message": "Spielername bereits vergeben"
+     }
+    ],
+    "previousAttempts": null,
+    "calls": [
+     {
+      "fn": "submit_best_score",
+      "params": {
+       "p_player_id": "player-77",
+       "p_player_name": "Max",
+       "p_world_id": "nebelwald",
+       "p_player_level": 4,
+       "p_score": 4321,
+       "p_best_combo": 12,
+       "p_duration_ms": 90000,
+       "p_collected": {
+        "poor": 1,
+        "common": 2,
+        "uncommon": 3,
+        "rare": 4,
+        "epic": 0,
+        "legendary": 1
+       },
+       "p_access_token": null,
+       "p_recorded_at": "2026-08-16T19:15:00.000Z"
+      }
+     }
+    ],
+    "ok": false,
+    "pendingAfter": true,
+    "belegVersuche": null
+   },
+   {
+    "name": "Beleg fehlt",
+    "answers": [
+     {
+      "kind": "reject",
+      "message": "Bestwert braucht ein bestaetigtes Laufereignis"
+     }
+    ],
+    "previousAttempts": null,
+    "calls": [
+     {
+      "fn": "submit_best_score",
+      "params": {
+       "p_player_id": "player-77",
+       "p_player_name": "Max",
+       "p_world_id": "nebelwald",
+       "p_player_level": 4,
+       "p_score": 4321,
+       "p_best_combo": 12,
+       "p_duration_ms": 90000,
+       "p_collected": {
+        "poor": 1,
+        "common": 2,
+        "uncommon": 3,
+        "rare": 4,
+        "epic": 0,
+        "legendary": 1
+       },
+       "p_access_token": null,
+       "p_recorded_at": "2026-08-16T19:15:00.000Z"
+      }
+     }
+    ],
+    "ok": false,
+    "pendingAfter": true,
+    "belegVersuche": 1
+   },
+   {
+    "name": "Beleg fehlt zum fuenften Mal",
+    "answers": [
+     {
+      "kind": "reject",
+      "message": "Bestwert braucht ein bestaetigtes Laufereignis"
+     }
+    ],
+    "previousAttempts": 4,
+    "calls": [
+     {
+      "fn": "submit_best_score",
+      "params": {
+       "p_player_id": "player-77",
+       "p_player_name": "Max",
+       "p_world_id": "nebelwald",
+       "p_player_level": 4,
+       "p_score": 4321,
+       "p_best_combo": 12,
+       "p_duration_ms": 90000,
+       "p_collected": {
+        "poor": 1,
+        "common": 2,
+        "uncommon": 3,
+        "rare": 4,
+        "epic": 0,
+        "legendary": 1
+       },
+       "p_access_token": null,
+       "p_recorded_at": "2026-08-16T19:15:00.000Z"
+      }
+     }
+    ],
+    "ok": false,
+    "pendingAfter": false,
+    "belegVersuche": null
+   }
+  ]
+ }
+}

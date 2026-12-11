@@ -2223,3 +2223,38 @@ den lokalen Stand, der Server führt. In der App erspielte Runden werden bis
 4b nicht hochgeladen und können beim nächsten Abgleich verloren gehen; der
 Web-Stand ist davon nicht betroffen. Die Ansatzstellen tragen im Code den
 Vermerk `PHASE 4b`.
+
+## ADR-0047 — Native Outbox wie im Web (11.12.2026)
+
+Status: angenommen; Phase 4b auf dem iPhone gegen den Produktionsserver
+geprüft (11.12.2026: nativ gespielte Runden stimmen im Web überein).
+
+**Kontext.** Seit ADR-0046 meldet sich die native App an, lädt aber nichts
+hoch. Der Server führt den Fortschritt; die Web-Version bucht Runden über
+eine Outbox mit den Regeln aus ARCHITECTURE 8.3.
+
+**Entscheidung.** Die native App bucht dieselben Ereignisse mit denselben
+Serverfunktionen und Nutzlasten wie `CloudSystem.ts`: Solo-Lauf
+(`submit_progress_event`, danach `submit_best_score`), Endlos-Runde
+(`submit_endless_round`), Tageslauf samt `claim_daily_bonus`, Bot-Duell
+(`start_bot_match`, `claim_bot_victory_bonus`), Talente (`purchase_talent`,
+`reset_talents`), Kosmetik (`sync_profile_cosmetics`) und den täglichen
+Login-Bonus. Die Outbox liegt je Konto getrennt in `IsiHuntCore/Sync` und
+übernimmt die Regeln aus 8.3 wörtlich: Allowlist der dauerhaften Ablehnungen,
+Quarantäne statt Löschen, Begrenzung nach Anzahl (ADR-0024). Referenzdaten
+aus dem echten TS-Code (`fixtures/sync.fixtures.ts`) belegen Aufrufe,
+Parameter und Reihenfolge.
+
+**Ende der Übergangsregel aus ADR-0046.** Beim Anmelden lädt die App zuerst
+hoch, was für dasselbe Konto wartet, und gleicht dann ab; ein fremder lokaler
+Stand wird nicht hochgeladen. Abmelden lädt zuerst hoch und wird abgelehnt,
+solange noch etwas wartet.
+
+**Abweichungen vom Web.**
+- Die Bot-Match-ID wird parallel zur Talentvergabe geholt und nachträglich
+  angehängt; kommt sie erst nach Rundenende, bleibt die Prämie wie im Web
+  ohne ID nur lokal, mit Hinweis.
+- Kosmetik geht schon nach Kauf und Rundenende hoch, nicht erst beim
+  Menü-Abgleich; der Vormerk wird nur gelöscht, wenn er sich während des
+  Aufrufs nicht geändert hat.
+- Jede Warteschlange steht unter einem einzigen Schlüssel (ein Prozess).

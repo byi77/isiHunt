@@ -365,6 +365,7 @@ actor FakeServer: AccountBackend {
     private var signUpError: BackendFailure?
     private var signUpWithoutSession = false
     private var rpcError: BackendFailure?
+    private var onceErrors: [String: BackendFailure] = [:]
     private var signOutError: BackendFailure?
     private var signOutKeepsSession = false
     private var signInDelayMs: UInt64 = 0
@@ -377,6 +378,7 @@ actor FakeServer: AccountBackend {
     func failSignUp(with error: BackendFailure) { signUpError = error }
     func setSignUpWithoutSession() { signUpWithoutSession = true }
     func failRpc(with error: BackendFailure) { rpcError = error }
+    func failRpcOnce(function: String, with error: BackendFailure) { onceErrors[function] = error }
     func failSignOut(with error: BackendFailure, keepsSession: Bool) {
         signOutError = error
         signOutKeepsSession = keepsSession
@@ -422,6 +424,7 @@ actor FakeServer: AccountBackend {
         let rendered = params.keys.sorted().map { "\($0)=\((try? params[$0]!.stringified()) ?? "?")" }
         log.append((["rpc", function] + rendered).joined(separator: " "))
         if let rpcError { throw rpcError }
+        if let once = onceErrors.removeValue(forKey: function) { throw once }
         return function == "initialize_profile_progress" ? initialized : profile
     }
 }

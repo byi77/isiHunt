@@ -186,26 +186,15 @@ struct ResultLayout<Header: View, Hero: View, Cards: View, Actions: View>: View 
     }
 
     private var stageLayer: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color(hex: style.deep.bottom)
-                if let scene = stage.scene {
-                    SpriteView(
-                        scene: scene,
-                        preferredFramesPerSecond: MenuSceneStyle.preferredFramesPerSecond,
-                        options: [.ignoresSiblingOrder]
-                    )
-                }
-                LinearGradient(colors: [Color(hex: MenuPalette.shadow).opacity(ResultStyle.stageDimTopAlpha),
-                                        Color(hex: MenuPalette.shadow).opacity(ResultStyle.stageDimBottomAlpha)],
-                               startPoint: .top, endPoint: .bottom)
-            }
-            .onAppear {
-                stage.makeScene(viewSize: geo.size, world: style, look: ShipLook.of(save: model.save, worldStyle: style))
-            }
+        ZStack {
+            MenuStageLayer(stage: stage, worldId: worldId, look: ShipLook.of(save: model.save, worldStyle: style))
+            LinearGradient(colors: [Color(hex: MenuPalette.shadow).opacity(ResultStyle.stageDimTopAlpha),
+                                    Color(hex: MenuPalette.shadow).opacity(ResultStyle.stageDimBottomAlpha)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
     }
 }
 

@@ -57,7 +57,10 @@ enum MenuPage: Hashable {
 /// eigene, undurchsichtige Hintergruende und Systemleisten mit.
 struct MenuView: View {
     @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var account: AccountModel
     @StateObject private var stage = MenuStage()
+    /// Login-Bonus (MenuScene.ts `showLoginBonusPopup`).
+    @StateObject private var bonusFeedback = FeedbackModel()
     @State private var selectedWorldId: String?
     @State private var huntGlow = false
     @State private var page: MenuPage?
@@ -98,8 +101,17 @@ struct MenuView: View {
                     }
                 }
             }
+            FeedbackOverlay(model: bonusFeedback, tint: style.deep.bottom)
         }
         .animation(.easeInOut(duration: PageStyle.pageFadeSec), value: page)
+        .onChange(of: account.loginBonusClaimed, initial: true) { _, claimed in
+            guard claimed else { return }
+            account.loginBonusClaimed = false
+            // Wortlaut wie im Web: "TAEGLICHER BONUS / +25 COINS".
+            bonusFeedback.show(Feedback(
+                text: "T\u{00E4}glicher Bonus: +\(Balance.shared.dailyLoginBonusCoins) Coins",
+                icon: "gift.fill", color: Color(hex: MenuPalette.coin)))
+        }
         .onAppear {
             // Rematch im Duellergebnis fuehrt direkt zur Talentvergabe.
             guard let pending = model.pendingPage else { return }
@@ -121,8 +133,11 @@ struct MenuView: View {
         page = target
     }
 
+    /// Zurueck ins Hauptmenue - wie im Web eine Rueckkehr in die
+    /// `MenuScene`: gedrosselter Abgleich samt Upload.
     private func closePage() {
         page = nil
+        account.menuReturned()
     }
 
     @ViewBuilder
@@ -151,23 +166,7 @@ struct MenuView: View {
     // MARK: Kulisse
 
     private var stageLayer: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color(hex: style.deep.bottom)
-                if let scene = stage.scene {
-                    SpriteView(
-                        scene: scene,
-                        preferredFramesPerSecond: MenuSceneStyle.preferredFramesPerSecond,
-                        options: [.ignoresSiblingOrder]
-                    )
-                }
-            }
-            .onAppear {
-                stage.makeScene(viewSize: geo.size, world: style, look: ShipLook.of(save: save, worldStyle: style))
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        MenuStageLayer(stage: stage, worldId: world.id, look: ShipLook.of(save: save, worldStyle: style))
     }
 
     // MARK: Aufbau
@@ -247,6 +246,21 @@ struct MenuView: View {
             }
         }
         .accessibilityAddTraits(.isHeader)
+        .overlay(alignment: .bottom) { syncBadge }
+    }
+
+    /// Nur sichtbar, solange etwas wartet oder unterwegs ist.
+    @ViewBuilder
+    private var syncBadge: some View {
+        if account.syncStatus != .upToDate || account.outboxSaveFailed {
+            SyncStatusBadge(status: account.syncStatus, outboxSaveFailed: account.outboxSaveFailed,
+                            accent: accent, tint: style.deep.bottom)
+                // Breiter als der Schriftzug darf sie sein - abgeschnitten nicht.
+                .fixedSize()
+                .offset(y: SyncStyle.badgeHeight / 2 + SyncStyle.badgeOffsetY)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: PageStyle.pageFadeSec), value: account.syncStatus)
+        }
     }
 
     // MARK: Weltwahl
@@ -565,5 +579,37 @@ private struct TabButton: View {
         }
         .buttonStyle(PressScale())
         .accessibilityLabel(badge > 0 ? "\(title), \(badge) verf\u{00FC}gbar" : title)
+    }
+}
+
+/// Die SpriteKit-Kulisse als eigene View. Sie haengt nur an Stage, Welt und
+/// Schiff - nicht am Kontomodell. Wird `SpriteView` bei jeder Neuzeichnung
+/// des Menues mit ausgewertet (etwa bei jedem Sync-Statuswechsel oder
+/// Tastendruck im Konto-Bildschirm), blendet SwiftUI die Szene sichtbar ab
+/// und wieder auf.
+struct MenuStageLayer: View {
+    @ObservedObject var stage: MenuStage
+    let worldId: String
+    let look: ShipLook
+
+    var body: some View {
+        let style = WorldStyle.of(worldId)
+        GeometryReader { geo in
+            ZStack {
+                Color(hex: style.deep.bottom)
+                if let scene = stage.scene {
+                    SpriteView(
+                        scene: scene,
+                        preferredFramesPerSecond: MenuSceneStyle.preferredFramesPerSecond,
+                        options: [.ignoresSiblingOrder]
+                    )
+                }
+            }
+            .onAppear {
+                stage.makeScene(viewSize: geo.size, world: style, look: look)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
     }
 }

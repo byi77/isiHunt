@@ -11,6 +11,9 @@ final class RunController: ObservableObject, GameSceneDelegate {
     private(set) var scene: GameScene?
     var onFinished: ((RunOutcome) -> Void)?
     var onAborted: (() -> Void)?
+    /// Jedes Rundenende hat Fortschritt eingereiht - auch eine bestandene
+    /// Endlos-Runde, die erst am Checkpoint stehen bleibt.
+    var onProgressQueued: (() -> Void)?
 
     func makeScene(viewSize: CGSize, setup: RunSetup) {
         guard scene == nil else { return }
@@ -28,6 +31,7 @@ final class RunController: ObservableObject, GameSceneDelegate {
         // Duell und Tageslauf koennen enden, waehrend ihr Pausenbildschirm
         // steht - die Simulation lief darunter weiter.
         pauseReason = nil
+        onProgressQueued?()
         if case let .endless(result) = outcome, result.passed {
             checkpoint = result
             return
@@ -75,6 +79,7 @@ struct RunView: View {
                         }
                     }
                     controller.onAborted = { abort() }
+                    controller.onProgressQueued = { model.progressQueued() }
                     // Texturen erst auf die GPU, dann die Szene: Der erste Fang
                     // einer Seltenheit soll nicht ruckeln (Stil D, ARCHITECTURE 7).
                     let size = geo.size

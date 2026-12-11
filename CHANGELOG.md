@@ -9,6 +9,15 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Swift port, phase 4b: upload progress (2026-12-11)
+
+- Upload native solo runs, endless rounds, daily runs with the daily bonus, bot victories, talent purchases and resets, shop purchases, best scores and the daily login bonus with the same server functions and payloads as the web version, through a per-account outbox that keeps entries on network errors and quarantines only known rejections (ADR-0047).
+- Upload waiting entries before syncing on sign-in and before sign-out; show a small sync status in the menu and the pending count with "Profil abgleichen" in the settings.
+
+### Fixed — native menu backdrop flicker (2026-12-11)
+
+- Stop the planet and ship behind the native menu, account and result screens from fading out and in on every sync status change or keystroke: the SpriteKit backdrop now lives in its own view that does not observe the account model.
+
 ### Added — Swift port, phase 4a: account (2026-12-11)
 
 - Sign in and sign up in the native app with player name and PIN against the same Supabase accounts as the web version, via `supabase-swift` 2.55.8 (Auth and PostgREST only); the session lives in the keychain and the app starts offline with a stored session (ADR-0046).

@@ -111,6 +111,11 @@ public final class ChallengeSystem: @unchecked Sendable {
 
     /// Formatiert ein lokales Kalenderdatum als stabilen Tageslauf-Schluessel.
     public func dailyKey(for date: Date) -> String {
+        Self.dailyKey(for: date, calendar: calendar)
+    }
+
+    /// Ohne Duell-Objekt - die Outbox prueft alte Tagesboni ohne eines.
+    public static func dailyKey(for date: Date, calendar: Calendar) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         func pad(_ value: Int?) -> String { String(format: "%02d", value ?? 0) }
         return "\(parts.year ?? 0)-\(pad(parts.month))-\(pad(parts.day))"
@@ -126,6 +131,12 @@ public final class ChallengeSystem: @unchecked Sendable {
     /// aussichtslose Aufrufe fuer alte Offline-Eintraege; der Server bleibt die
     /// verbindliche Instanz.
     public func isDailyKeyWithinClientWindow(_ dailyKey: String, now: Date = Date()) -> Bool {
+        Self.isDailyKeyWithinClientWindow(dailyKey, now: now, calendar: calendar)
+    }
+
+    public static func isDailyKeyWithinClientWindow(
+        _ dailyKey: String, now: Date = Date(), calendar: Calendar = .current
+    ) -> Bool {
         let scalars = Array(dailyKey.unicodeScalars)
         // Form `JJJJ-MM-TT` mit ASCII-Ziffern, wie `\\d{4}-\\d{2}-\\d{2}` in JS.
         let dashPositions: Set<Int> = [4, 7]
@@ -138,7 +149,7 @@ public final class ChallengeSystem: @unchecked Sendable {
             let canonical = JSDate.isoString(ms: parsed), canonical.hasPrefix(dailyKey)
         else { return false }
 
-        guard let today = JSDate.parse("\(dailyKeyForToday(now))T00:00:00Z") else { return false }
+        guard let today = JSDate.parse("\(Self.dailyKey(for: now, calendar: calendar))T00:00:00Z") else { return false }
         return abs(today - parsed) <= SaveConfig.dailyKeyToleranceMs
     }
 
@@ -437,6 +448,26 @@ public final class ChallengeSystem: @unchecked Sendable {
     }
 
     // MARK: - Ablauf
+
+    /// Haengt die Server-Kennung nachtraeglich an ein Bot-Duell.
+    ///
+    /// Das Web wartet vor dem Duell auf `start_bot_match`; die App fragt
+    /// parallel zur Talentvergabe. Damit eine spaete Antwort nie an einem
+    /// anderen Duell landet, muss der Seed noch derselbe sein, und gewertet
+    /// sein darf noch nichts - die Praemie ist sonst schon ohne ID vergeben.
+    /// `nil` loest eine alte Kennung (Rematch: ein neues Duell braucht ein
+    /// neues Match, die alte ID ist verbraucht oder gehoert zur Niederlage).
+    @discardableResult
+    public func setBotMatchId(_ matchId: String?, forSeed seed: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        guard var current = state, current.kind == .bot, current.seed == seed,
+            current.rounds.isEmpty, current.botVictoryReward == nil
+        else { return false }
+        current.botMatchId = matchId.flatMap { $0.isEmpty ? nil : $0 }
+        state = current
+        return true
+    }
 
     /// Neues lokales Duell mit frischem Seed; Online-Rematches laufen ueber den Raum-RPC.
     @discardableResult

@@ -61,21 +61,8 @@ struct AccountView: View {
     // MARK: Kulisse
 
     private var stageLayer: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color(hex: world.deep.bottom)
-                if let scene = stage.scene {
-                    SpriteView(scene: scene, preferredFramesPerSecond: MenuSceneStyle.preferredFramesPerSecond,
-                               options: [.ignoresSiblingOrder])
-                }
-            }
-            .onAppear {
-                stage.makeScene(viewSize: geo.size, world: world,
-                                look: ShipLook.of(save: SaveData(), worldStyle: world))
-            }
-        }
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
+        MenuStageLayer(stage: stage, worldId: Worlds.defaultWorldId,
+                       look: ShipLook.of(save: SaveData(), worldStyle: world))
     }
 
     // MARK: Kopf

@@ -15,6 +15,8 @@ public struct AccountFailure: Error, Sendable, Equatable {
         case server
         /// Sitzung fehlt oder ist abgelaufen.
         case session
+        /// Es warten noch Laeufe oder Boni auf den Upload (Abmelden).
+        case pendingUpload
     }
 
     public let kind: Kind
@@ -33,6 +35,15 @@ public struct SignedIn: Sendable, Equatable {
     public let save: SaveData
 }
 
+/// Ergebnis eines vollen Abgleichs (`MenuScene.synchronizeData`).
+public struct SyncReport: Sendable, Equatable {
+    public let pull: ProfilePull
+    /// Der Login-Bonus wurde gerade zum ersten Mal heute gebucht.
+    public let loginBonusClaimed: Bool
+    /// Es wartet noch etwas - ein spaeterer Versuch lohnt sich.
+    public let needsRetry: Bool
+}
+
 /// Ergebnis des Profilabgleichs beim Start.
 public enum ProfilePull: Sendable, Equatable {
     /// Das Konto hat (noch) keinen Profilstand - im Web passiert dann nichts.
@@ -48,26 +59,34 @@ public enum ProfilePull: Sendable, Equatable {
 /// `BootScene.ts` (Start-Gate), `MenuScene.ts` (`checkCloudSave`) und
 /// `ProfileScene.ts` (`signOutAccount`).
 ///
-/// ## Was Phase 4a bewusst NICHT tut
+/// ## Fortschritt hochladen (Phase 4b)
 ///
-/// Das Web schreibt waehrend dieser Schritte zusaetzlich zum Server:
-/// `update_profile_identity` nach jeder Anmeldung, `claim_cloud_profile` fuer
-/// alte anonyme Staende, `ProgressSyncSystem.flush()` (Outbox), die
-/// Kosmetik-Outbox und `claim_daily_login_bonus`. Phase 4a liest nur und
-/// schreibt allein, was die Registrierung braucht
-/// (`initialize_profile_progress`). Die Stellen fuer Phase 4b sind unten mit
-/// "PHASE 4b" markiert.
+/// Anmelden, Abgleich und Abmelden laden zuerst die Outbox hoch
+/// (`ProgressSync`) und gleichen erst dann ab - wie das Web. Bewusst nicht
+/// uebernommen: `claim_cloud_profile` (fuehrt anonyme Web-Staende aus der
+/// Gastzeit zusammen; die App hatte nie welche, ADR-0026) und
+/// `update_profile_identity` nach jeder Anmeldung (Namensaenderung gehoert
+/// zu Phase 4c).
 public final class AccountFlow: @unchecked Sendable {
     private let backend: AccountBackend
     private let saveSystem: SaveSystem
+    /// Die Warteschlangen dieses Geraets, je Konto.
+    public let outbox: ProgressOutbox
+    /// Der Upload der Warteschlangen.
+    public let sync: ProgressSync
     private let backendURL: String
     private let timeoutMs: Double
     private let nowMs: @Sendable () -> Double
     private let lock = NSLock()
     private var throttle = AuthThrottle()
 
+    /// - Parameters:
+    ///   - outbox: ohne Angabe eine fluechtige - fuer Tests, die nur das Konto
+    ///     pruefen. Die App reicht `ProgressOutbox.shared` herein.
+    ///   - sync: ohne Angabe einer ueber dasselbe Backend und dieselbe Outbox.
     public init(
         backend: AccountBackend, saveSystem: SaveSystem, backendURL: String,
+        outbox: ProgressOutbox? = nil, sync: ProgressSync? = nil,
         timeoutMs: Double = AccountConfig.backendTimeoutMs,
         nowMs: @escaping @Sendable () -> Double = { Date().timeIntervalSince1970 * 1_000 }
     ) {
@@ -76,6 +95,10 @@ public final class AccountFlow: @unchecked Sendable {
         self.backendURL = backendURL
         self.timeoutMs = timeoutMs
         self.nowMs = nowMs
+        let outbox = outbox ?? ProgressOutbox(storage: InMemorySaveStorage(), saveSystem: saveSystem)
+        self.outbox = outbox
+        self.sync = sync ?? ProgressSync(
+            backend: backend, outbox: outbox, saveSystem: saveSystem, timeoutMs: timeoutMs, nowMs: nowMs)
     }
 
     // MARK: Fehler uebersetzen
@@ -118,11 +141,25 @@ public final class AccountFlow: @unchecked Sendable {
     /// der Startfrist, geht es zur Anmeldung - die Produktentscheidung vom
     /// 2026-09-19 (ADR-0026): kein Offline-Kulanzpfad an der Sperre vorbei.
     public func startupSession(online: Bool) async -> AccountSession? {
+        let session = await resolveStartupSession(online: online)
+        // Die Outbox gehoert ab hier diesem Konto - wie `currentUserId()` im Web.
+        outbox.activeAccountId = session?.userId
+        return session
+    }
+
+    private func resolveStartupSession(online: Bool) async -> AccountSession? {
         guard let stored = await backend.storedSession() else { return nil }
         if stored.expiresAt * 1_000 > nowMs() { return stored }
         let waitMs = online ? AccountConfig.startupSessionTimeoutOnlineMs : AccountConfig.startupSessionTimeoutOfflineMs
         let backend = self.backend
         return try? await withDeadline(ms: waitMs) { try await backend.validSession() }
+    }
+
+    /// Die Sitzung ist serverseitig weg (Waechter im Menue): nichts mehr
+    /// einreihen oder hochladen. Die Outbox selbst bleibt fuer die naechste
+    /// Anmeldung desselben Kontos liegen.
+    public func sessionLost() {
+        outbox.activeAccountId = nil
     }
 
     // MARK: Anmelden (AccountScene.signIn + AuthSystem.signIn)
@@ -203,22 +240,31 @@ public final class AccountFlow: @unchecked Sendable {
         return ProfileSync.normalize(raw)
     }
 
-    /// Profil lesen, bei Bedarf anlegen, lokal uebernehmen.
+    /// Erst hochladen, dann Profil lesen (bei Bedarf anlegen) und uebernehmen.
     ///
-    /// Uebernommen wird immer - wie im Web beim Erststart. Vorher wird der
-    /// lokale Profilstand geleert: Seit ADR-0026 gibt es keinen Fortschritt
-    /// ohne Konto, im Web ist der lokale Stand vor einer Anmeldung deshalb
-    /// immer leer (frisch installiert oder beim Abmelden geleert). Die App
-    /// hatte bis Phase 3 aber lokale Spielstaende ohne Konto; ohne das Leeren
-    /// wuerde `adoptRemote` deren Ladenkaeufe in das Konto mischen
-    /// (`mergeShopOwnership` vereinigt Besitz) und Phase 4b laedt sie hoch.
-    /// Ton, Haptik und Effektstufe bleiben (`clearLocalProfile`).
+    /// Gehoert der lokale Stand einem anderen Konto oder keinem, wird er
+    /// vorher geleert: Seit ADR-0026 gibt es keinen Fortschritt ohne Konto,
+    /// und die App hatte bis Phase 3 lokale Staende ohne Konto - deren
+    /// Ladenkaeufe wuerde `adoptRemote` sonst ins Konto mischen
+    /// (`mergeShopOwnership` vereinigt Besitz). Ton, Haptik und Effektstufe
+    /// bleiben (`clearLocalProfile`).
+    ///
+    /// Gehoert er demselben Konto (Sitzung abgelaufen, neu angemeldet), bleibt
+    /// er stehen: Seine offenen Laeufe liegen in der Outbox dieses Kontos und
+    /// gehen zuerst hoch. Danach fuehrt der Server - uebernommen wird immer,
+    /// wie im Web beim Erststart.
     private func loadProfileAfterLogin(session: AccountSession, alias: String) async -> Result<SignedIn, AccountFailure> {
+        let previousAccount = outbox.activeAccountId
+        let localBelongsToAccount = saveSystem.load().cloudId == session.userId
+        outbox.activeAccountId = session.userId
+        // Nur auf dem eigenen Stand: Die Antworten des Uploads werden in den
+        // lokalen Spielstand uebernommen, und ein fremder bleibt bei einem
+        // Lesefehler unten unangetastet stehen.
+        if localBelongsToAccount { await sync.flush() }
+
         var remote: RemoteProfileProgress?
         do {
             remote = try await fetchProfile()
-            // PHASE 4b: Das Web fuehrt hier alte anonyme Ranglisteneintraege
-            // zusammen (`claim_cloud_profile`, nur mit lokaler `cloudId`).
             if remote == nil {
                 // Neues Konto: Der Server legt den Stand an und nimmt aus
                 // `p_data` allein den Namen - Fortschritt aus dem Geraet ist
@@ -232,33 +278,27 @@ public final class AccountFlow: @unchecked Sendable {
                 }
                 remote = ProfileSync.normalize(raw)
             }
-            // PHASE 4b: Das Web schreibt hier `update_profile_identity(alias)`.
-            // Fuer ein neues Konto setzt `initialize_profile_progress` Name und
-            // Alias bereits; fuer ein bestehendes waere es ein Schreibzugriff,
-            // den 4a nicht macht.
         } catch {
+            outbox.activeAccountId = previousAccount
             return .failure(Self.failure(for: error))
         }
 
         var adopted = saveSystem.load()
         if let remote {
-            saveSystem.clearLocalProfile()
+            if !localBelongsToAccount { saveSystem.clearLocalProfile() }
             adopted = saveSystem.adoptRemote(
                 remote.data, cloudId: session.userId, resetDetected: false, cloudUpdatedAt: remote.updatedAt)
         }
-        // PHASE 4b: `ProgressSyncSystem.flush()` - offene Laeufe hochladen.
         return .success(SignedIn(session: session, save: adopted))
     }
 
     // MARK: Abgleich beim Start (MenuScene.checkCloudSave)
 
-    /// Der Server fuehrt: Ist er weiter oder zurueckgesetzt, wird uebernommen.
-    /// Ein lokal weiterer Stand bleibt stehen - bis Phase 4b laedt ihn nichts
-    /// hoch.
+    /// Erst die Outbox hochladen, dann den Server-Stand lesen. Ist er weiter
+    /// oder zurueckgesetzt, wird uebernommen; sonst bleibt der lokale Stand,
+    /// und sein Kosmetikstand wird zum Abgleich vorgemerkt (wie im Web).
     public func pullProfile(session: AccountSession) async -> Result<ProfilePull, AccountFailure> {
-        // PHASE 4b: Vorher `ProgressSyncSystem.flush()` und
-        // `NetworkDuelSystem.flushPendingRoundResults()`, damit Offline-Laeufe
-        // nicht von einem aelteren Server-Stand ueberdeckt werden.
+        await sync.flush()
         let remote: RemoteProfileProgress?
         do {
             remote = try await fetchProfile()
@@ -270,9 +310,17 @@ public final class AccountFlow: @unchecked Sendable {
         let local = saveSystem.load()
         switch ProfileSync.startDecision(local: local, remote: remote.data) {
         case .keepLocal:
+            // Auch alte lokale Kaeufe erreichen so den Server - ohne einen
+            // Reset wieder aufzubauen (der laeuft durch den Zweig unten).
+            outbox.queueCosmeticSync(local)
             return .success(.keptLocal)
         case .adopt(let resetDetected):
-            // PHASE 4b: Bei einem Reset auch Outbox und Kosmetik-Outbox leeren.
+            if resetDetected {
+                // Die Outbox enthaelt Laeufe, die der Server gerade geloescht
+                // hat - hochgeladen, baute sich der Fortschritt sofort wieder auf.
+                outbox.clearAfterReset(account: session.userId)
+                outbox.clearCosmetics(account: session.userId)
+            }
             let cloudId = local.cloudId.flatMap { $0.isEmpty ? nil : $0 } ?? session.userId
             let adopted = saveSystem.adoptRemote(
                 remote.data, cloudId: cloudId, resetDetected: resetDetected, cloudUpdatedAt: remote.updatedAt)
@@ -280,8 +328,21 @@ public final class AccountFlow: @unchecked Sendable {
                 before: .init(local), after: .init(adopted), resetDetected: resetDetected)
             return .success(.adopted(save: adopted, resetDetected: resetDetected, visibleChange: changed))
         }
-        // PHASE 4b: danach Kosmetik-Outbox, Bestenliste und
-        // `claim_daily_login_bonus` (schreibt Muenzen).
+    }
+
+    /// Der ganze Abgleich des Menues (`MenuScene.synchronizeData`): Outbox,
+    /// Profil, dann Kosmetik, offener Bestwert und Login-Bonus.
+    public func synchronize(session: AccountSession) async -> Result<SyncReport, AccountFailure> {
+        let pull: ProfilePull
+        switch await pullProfile(session: session) {
+        case .failure(let failure): return .failure(failure)
+        case .success(let value): pull = value
+        }
+        let cosmeticsDone = await sync.flushCosmetics()
+        await sync.flushPendingBestScore()
+        let claimed = await sync.claimDailyLoginBonus()
+        let stillPending = outbox.hasAnythingPending(account: session.userId)
+        return .success(SyncReport(pull: pull, loginBonusClaimed: claimed, needsRetry: stillPending || !cosmeticsDone))
     }
 
     // MARK: Abmelden (ProfileScene.signOutAccount)
@@ -291,8 +352,12 @@ public final class AccountFlow: @unchecked Sendable {
     /// ihn vom Server.
     public func signOut(online: Bool) async -> Result<Void, AccountFailure> {
         guard online else { return .failure(AccountFailure(.offline, AccountText.signOutOffline)) }
-        // PHASE 4b: Vorher Outbox hochladen und bei offenen Daten ablehnen
-        // ("Abmelden erst moeglich, wenn der Profilstand abgeglichen wurde.").
+        // Erst hochladen: Was danach noch wartet, ginge mit dem lokalen Stand
+        // verloren. Dann lieber angemeldet bleiben (ProfileScene.ts).
+        await sync.flush()
+        if let account = outbox.activeAccountId, outbox.hasPendingData(account: account) {
+            return .failure(AccountFailure(.pendingUpload, SyncText.signOutPending))
+        }
         let backend = self.backend
         var failure: AccountFailure?
         do {
@@ -306,6 +371,7 @@ public final class AccountFlow: @unchecked Sendable {
         // Profil weiter wie angemeldet.
         if await backend.storedSession() == nil {
             saveSystem.clearLocalProfile()
+            outbox.activeAccountId = nil
             return .success(())
         }
         return .failure(failure ?? AccountFailure(.server, AccountText.invalidResponse))

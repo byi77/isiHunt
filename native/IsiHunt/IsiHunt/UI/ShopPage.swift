@@ -334,6 +334,8 @@ struct ShopPage: View {
             case (.auras, false): ProgressionSystem.purchaseShipAura(item.id, in: &save)
             }
         }
+        // ShopScene.ts: Besitz und Auswahl fuer den naechsten Abgleich vormerken.
+        if outcome != .rejected { model.cosmeticsChanged() }
         switch outcome {
         case .saved:
             if !isOwned { purchaseCount += 1 }

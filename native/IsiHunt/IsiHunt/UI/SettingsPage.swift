@@ -9,11 +9,10 @@ import SwiftUI
 ///
 /// Effektstufe und "Bildrate anzeigen" stehen im Spielstand, aber keine
 /// native Stelle liest sie bisher - ein Schalter ohne Wirkung waere eine
-/// Behauptung. Sie stehen deshalb sichtbar als "kommt" da, ebenso das
-/// Hochladen des Fortschritts (Phase 4b).
+/// Behauptung. Sie stehen deshalb sichtbar als "kommt" da.
 ///
-/// Konto (Phase 4a): angemeldet als <Name>, Abmelden - wie der Kontoteil von
-/// `ProfileScene.ts`.
+/// Konto: angemeldet als <Name>, Stand des Uploads mit "Profil abgleichen"
+/// und Abmelden - wie der Kontoteil von `ProfileScene.ts`.
 struct SettingsPage: View {
     let accent: Color
     let tint: UInt32
@@ -50,6 +49,12 @@ struct SettingsPage: View {
                         }
                         section("KONTO") {
                             accountRow
+                            if let note = account.signOutNote {
+                                Label(note, systemImage: "arrow.triangle.2.circlepath")
+                                    .font(.system(size: PageStyle.toggleDetailSize, weight: .medium, design: .rounded))
+                                    .foregroundStyle(Color(hex: PaletteHex.inkDim))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                             if let error = account.signOutError {
                                 Label(error, systemImage: "exclamationmark.triangle.fill")
                                     .font(.system(size: PageStyle.toggleDetailSize, weight: .medium, design: .rounded))
@@ -60,9 +65,13 @@ struct SettingsPage: View {
                                          accent: Color(hex: PaletteHex.inkDim), tint: tint,
                                          enabled: !account.busy, wide: true) { confirmSignOut = true }
                             Divider().overlay(.white.opacity(MenuStyle.trackAlpha))
-                            pendingRow(title: "Fortschritt hochladen",
-                                       detail: "Beim Start l\u{00E4}dt die App dein Profil vom Server. L\u{00E4}ufe auf diesem Ger\u{00E4}t werden vorerst nur hier gespeichert.",
-                                       icon: "arrow.triangle.2.circlepath")
+                            syncRow
+                            AccentButton(title: "Profil abgleichen", icon: "arrow.triangle.2.circlepath",
+                                         accent: accent, tint: tint,
+                                         enabled: !account.busy && account.syncStatus != .syncing, wide: true) {
+                                account.requestUpload()
+                                account.pullIfDue(force: true)
+                            }
                         }
                         section("IMPRESSUM") {
                             VStack(alignment: .leading, spacing: MenuStyle.lineSpacing) {
@@ -89,7 +98,7 @@ struct SettingsPage: View {
             if confirmSignOut {
                 GlassConfirmation(
                     title: "Abmelden?",
-                    detail: "Dein Profil bleibt auf dem Server. Was du seit der Anmeldung auf diesem Ger\u{00E4}t gespielt hast, l\u{00E4}dt diese Version noch nicht hoch - es geht beim Abmelden verloren.",
+                    detail: "Dein Profil bleibt auf dem Server. Noch wartende L\u{00E4}ufe werden vorher hochgeladen - klappt das nicht, bleibst du angemeldet.",
                     confirmTitle: "Abmelden", accent: Color(hex: PaletteHex.danger), tint: tint,
                     onCancel: { confirmSignOut = false },
                     onConfirm: {
@@ -122,6 +131,32 @@ struct SettingsPage: View {
             }
             Spacer(minLength: 0)
             if account.busy { ProgressView().tint(accent) }
+        }
+        .frame(minHeight: MenuStyle.minTouchTarget)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// ProfileScene.ts: Datensync-Zeile und "N ausstehende Aenderungen".
+    private var syncRow: some View {
+        let status = account.syncStatus
+        let label = status.label(outboxSaveFailed: account.outboxSaveFailed)
+        let detail = account.pendingRuns > 0 ? "\(label)\n\(SyncText.pendingChanges(account.pendingRuns))" : label
+        return HStack(spacing: MenuStyle.innerSpacing) {
+            Image(systemName: status.symbol)
+                .font(.system(size: MenuStyle.goalSymbolSize, weight: .semibold))
+                .foregroundStyle(status.color(accent: accent))
+                .symbolEffect(.pulse, isActive: status == .syncing)
+                .frame(width: MenuStyle.tabIconBox)
+            VStack(alignment: .leading, spacing: MenuStyle.tightSpacing) {
+                Text("Fortschritt hochladen")
+                    .font(.system(size: PageStyle.toggleTitleSize, weight: .bold, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.ink))
+                Text(detail)
+                    .font(.system(size: PageStyle.toggleDetailSize, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
         }
         .frame(minHeight: MenuStyle.minTouchTarget)
         .accessibilityElement(children: .combine)

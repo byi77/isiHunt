@@ -366,7 +366,8 @@ isiHunt/
 ├── native/
 │   ├── IsiHuntCore/            Swift-Paket: Regeln aus src/systems/, ohne Darstellung (ADR-0043)
 │   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems (u. a. EndlessSystem),
-│   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046)
+│   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046),
+│   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047)
 │   │   ├── Tests/              Swift Testing, Fixtures aus dem TS-Code
 │   │   └── fixtures/           *.fixtures.ts: erzeugen die Referenzdaten per Vitest
 │   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
@@ -374,7 +375,8 @@ isiHunt/
 │       └── IsiHunt/
 │           ├── App/            @main, Bildschirmwechsel Menue → Run → Ergebnis; AppModel.change() schreibt
 │           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
-│           │                   AccountModel: Konto als Eingangstor, Abgleich beim Start und bei Menue-Rueckkehr
+│           │                   AccountModel: Konto als Eingangstor, Outbox hochladen und Abgleich beim Start,
+│           │                   bei Netzrueckkehr, im Vordergrund und bei Menue-Rueckkehr (ADR-0047)
 │           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth, PostgREST), BackendEnvironment
 │           │                   (URL + anon key aus der Info.plist), NetworkMonitor, DebugAccountBackend (nur DEBUG)
 │           ├── Audio/          SoundPlayer: AVAudioEngine, vorverkabelte Stimmen, Feedback-Gate (Port SoundSystem.ts)
@@ -393,7 +395,12 @@ isiHunt/
 │           └── UI/             AccountView (Anmelden/Registrieren), MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
 │                               ChallengePages (Tageslauf, Bot-Duell), EndlessViews (Vorseite, Checkpoint),
 │                               GlassComponents (gemeinsame Glas-Bausteine), HUD, Pause, Ergebnis,
-│                               Texturen, Shaders (Planet, Bogen), RoundedText, Haptik
+│                               SyncStatusViews (Kapsel im Menue, Zeile in den Optionen),
+│                               Texturen, Shaders (Planet, Bogen), RoundedText, Haptik.
+│                               MenuStageLayer haelt die SpriteKit-Kulisse in einer eigenen View, die nur
+│                               an Stage, Welt und Schiff haengt: Wertet SwiftUI `SpriteView` bei jeder
+│                               Neuzeichnung des Menues mit aus (Sync-Status, Tastendruck), blendet es die
+│                               Szene sichtbar ab und auf
 ├── prototypes/
 │   └── spritekit/              Kernrunde nativ in SpriteKit, Engine-Probe (ADR-0042)
 ├── public/                     Statische Dateien, 1:1 nach dist/

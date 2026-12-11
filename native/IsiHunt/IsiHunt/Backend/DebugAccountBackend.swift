@@ -24,6 +24,11 @@ enum AccountDemo: String, CaseIterable {
     case offline
     /// Angemeldet als "nina" mit einem Profil auf dem Server.
     case signedIn
+    /// Wie `signedIn`, dazu ein nachgebauter Server, der Laeufe, Boni,
+    /// Kosmetik und Talente bucht (Phase 4b). Ein Funkloch entsteht, solange
+    /// die Datei `DebugAccountBackend.offlineFlag` im tmp-Ordner der App liegt.
+    /// Jeder Aufruf steht in `DebugAccountBackend.rpcLog`.
+    case upload
 
     static let argument = "-IsiHuntAccountDemo"
 
@@ -38,7 +43,7 @@ enum AccountDemo: String, CaseIterable {
     var autoSubmit: (alias: String, pin: String)? {
         switch self {
         case .wrongPin, .offline, .nameTaken: (alias: "Nina", pin: "000000")
-        case .signUp, .signIn, .signedIn: nil
+        case .signUp, .signIn, .signedIn, .upload: nil
         }
     }
 
@@ -46,15 +51,36 @@ enum AccountDemo: String, CaseIterable {
 }
 
 actor DebugAccountBackend: AccountBackend {
+    /// Liegt diese Datei im tmp-Ordner der App, ist der Server "nicht
+    /// erreichbar" - so laesst sich das Funkloch im Simulator von aussen
+    /// schalten (`touch`/`rm` im Datencontainer der App).
+    static let offlineFlag = "isihunt-demo-offline"
+    /// Protokoll aller Aufrufe, eine Zeile je RPC.
+    static let rpcLog = "isihunt-demo-rpc.log"
+
     private let demo: AccountDemo
     private var stored: AccountSession?
+    /// Der Profilstand "auf dem Server".
+    private var server: SaveData
+    /// Gebuchte Laeufe mit ihrer Punktzahl - der Tagesbonus richtet sich danach.
+    private var bookedEvents: [String: Int] = [:]
+    private var bookedMatches = Set<String>()
+    private var loginBonusDay: String?
+    private var nextMatch = 0
 
     init(demo: AccountDemo) {
         self.demo = demo
-        stored = demo == .signedIn
+        stored = demo == .signedIn || demo == .upload
             ? AccountSession(userId: "00000000-0000-4000-8000-000000000001", metadataAlias: "nina",
                              email: "nina@demo.invalid", expiresAt: Date().timeIntervalSince1970 + 3_600)
             : nil
+        var profile = SaveData()
+        profile.playerName = "Nina"
+        profile.level = 12
+        profile.coins = 640
+        profile.totalRuns = 48
+        profile.bestScore = 18_400
+        server = profile
     }
 
     private func pause() async {
@@ -85,18 +111,121 @@ actor DebugAccountBackend: AccountBackend {
         stored = nil
     }
 
-    func rpc(_ function: String, params: [String: RawJSON]) async throws -> RawJSON {
-        guard function == "get_profile_progress" else { throw BackendFailure.rejected("Demo kennt \(function) nicht") }
-        var data = try JSONDecoder().decode(RawJSON.self, from: JSONEncoder().encode(SaveData()))
-        if case .object(var fields) = data {
-            fields["playerName"] = "Nina"
-            fields["level"] = 12
-            fields["coins"] = 640
-            fields["totalRuns"] = 48
-            fields["bestScore"] = 18_400
-            data = .object(fields)
+    // MARK: Nachgebauter Server
+
+    private static var tmp: URL { URL(fileURLWithPath: NSTemporaryDirectory()) }
+
+    private static var isOffline: Bool {
+        FileManager.default.fileExists(atPath: tmp.appendingPathComponent(offlineFlag).path)
+    }
+
+    private func log(_ line: String) {
+        print("[DemoServer] \(line)")
+        let url = Self.tmp.appendingPathComponent(Self.rpcLog)
+        let data = Data((line + "\n").utf8)
+        if let handle = try? FileHandle(forWritingTo: url) {
+            handle.seekToEndOfFile()
+            handle.write(data)
+            try? handle.close()
+        } else {
+            try? data.write(to: url)
         }
-        return .array([["data": data, "total_xp": 0, "updated_at": "2026-12-11T10:00:00.000Z"]])
+    }
+
+    private func profileRow() throws -> RawJSON {
+        let data = try JSONDecoder().decode(RawJSON.self, from: JSONEncoder().encode(server))
+        let updatedAt = JSDate.isoString(ms: Date().timeIntervalSince1970 * 1_000) ?? ""
+        return .array([["data": data, "total_xp": 0, "updated_at": .string(updatedAt)]])
+    }
+
+    private static func int(_ value: RawJSON?) -> Int {
+        if case .number(let number)? = value { return Int(number) }
+        return 0
+    }
+
+    private static func text(_ value: RawJSON?) -> String? {
+        if case .string(let text)? = value { return text }
+        return nil
+    }
+
+    private static func strings(_ value: RawJSON?) -> [String] {
+        guard case .array(let items)? = value else { return [] }
+        return items.compactMap { text($0) }
+    }
+
+    func rpc(_ function: String, params: [String: RawJSON]) async throws -> RawJSON {
+        let rendered = params.keys.sorted().map { "\($0)=\((try? params[$0]!.stringified()) ?? "?")" }
+        if demo == .upload, Self.isOffline {
+            log("OFFLINE \(function) " + rendered.joined(separator: " "))
+            throw BackendFailure.unreachable
+        }
+        log("\(function) " + rendered.joined(separator: " "))
+        switch function {
+        case "get_profile_progress", "initialize_profile_progress":
+            return try profileRow()
+        case "submit_progress_event", "submit_endless_round":
+            // Wie der Server: dieselbe Ereignis-ID bucht nur einmal.
+            if let id = Self.text(params["p_event_id"]), bookedEvents[id] == nil {
+                bookedEvents[id] = Self.int(params["p_score"])
+                var collected = RarityCounts()
+                if case .object(let counts)? = params["p_collected"] {
+                    for rarity in RarityId.allCases { collected[rarity] = Self.int(counts[rarity.rawValue]) }
+                }
+                let stats = RunStats(
+                    worldId: Self.text(params["p_world_id"]) ?? "", score: Self.int(params["p_score"]),
+                    bestCombo: Self.int(params["p_best_combo"]), bestMultiplier: 1, collected: collected,
+                    totalCollected: RarityId.allCases.reduce(0) { $0 + collected[$1] }, missed: 0,
+                    xpGained: Self.int(params["p_xp_gained"]), durationMs: Double(Self.int(params["p_duration_ms"])))
+                _ = ProgressionSystem.applyRun(stats, to: &server)
+            }
+            return try profileRow()
+        case "claim_daily_bonus":
+            guard let key = Self.text(params["p_daily_key"]), let eventId = Self.text(params["p_event_id"]),
+                let score = bookedEvents[eventId]
+            else { throw BackendFailure.rejected("Tageslauf noch nicht synchronisiert") }
+            _ = ChallengeSystem.applyDailyCompletion(score: score, key: key, to: &server)
+            return try profileRow()
+        case "start_bot_match":
+            nextMatch += 1
+            return .string("bbbbbbbb-0000-4000-8000-" + String(format: "%012d", nextMatch))
+        case "claim_bot_victory_bonus":
+            if let id = Self.text(params["p_match_id"]), bookedMatches.insert(id).inserted {
+                _ = ProgressionSystem.applyBotVictoryBonus(
+                    coins: Double(Balance.shared.botVictoryBonusCoins), xp: Double(Balance.shared.botVictoryBonusXp),
+                    to: &server)
+            }
+            return try profileRow()
+        case "sync_profile_cosmetics":
+            server.ownedShipShapes = Array(Set(server.ownedShipShapes + Self.strings(params["p_owned_ship_shapes"]))).sorted()
+            server.ownedShipColors = Array(Set(server.ownedShipColors + Self.strings(params["p_owned_ship_colors"]))).sorted()
+            server.ownedShipAuras = Array(Set(server.ownedShipAuras + Self.strings(params["p_owned_ship_auras"]))).sorted()
+            server.shipShape = Self.text(params["p_ship_shape"]) ?? server.shipShape
+            server.shipColor = Self.text(params["p_ship_color"]) ?? server.shipColor
+            server.shipAura = Self.text(params["p_ship_aura"]) ?? server.shipAura
+            return try profileRow()
+        case "submit_best_score":
+            return .null
+        case "claim_daily_login_bonus":
+            let today = ChallengeSystem.dailyKey(for: Date(), calendar: .current)
+            let claimed = loginBonusDay != today
+            if claimed {
+                loginBonusDay = today
+                server.coins += Balance.shared.dailyLoginBonusCoins
+            }
+            return ["claimed": .bool(claimed), "profile": try profileRow()]
+        case "purchase_talent":
+            guard let id = Self.text(params["p_talent_id"]).flatMap(TalentId.init(rawValue:)),
+                ProgressionSystem.purchaseTalent(id, in: &server)
+            else { throw BackendFailure.rejected("Nicht genug Talentpunkte") }
+            return try profileRow()
+        case "reset_talents":
+            guard ProgressionSystem.resetTalents(in: &server) else {
+                throw BackendFailure.rejected("Keine investierten Talentpunkte")
+            }
+            return try profileRow()
+        default:
+            throw BackendFailure.rejected("Demo kennt \(function) nicht")
+        }
     }
 }
 #endif
