@@ -18,6 +18,10 @@ struct SettingsPage: View {
     let accent: Color
     let tint: UInt32
     let onBack: () -> Void
+    /// Wie im Web (`SettingsView.ts`, "Profil \u{00F6}ffnen").
+    let onOpenProfile: () -> Void
+    /// Im Web der Knopf "Code" im Kopf des Menues (`MenuView.ts`).
+    let onOpenRewardCode: () -> Void
 
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: AccountModel
@@ -52,6 +56,13 @@ struct SettingsPage: View {
                         }
                         section("KONTO") {
                             accountRow
+                            AccentButton(title: "Profil \u{00F6}ffnen", icon: "person.crop.circle",
+                                         accent: accent, tint: tint, enabled: !account.busy, wide: true,
+                                         action: onOpenProfile)
+                            AccentButton(title: "Belohnungscode einl\u{00F6}sen", icon: "gift.fill",
+                                         accent: accent, tint: tint, enabled: !account.busy, wide: true,
+                                         action: onOpenRewardCode)
+                            Divider().overlay(.white.opacity(MenuStyle.trackAlpha))
                             if let note = account.signOutNote {
                                 Label(note, systemImage: "arrow.triangle.2.circlepath")
                                     .font(.system(size: PageStyle.toggleDetailSize, weight: .medium, design: .rounded))

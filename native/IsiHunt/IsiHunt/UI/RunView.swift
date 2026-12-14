@@ -76,6 +76,7 @@ struct RunView: View {
                         case let .solo(summary): model.showResult(summary)
                         case let .endless(result): model.finishEndless(result.summary)
                         case let .challenge(summary): model.showChallengeResult(summary)
+                        case .online: model.showOnlineDuel()
                         }
                     }
                     controller.onAborted = { abort() }
@@ -128,6 +129,10 @@ struct RunView: View {
             model.backToMenu()
         case .bot, .daily:
             model.leaveChallenge()
+        case .online:
+            // GameScene.ts `abortRun`: Raum verlassen, Duell verwerfen - ohne
+            // den Durchgang des Aussteigers gibt es nichts zu vergleichen.
+            model.leaveOnlineDuel()
         default:
             model.backToMenu()
         }
@@ -181,7 +186,7 @@ struct PauseOverlay: View {
     /// Duell und Tageslauf halten unter dem Bildschirm nicht an.
     private var keepsRunning: Bool {
         switch mode {
-        case .daily, .bot: true
+        case .daily, .bot, .online: true
         default: false
         }
     }

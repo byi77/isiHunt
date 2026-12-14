@@ -238,8 +238,8 @@ struct AccountView: View {
 }
 
 /// Eingabefeld als Glasflaeche - Symbol links, Lichtkante in der Weltfarbe,
-/// solange das Feld den Fokus hat.
-private struct GlassField: View {
+/// solange das Feld den Fokus hat. Auch das Namensfeld der Profilseite.
+struct GlassField: View {
     let icon: String
     let placeholder: String
     @Binding var text: String

@@ -1,0 +1,3977 @@
+{
+ "now": 1797240600000,
+ "account": "user-1",
+ "normalized": [
+  {
+   "input": " ab3d ef ",
+   "output": "AB3DEF"
+  },
+  {
+   "input": "OIL123",
+   "output": "011123"
+  },
+  {
+   "input": "ABCDEFGH",
+   "output": "ABCDEF"
+  },
+  {
+   "input": "o0 i1 l1",
+   "output": "001111"
+  },
+  {
+   "input": "äb-c_d",
+   "output": "ÄB-C_D"
+  },
+  {
+   "input": "",
+   "output": ""
+  }
+ ],
+ "scenarios": [
+  {
+   "name": "createRoom: neue Antwort als JSON-Text",
+   "op": "createRoom",
+   "args": [
+    "silberhain"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "{\"participantToken\":\"abababababababababababababababababababababababababababababababab\",\"seed\":\"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef\",\"playerIndex\":0,\"playerCount\":1,\"maxPlayers\":4}"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "code": "M29GQ5",
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "playerIndex": 0,
+     "playerCount": 1,
+     "maxPlayers": 4
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createRoom: alte Antwort nur Token",
+   "op": "createRoom",
+   "args": [
+    "silberhain"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "abababababababababababababababababababababababababababababababab"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "code": "M29GQ5",
+     "seed": "2972bb044d96df2871ba034c95de2770",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "playerIndex": 0,
+     "playerCount": 1,
+     "maxPlayers": 4
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createRoom: Felder mit falschem Typ",
+   "op": "createRoom",
+   "args": [
+    "frostzinne"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "{\"participantToken\":\"abababababababababababababababababababababababababababababababab\",\"seed\":\"\",\"playerIndex\":\"0\",\"playerCount\":1.5,\"maxPlayers\":3}"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "frostzinne",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "code": "M29GQ5",
+     "seed": "2972bb044d96df2871ba034c95de2770",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "playerIndex": 0,
+     "playerCount": 1,
+     "maxPlayers": 3
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createRoom: Antwort als Objekt statt Text",
+   "op": "createRoom",
+   "args": [
+    "silberhain"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "participantToken": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltiges Teilnehmer-Token vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createRoom: ungueltiges Token",
+   "op": "createRoom",
+   "args": [
+    "silberhain"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "{\"participantToken\":\"kurz\"}"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltiges Teilnehmer-Token vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createRoom: Code-Kollision, zweiter Versuch klappt",
+   "op": "createRoom",
+   "args": [
+    "silberhain"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "code": "23505",
+     "message": "duplicate key value violates unique constraint"
+    },
+    {
+     "kind": "ok",
+     "data": "{\"participantToken\":\"abababababababababababababababababababababababababababababababab\",\"seed\":\"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef\"}"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    },
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "CK18FP",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "code": "CK18FP",
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "playerIndex": 0,
+     "playerCount": 1,
+     "maxPlayers": 4
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createRoom: dreimal Kollision",
+   "op": "createRoom",
+   "args": [
+    "silberhain"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "code": "23505",
+     "message": "duplicate key"
+    },
+    {
+     "kind": "reject",
+     "code": "23505",
+     "message": "duplicate key"
+    },
+    {
+     "kind": "reject",
+     "code": "23505",
+     "message": "duplicate key"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    },
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "CK18FP",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    },
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "4BJ07E",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Kein freier Code gefunden - bitte erneut versuchen"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createRoom: Server lehnt ab",
+   "op": "createRoom",
+   "args": [
+    "nirgendwo"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "code": "P0001",
+     "message": "Ungueltige Welt"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "nirgendwo",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Welt"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createRoom: Funkloch",
+   "op": "createRoom",
+   "args": [
+    "silberhain"
+   ],
+   "answers": [
+    {
+     "kind": "network"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_room",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_code": "M29GQ5",
+      "p_seed": "2972bb044d96df2871ba034c95de2770",
+      "p_max_players": 4
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "TypeError: Failed to fetch"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createDuelInvitation: Antwort in snake_case",
+   "op": "createDuelInvitation",
+   "args": [
+    "silberhain",
+    " bob! "
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "invitation_id": "inv-1",
+      "code": "ABC234",
+      "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+      "world_id": "silberhain",
+      "participant_token": "abababababababababababababababababababababababababababababababab",
+      "inviter_name": "alice",
+      "expires_at": "2026-12-14T09:31:30Z"
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_invitation",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_target_player_name": "Bob"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "id": "inv-1",
+     "inviterName": "Alice",
+     "worldId": "silberhain",
+     "expiresAt": "2026-12-14T09:31:30Z",
+     "code": "ABC234",
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "participantToken": "abababababababababababababababababababababababababababababababab"
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createDuelInvitation: bestehender Raum ohne Token",
+   "op": "createDuelInvitation",
+   "args": [
+    "silberhain",
+    "Cara"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "{\"invitationId\":\"inv-2\",\"code\":\"ABC234\",\"seed\":\"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef\",\"worldId\":\"silberhain\",\"participantToken\":\"\",\"inviterName\":\"Alice\",\"expiresAt\":\"2026-12-14T09:31:30Z\"}"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_invitation",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_target_player_name": "Cara"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "id": "inv-2",
+     "inviterName": "Alice",
+     "worldId": "silberhain",
+     "expiresAt": "2026-12-14T09:31:30Z",
+     "code": "ABC234",
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "participantToken": ""
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createDuelInvitation: unbrauchbarer Name",
+   "op": "createDuelInvitation",
+   "args": [
+    "silberhain",
+    "!!!"
+   ],
+   "answers": [],
+   "presetOutbox": null,
+   "calls": [],
+   "result": {
+    "ok": false,
+    "error": "Ungueltiger Spielername"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600000
+  },
+  {
+   "name": "createDuelInvitation: Feld fehlt",
+   "op": "createDuelInvitation",
+   "args": [
+    "silberhain",
+    "Bob"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "invitationId": "inv-3",
+      "code": "ABC234"
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_invitation",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_target_player_name": "Bob"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Einladungsantwort vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "createDuelInvitation: Server lehnt ab",
+   "op": "createDuelInvitation",
+   "args": [
+    "silberhain",
+    "Bob"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Spieler ist bereits in einem Duell"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "create_duel_invitation",
+     "params": {
+      "p_world_id": "silberhain",
+      "p_target_player_name": "Bob"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Spieler ist bereits in einem Duell"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "listDuelInvitations: gemischte Zeilen",
+   "op": "listDuelInvitations",
+   "args": [],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "id": "i1",
+       "inviter_name": "bob",
+       "world_id": "silberhain",
+       "expires_at": "x"
+      },
+      {
+       "id": "i2",
+       "inviterName": "Cara9999x",
+       "worldId": "glutmark",
+       "expiresAt": "y"
+      },
+      {
+       "id": "i3",
+       "inviterName": "!!",
+       "worldId": "glutmark",
+       "expiresAt": "y"
+      },
+      "kaputt",
+      "{\"id\":\"i4\",\"inviterName\":\"Dan\",\"worldId\":\"w\",\"expiresAt\":\"z\"}"
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "list_duel_invitations",
+     "params": {}
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": [
+     {
+      "id": "i1",
+      "inviterName": "Bob",
+      "worldId": "silberhain",
+      "expiresAt": "x"
+     },
+     {
+      "id": "i2",
+      "inviterName": "Cara9999x",
+      "worldId": "glutmark",
+      "expiresAt": "y"
+     },
+     {
+      "id": "i4",
+      "inviterName": "Dan",
+      "worldId": "w",
+      "expiresAt": "z"
+     }
+    ]
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "listDuelInvitations: keine Liste",
+   "op": "listDuelInvitations",
+   "args": [],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "id": "x"
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "list_duel_invitations",
+     "params": {}
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": []
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "acceptDuelInvitation: Gastzugang",
+   "op": "acceptDuelInvitation",
+   "args": [
+    "inv-1"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "code": "ABC234",
+       "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+       "world_id": "silberhain",
+       "participant_token": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+       "match_number": 3,
+       "player_index": 2,
+       "player_count": 3,
+       "max_players": 4
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "accept_duel_invitation",
+     "params": {
+      "p_invitation_id": "inv-1"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "code": "ABC234",
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "worldId": "silberhain",
+     "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "playerIndex": 2,
+     "playerCount": 3,
+     "maxPlayers": 4,
+     "matchNumber": 3
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "acceptDuelInvitation: Ersatzwerte",
+   "op": "acceptDuelInvitation",
+   "args": [
+    "inv-1"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "code": "ABC234",
+       "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+       "worldId": "silberhain",
+       "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "accept_duel_invitation",
+     "params": {
+      "p_invitation_id": "inv-1"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "code": "ABC234",
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "worldId": "silberhain",
+     "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "playerIndex": 1,
+     "playerCount": 2,
+     "maxPlayers": 4,
+     "matchNumber": 1
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "acceptDuelInvitation: Host-Slot ist ungueltig",
+   "op": "acceptDuelInvitation",
+   "args": [
+    "inv-1"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "code": "ABC234",
+       "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+       "world_id": "silberhain",
+       "participant_token": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+       "player_index": 0
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "accept_duel_invitation",
+     "params": {
+      "p_invitation_id": "inv-1"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Beitrittsantwort vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "acceptDuelInvitation: zu viele Spieler",
+   "op": "acceptDuelInvitation",
+   "args": [
+    "inv-1"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "code": "ABC234",
+       "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+       "world_id": "silberhain",
+       "participant_token": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+       "player_count": 5
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "accept_duel_invitation",
+     "params": {
+      "p_invitation_id": "inv-1"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Beitrittsantwort vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "acceptDuelInvitation: leere Kennung",
+   "op": "acceptDuelInvitation",
+   "args": [
+    ""
+   ],
+   "answers": [],
+   "presetOutbox": null,
+   "calls": [],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Einladung"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600000
+  },
+  {
+   "name": "acceptDuelInvitation: Server lehnt ab",
+   "op": "acceptDuelInvitation",
+   "args": [
+    "inv-1"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Einladung abgelaufen"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "accept_duel_invitation",
+     "params": {
+      "p_invitation_id": "inv-1"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Einladung abgelaufen"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "declineDuelInvitation: ok",
+   "op": "declineDuelInvitation",
+   "args": [
+    "inv-1"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": true
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "decline_duel_invitation",
+     "params": {
+      "p_invitation_id": "inv-1"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": true
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "cancelDuelInvitation: Funkloch",
+   "op": "cancelDuelInvitation",
+   "args": [
+    "inv-1"
+   ],
+   "answers": [
+    {
+     "kind": "network"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "cancel_duel_invitation",
+     "params": {
+      "p_invitation_id": "inv-1"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "TypeError: Failed to fetch"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "cancelDuelInvitation: leere Kennung",
+   "op": "cancelDuelInvitation",
+   "args": [
+    ""
+   ],
+   "answers": [],
+   "presetOutbox": null,
+   "calls": [],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Einladung"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600000
+  },
+  {
+   "name": "joinRoom: Code wird normalisiert",
+   "op": "joinRoom",
+   "args": [
+    " ab3d el "
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+       "world_id": "glutmark",
+       "participant_token": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+       "player_index": 1,
+       "player_count": 2,
+       "max_players": 4
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "join_duel_room",
+     "params": {
+      "p_code": "AB3DE1"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "worldId": "glutmark",
+     "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "playerIndex": 1,
+     "playerCount": 2,
+     "maxPlayers": 4
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "joinRoom: Ersatzwerte",
+   "op": "joinRoom",
+   "args": [
+    "ABC234"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "participant_token": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+       "player_index": "x"
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "join_duel_room",
+     "params": {
+      "p_code": "ABC234"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "seed": "undefined",
+     "worldId": "undefined",
+     "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "playerIndex": 1,
+     "playerCount": 2,
+     "maxPlayers": 4
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "joinRoom: unbekannter Code",
+   "op": "joinRoom",
+   "args": [
+    "ABC234"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": []
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "join_duel_room",
+     "params": {
+      "p_code": "ABC234"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": null
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "joinRoom: zu kurz",
+   "op": "joinRoom",
+   "args": [
+    "AB"
+   ],
+   "answers": [],
+   "presetOutbox": null,
+   "calls": [],
+   "result": {
+    "ok": false,
+    "error": "Ein Code hat 6 Zeichen"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600000
+  },
+  {
+   "name": "joinRoom: ungueltiges Token",
+   "op": "joinRoom",
+   "args": [
+    "ABC234"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+       "participant_token": null
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "join_duel_room",
+     "params": {
+      "p_code": "ABC234"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltiges Teilnehmer-Token vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "joinRoom: Raum voll",
+   "op": "joinRoom",
+   "args": [
+    "ABC234"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Raum bereits voll"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "join_duel_room",
+     "params": {
+      "p_code": "ABC234"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Raum bereits voll"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "markReady: ok",
+   "op": "markReady",
+   "args": [
+    "ABC234",
+    true,
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": true
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "mark_duel_ready",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": true
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "submitTalentDraft: Build wird begrenzt",
+   "op": "submitTalentDraft",
+   "args": [
+    "ABC234",
+    {
+     "reach": 9,
+     "swiftness": 4,
+     "focus": -2,
+     "luck": 2.7,
+     "unbekannt": 5
+    },
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": true
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "submit_duel_talent_draft",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_draft": {
+       "reach": 5,
+       "swiftness": 4,
+       "luck": 1
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": true
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "submitTalentDraft: Server lehnt ab",
+   "op": "submitTalentDraft",
+   "args": [
+    "ABC234",
+    {},
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Talent-Build bereits gesperrt"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "submit_duel_talent_draft",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_draft": {}
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Talent-Build bereits gesperrt"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "startTalentDraft: Zeitstempel",
+   "op": "startTalentDraft",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "2026-12-14T09:30:05.5+00:00"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "start_duel_talent_draft",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": 1797240605500
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "startTalentDraft: kein Zeitstempel",
+   "op": "startTalentDraft",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": null
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "start_duel_talent_draft",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltiger Start der Talentphase vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "setStartTime: Zeitstempel",
+   "op": "setStartTime",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "2026-12-14T09:30:10.123456+00:00"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "set_duel_start_time",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": 1797240610123
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "setStartTime: Server lehnt ab",
+   "op": "setStartTime",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Alle Spieler muessen ihren Talent-Build bestaetigen"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "set_duel_start_time",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Alle Spieler muessen ihren Talent-Build bestaetigen"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "requestRematch: wartet auf den Freund",
+   "op": "requestRematch",
+   "args": [
+    "ABC234",
+    {
+     "reach": 2
+    },
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "ready": true,
+      "matchNumber": 1,
+      "seed": null
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "request_duel_rematch",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_draft": {
+       "reach": 2
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "ready": true,
+     "matchNumber": 1,
+     "seed": null
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "requestRematch: neue Generation als Text",
+   "op": "requestRematch",
+   "args": [
+    "ABC234",
+    {
+     "swiftness": 3
+    },
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "{\"ready\":1,\"match_number\":\"2\",\"seed\":\"efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef\"}"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "request_duel_rematch",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_draft": {
+       "swiftness": 3
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "ready": true,
+     "matchNumber": 2,
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "requestRematch: ungueltige Generation",
+   "op": "requestRematch",
+   "args": [
+    "ABC234",
+    {},
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "ready": true,
+      "matchNumber": 0,
+      "seed": ""
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "request_duel_rematch",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_draft": {}
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Duell-Generation vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "requestRematch: keine Antwort",
+   "op": "requestRematch",
+   "args": [
+    "ABC234",
+    {},
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "kein json"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "request_duel_rematch",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_draft": {}
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Rematch-Antwort vom Server"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getRoomStatus: volle Zeile",
+   "op": "getRoomStatus",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+       "world_id": "frostzinne",
+       "match_number": 2,
+       "host_ready": true,
+       "guest_ready": 0,
+       "guest_joined": "ja",
+       "host_talent_ready": true,
+       "guest_talent_ready": false,
+       "host_talent_draft": {
+        "reach": 3,
+        "swiftness": 9,
+        "unbekannt": 4,
+        "focus": "zwei"
+       },
+       "guest_talent_draft": [
+        1,
+        2
+       ],
+       "talent_draft_started_at": "2026-12-14T09:30:05.123456+00:00",
+       "talent_ready_count": "2",
+       "start_at": "2026-12-14T09:31:00+00:00",
+       "host_result": {
+        "score": 1200,
+        "bestCombo": 4,
+        "totalCollected": 90,
+        "durationMs": 90000
+       },
+       "guest_result": {
+        "score": "1300",
+        "bestCombo": 6,
+        "totalCollected": "viele"
+       },
+       "player_count": 3,
+       "max_players": 4,
+       "player_results": [
+        null,
+        {
+         "score": 800,
+         "bestCombo": 2,
+         "totalCollected": 40
+        },
+        {
+         "score": 5
+        },
+        "x",
+        {}
+       ]
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_room",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "worldId": "frostzinne",
+     "matchNumber": 2,
+     "hostReady": true,
+     "guestReady": false,
+     "guestJoined": true,
+     "hostTalentReady": true,
+     "guestTalentReady": false,
+     "hostTalentDraft": {
+      "reach": 3,
+      "swiftness": 5
+     },
+     "guestTalentDraft": {},
+     "talentDraftStartedAtMs": 1797240605123,
+     "talentReadyCount": 2,
+     "startAtMs": 1797240660000,
+     "hostResult": {
+      "score": 1200,
+      "bestCombo": 4,
+      "totalCollected": 90
+     },
+     "guestResult": null,
+     "playerCount": 3,
+     "maxPlayers": 4,
+     "playerResults": [
+      {
+       "score": 1200,
+       "bestCombo": 4,
+       "totalCollected": 90
+      },
+      {
+       "score": 800,
+       "bestCombo": 2,
+       "totalCollected": 40
+      },
+      null,
+      null
+     ]
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getRoomStatus: alte Zeile ohne Mehrspielerfelder",
+   "op": "getRoomStatus",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": [
+      {
+       "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+       "world_id": "silberhain",
+       "host_result": {
+        "score": 10,
+        "bestCombo": 1,
+        "totalCollected": 2
+       },
+       "guest_result": null,
+       "talent_draft_started_at": "kein Datum",
+       "start_at": null
+      }
+     ]
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_room",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": {
+     "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+     "worldId": "silberhain",
+     "matchNumber": 1,
+     "hostReady": false,
+     "guestReady": false,
+     "guestJoined": false,
+     "hostTalentReady": false,
+     "guestTalentReady": false,
+     "hostTalentDraft": {},
+     "guestTalentDraft": {},
+     "talentDraftStartedAtMs": null,
+     "talentReadyCount": 0,
+     "startAtMs": null,
+     "hostResult": {
+      "score": 10,
+      "bestCombo": 1,
+      "totalCollected": 2
+     },
+     "guestResult": null,
+     "playerCount": 2,
+     "maxPlayers": 4,
+     "playerResults": [
+      {
+       "score": 10,
+       "bestCombo": 1,
+       "totalCollected": 2
+      },
+      null,
+      null,
+      null
+     ]
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getRoomStatus: kein Raum",
+   "op": "getRoomStatus",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": []
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_room",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": null
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getRoomStatus: Funkloch",
+   "op": "getRoomStatus",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "throw"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_room",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Raumstatus laden: Network request failed"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getDuelLobbyState: Host-Sicht",
+   "op": "getDuelLobbyState",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "code": "ABC234",
+      "phase": "talent",
+      "playerCount": 3,
+      "maxPlayers": 4,
+      "slots": [
+       {
+        "index": 0,
+        "state": "ready",
+        "playerName": "alice",
+        "talentReady": true
+       },
+       {
+        "index": 1,
+        "state": "connected",
+        "playerName": "Bob!",
+        "talentReady": "ja"
+       },
+       {
+        "index": 2,
+        "state": "invited",
+        "playerName": "Cara"
+       },
+       {
+        "index": 3,
+        "state": "free",
+        "playerName": null,
+        "talentReady": false
+       },
+       {
+        "index": 4,
+        "state": "free"
+       },
+       {
+        "index": 1,
+        "state": "weg"
+       },
+       "kaputt"
+      ],
+      "pendingInvitations": [
+       {
+        "id": "i9",
+        "inviteeName": "cara",
+        "expiresAt": "2026-12-14T09:31:30Z"
+       },
+       {
+        "id": "i8",
+        "invitee_name": "Dan",
+        "expires_at": "z"
+       },
+       {
+        "id": "",
+        "inviteeName": "Eve",
+        "expiresAt": "z"
+       }
+      ]
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    },
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "first": {
+     "ok": true,
+     "value": {
+      "code": "ABC234",
+      "phase": "talent",
+      "playerCount": 3,
+      "maxPlayers": 4,
+      "slots": [
+       {
+        "index": 0,
+        "state": "ready",
+        "playerName": "Alice",
+        "talentReady": true
+       },
+       {
+        "index": 1,
+        "state": "connected",
+        "playerName": "Bob",
+        "talentReady": false
+       },
+       {
+        "index": 2,
+        "state": "invited",
+        "playerName": "Cara",
+        "talentReady": false
+       },
+       {
+        "index": 3,
+        "state": "free",
+        "playerName": null,
+        "talentReady": false
+       }
+      ],
+      "pendingInvitations": [
+       {
+        "id": "i9",
+        "inviteeName": "Cara",
+        "expiresAt": "2026-12-14T09:31:30Z"
+       },
+       {
+        "id": "i8",
+        "inviteeName": "Dan",
+        "expiresAt": "z"
+       }
+      ]
+     }
+    },
+    "second": {
+     "ok": false,
+     "error": "TypeError: Failed to fetch"
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getDuelLobbyState: Code fehlt, Text-Antwort",
+   "op": "getDuelLobbyState",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "{\"phase\":\"open\",\"playerCount\":1,\"maxPlayers\":4,\"slots\":null}"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    },
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "first": {
+     "ok": true,
+     "value": {
+      "code": "ABC234",
+      "phase": "open",
+      "playerCount": 1,
+      "maxPlayers": 4,
+      "slots": [],
+      "pendingInvitations": []
+     }
+    },
+    "second": {
+     "ok": false,
+     "error": "TypeError: Failed to fetch"
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getDuelLobbyState: alter Server, danach nie wieder gefragt",
+   "op": "getDuelLobbyState",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "code": "PGRST202",
+     "message": "Could not find the function"
+    },
+    {
+     "kind": "ok",
+     "data": {
+      "phase": "open",
+      "playerCount": 1,
+      "maxPlayers": 4
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "first": {
+     "ok": true,
+     "value": null
+    },
+    "second": {
+     "ok": true,
+     "value": null
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getDuelLobbyState: Funktion existiert nicht",
+   "op": "getDuelLobbyState",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "function public.get_duel_lobby_state does not exist"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "first": {
+     "ok": true,
+     "value": null
+    },
+    "second": {
+     "ok": true,
+     "value": null
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getDuelLobbyState: ungueltige Phase",
+   "op": "getDuelLobbyState",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "phase": "running",
+      "playerCount": 1,
+      "maxPlayers": 4
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    },
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "first": {
+     "ok": false,
+     "error": "Ungueltige Lobbyphase vom Server"
+    },
+    "second": {
+     "ok": false,
+     "error": "TypeError: Failed to fetch"
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getDuelLobbyState: ungueltige Kapazitaet",
+   "op": "getDuelLobbyState",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": {
+      "phase": "open",
+      "playerCount": 5,
+      "maxPlayers": 4
+     }
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    },
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "first": {
+     "ok": false,
+     "error": "Ungueltige Lobbykapazitaet vom Server"
+    },
+    "second": {
+     "ok": false,
+     "error": "TypeError: Failed to fetch"
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getDuelLobbyState: keine Antwort",
+   "op": "getDuelLobbyState",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": null
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    },
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "first": {
+     "ok": true,
+     "value": null
+    },
+    "second": {
+     "ok": false,
+     "error": "TypeError: Failed to fetch"
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "getDuelLobbyState: Server lehnt ab",
+   "op": "getDuelLobbyState",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Duell-Teilnehmer nicht autorisiert"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    },
+    {
+     "fn": "get_duel_lobby_state",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "first": {
+     "ok": false,
+     "error": "Duell-Teilnehmer nicht autorisiert"
+    },
+    "second": {
+     "ok": false,
+     "error": "TypeError: Failed to fetch"
+    }
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "leaveRoom: ohne Token kein Aufruf",
+   "op": "leaveRoom",
+   "args": [
+    "ABC234",
+    ""
+   ],
+   "answers": [],
+   "presetOutbox": null,
+   "calls": [],
+   "result": {
+    "ok": true,
+    "value": true
+   },
+   "outbox": null,
+   "nowAfter": 1797240600000
+  },
+  {
+   "name": "leaveRoom: ok",
+   "op": "leaveRoom",
+   "args": [
+    "ABC234",
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": true
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "leave_duel_room",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab"
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": true
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "measureClockOffset: Median aus drei Messungen",
+   "op": "measureClockOffset",
+   "args": [],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "2026-12-14T09:30:02.100Z",
+     "advanceMs": 200
+    },
+    {
+     "kind": "ok",
+     "data": "2026-12-14T09:30:01.000Z",
+     "advanceMs": 60
+    },
+    {
+     "kind": "ok",
+     "data": "2026-12-14T09:30:09.000Z",
+     "advanceMs": 1001
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_server_time",
+     "params": {}
+    },
+    {
+     "fn": "get_server_time",
+     "params": {}
+    },
+    {
+     "fn": "get_server_time",
+     "params": {}
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": 2000
+   },
+   "outbox": null,
+   "nowAfter": 1797240601762
+  },
+  {
+   "name": "measureClockOffset: ungueltige Serverzeit",
+   "op": "measureClockOffset",
+   "args": [],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "irgendwann",
+     "advanceMs": 10
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_server_time",
+     "params": {}
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ungueltige Serverzeit erhalten"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600511
+  },
+  {
+   "name": "measureClockOffset: zweite Messung scheitert",
+   "op": "measureClockOffset",
+   "args": [],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": "2026-12-14T09:30:00.000Z",
+     "advanceMs": 10
+    },
+    {
+     "kind": "reject",
+     "message": "permission denied"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "get_server_time",
+     "params": {}
+    },
+    {
+     "fn": "get_server_time",
+     "params": {}
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "permission denied"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600511
+  },
+  {
+   "name": "submitRoundResult: sofort angenommen",
+   "op": "submitRoundResult",
+   "args": [
+    "ABC234",
+    false,
+    {
+     "score": 1485,
+     "bestCombo": 5,
+     "totalCollected": 120,
+     "durationMs": 90000,
+     "collected": {
+      "poor": 20,
+      "common": 60,
+      "uncommon": 25,
+      "rare": 10,
+      "epic": 4,
+      "legendary": 1
+     }
+    },
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": true
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": true
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "submitRoundResult: Funkloch, dann angenommen",
+   "op": "submitRoundResult",
+   "args": [
+    "ABC234",
+    false,
+    {
+     "score": 1485,
+     "bestCombo": 5,
+     "totalCollected": 120,
+     "durationMs": 90000,
+     "collected": {
+      "poor": 20,
+      "common": 60,
+      "uncommon": 25,
+      "rare": 10,
+      "epic": 4,
+      "legendary": 1
+     }
+    },
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "network"
+    },
+    {
+     "kind": "ok",
+     "data": true
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": true,
+    "value": true
+   },
+   "outbox": null,
+   "nowAfter": 1797240603301
+  },
+  {
+   "name": "submitRoundResult: dauerhaft offline bleibt in der Outbox",
+   "op": "submitRoundResult",
+   "args": [
+    "ABC234",
+    true,
+    {
+     "score": 1485,
+     "bestCombo": 5,
+     "totalCollected": 120,
+     "durationMs": 90000,
+     "collected": {
+      "poor": 20,
+      "common": 60,
+      "uncommon": 25,
+      "rare": 10,
+      "epic": 4,
+      "legendary": 1
+     }
+    },
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "network"
+    },
+    {
+     "kind": "network"
+    },
+    {
+     "kind": "throw"
+    },
+    {
+     "kind": "network"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ergebnis abgeben: TypeError: Failed to fetch"
+   },
+   "outbox": [
+    {
+     "code": "ABC234",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "result": {
+      "score": 1485,
+      "bestCombo": 5,
+      "totalCollected": 120,
+      "durationMs": 90000,
+      "collected": {
+       "poor": 20,
+       "common": 60,
+       "uncommon": 25,
+       "rare": 10,
+       "epic": 4,
+       "legendary": 1
+      }
+     },
+     "queuedAt": 1797240600000
+    }
+   ],
+   "nowAfter": 1797240608301
+  },
+  {
+   "name": "submitRoundResult: fachliche Ablehnung verlaesst die Outbox",
+   "op": "submitRoundResult",
+   "args": [
+    "ABC234",
+    true,
+    {
+     "score": 1485,
+     "bestCombo": 5,
+     "totalCollected": 120,
+     "durationMs": 90000,
+     "collected": {
+      "poor": 20,
+      "common": 60,
+      "uncommon": 25,
+      "rare": 10,
+      "epic": 4,
+      "legendary": 1
+     }
+    },
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "ERROR: Ergebnis nicht plausibel"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "ERROR: Ergebnis nicht plausibel"
+   },
+   "outbox": null,
+   "nowAfter": 1797240600501
+  },
+  {
+   "name": "submitRoundResult: noch nicht gestartet wird wiederholt",
+   "op": "submitRoundResult",
+   "args": [
+    "ABC234",
+    true,
+    {
+     "score": 1485,
+     "bestCombo": 5,
+     "totalCollected": 120
+    },
+    "abababababababababababababababababababababababababababababababab"
+   ],
+   "answers": [
+    {
+     "kind": "reject",
+     "message": "Duell noch nicht gestartet"
+    },
+    {
+     "kind": "reject",
+     "message": "Duell noch nicht gestartet"
+    },
+    {
+     "kind": "reject",
+     "message": "Duell noch nicht gestartet"
+    },
+    {
+     "kind": "reject",
+     "message": "Duell noch nicht gestartet"
+    }
+   ],
+   "presetOutbox": null,
+   "calls": [
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    }
+   ],
+   "result": {
+    "ok": false,
+    "error": "Ergebnis abgeben: Duell noch nicht gestartet"
+   },
+   "outbox": [
+    {
+     "code": "ABC234",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "result": {
+      "score": 1485,
+      "bestCombo": 5,
+      "totalCollected": 120
+     },
+     "queuedAt": 1797240600000
+    }
+   ],
+   "nowAfter": 1797240608301
+  },
+  {
+   "name": "flushPendingRoundResults: liefert nach und haelt beim ersten Funkloch an",
+   "op": "flushPendingRoundResults",
+   "args": [],
+   "answers": [
+    {
+     "kind": "ok",
+     "data": true
+    },
+    {
+     "kind": "reject",
+     "message": "Ungueltige Rundendauer"
+    },
+    {
+     "kind": "network"
+    },
+    {
+     "kind": "network"
+    },
+    {
+     "kind": "network"
+    },
+    {
+     "kind": "network"
+    }
+   ],
+   "presetOutbox": [
+    {
+     "code": "ABC234",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "result": {
+      "score": 1485,
+      "bestCombo": 5,
+      "totalCollected": 120,
+      "durationMs": 90000,
+      "collected": {
+       "poor": 20,
+       "common": 60,
+       "uncommon": 25,
+       "rare": 10,
+       "epic": 4,
+       "legendary": 1
+      }
+     },
+     "queuedAt": 1797240599997
+    },
+    {
+     "code": "abc234",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "result": {
+      "score": 1485,
+      "bestCombo": 5,
+      "totalCollected": 120
+     },
+     "queuedAt": 1797240599998
+    },
+    {
+     "code": "DEF567",
+     "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "result": {
+      "score": -1,
+      "bestCombo": 5,
+      "totalCollected": 120
+     },
+     "queuedAt": 1
+    },
+    {
+     "code": "DEF567",
+     "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+     "result": {
+      "score": 1485,
+      "bestCombo": 5,
+      "totalCollected": 120
+     },
+     "queuedAt": 1797240599999
+    },
+    {
+     "code": "GHJ789",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "result": {
+      "score": 1485,
+      "bestCombo": 5,
+      "totalCollected": 120
+     },
+     "queuedAt": 1797240600000
+    }
+   ],
+   "calls": [
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "ABC234",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "DEF567",
+      "p_participant_token": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "GHJ789",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "GHJ789",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "GHJ789",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    },
+    {
+     "fn": "submit_duel_result",
+     "params": {
+      "p_code": "GHJ789",
+      "p_participant_token": "abababababababababababababababababababababababababababababababab",
+      "p_result": {
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120
+      }
+     }
+    }
+   ],
+   "result": null,
+   "outbox": [
+    {
+     "code": "GHJ789",
+     "participantToken": "abababababababababababababababababababababababababababababababab",
+     "result": {
+      "score": 1485,
+      "bestCombo": 5,
+      "totalCollected": 120
+     },
+     "queuedAt": 1797240600000
+    }
+   ],
+   "nowAfter": 1797240608301
+  }
+ ],
+ "channels": [
+  {
+   "name": "Host mit Namen: alle Ereignisse",
+   "subscribe": {
+    "code": "ABC234",
+    "localPlayerIndex": 0,
+    "localPlayerName": "alice!",
+    "participantToken": "abababababababababababababababababababababababababababababababab",
+    "sharedChannelKey": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+   },
+   "status": {
+    "status": "SUBSCRIBED"
+   },
+   "topic": "ABC234:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+   "config": {
+    "config": {
+     "private": true,
+     "presence": {
+      "key": "0"
+     }
+    }
+   },
+   "tracks": [
+    {
+     "online": true,
+     "playerName": "Alice"
+    }
+   ],
+   "initialSent": [
+    {
+     "type": "broadcast",
+     "event": "player-info",
+     "payload": {
+      "playerIndex": 0,
+      "playerName": "Alice"
+     }
+    }
+   ],
+   "initialEvents": [],
+   "steps": [
+    {
+     "step": {
+      "fire": "ready",
+      "payload": {}
+     },
+     "events": [
+      {
+       "handler": "onOpponentReady",
+       "args": []
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "talent-draft-start",
+      "payload": {
+       "startedAtMs": 1234.5
+      }
+     },
+     "events": [
+      {
+       "handler": "onTalentDraftStarted",
+       "args": [
+        1234.5
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "talent-draft-start",
+      "payload": {
+       "startedAtMs": "bald"
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "start",
+      "payload": {
+       "startAtMs": "456"
+      }
+     },
+     "events": [
+      {
+       "handler": "onStartTimeSet",
+       "args": [
+        456
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "start",
+      "payload": {}
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "round-result",
+      "payload": {
+       "playerIndex": 1,
+       "score": 1485,
+       "bestCombo": 5,
+       "totalCollected": 120,
+       "durationMs": 90000,
+       "collected": {
+        "poor": 20,
+        "common": 60,
+        "uncommon": 25,
+        "rare": 10,
+        "epic": 4,
+        "legendary": 1
+       }
+      }
+     },
+     "events": [
+      {
+       "handler": "onOpponentRoundResult",
+       "args": [
+        1,
+        {
+         "score": 1485,
+         "bestCombo": 5,
+         "totalCollected": 120
+        }
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "round-result",
+      "payload": {
+       "playerIndex": "2",
+       "score": "abc",
+       "bestCombo": null
+      }
+     },
+     "events": [
+      {
+       "handler": "onOpponentRoundResult",
+       "args": [
+        2,
+        {
+         "score": 0,
+         "bestCombo": 0,
+         "totalCollected": 0
+        }
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "round-result",
+      "payload": {
+       "playerIndex": 7,
+       "score": 10
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "round-result",
+      "payload": {
+       "playerIndex": 1.5,
+       "score": 10
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 1,
+       "score": 1402,
+       "activity": "playing"
+      }
+     },
+     "events": [
+      {
+       "handler": "onOpponentLiveState",
+       "args": [
+        {
+         "score": 1402,
+         "activity": "playing"
+        },
+        1
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 0,
+       "score": 999,
+       "activity": "playing"
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 2,
+       "score": "77",
+       "activity": "away"
+      }
+     },
+     "events": [
+      {
+       "handler": "onOpponentLiveState",
+       "args": [
+        {
+         "score": 77,
+         "activity": "away"
+        },
+        2
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 3,
+       "score": 10,
+       "activity": "finished"
+      }
+     },
+     "events": [
+      {
+       "handler": "onOpponentLiveState",
+       "args": [
+        {
+         "score": 10,
+         "activity": "finished"
+        },
+        3
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 1,
+       "score": 10,
+       "activity": "left"
+      }
+     },
+     "events": [
+      {
+       "handler": "onOpponentLiveState",
+       "args": [
+        {
+         "score": 10,
+         "activity": "left"
+        },
+        1
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 1,
+       "score": 10,
+       "activity": "gone"
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 1,
+       "score": "viele",
+       "activity": "playing"
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 4,
+       "score": 1,
+       "activity": "playing"
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "player-info",
+      "payload": {
+       "playerIndex": 2,
+       "playerName": "cara!"
+      }
+     },
+     "events": [
+      {
+       "handler": "onPresenceSync",
+       "args": [
+        [
+         null,
+         null,
+         "Cara",
+         null
+        ]
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "player-info",
+      "payload": {
+       "playerIndex": 2,
+       "playerName": "!!"
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "player-info",
+      "payload": {
+       "playerIndex": 9,
+       "playerName": "Dan"
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "presence": "join",
+      "key": "1"
+     },
+     "events": [],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "player-info",
+       "payload": {
+        "playerIndex": 0,
+        "playerName": "Alice"
+       }
+      }
+     ]
+    },
+    {
+     "step": {
+      "presence": "join",
+      "key": "0"
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "presence": "leave",
+      "key": "1"
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "advance": 999
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "presence": "join",
+      "key": "1"
+     },
+     "events": [],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "player-info",
+       "payload": {
+        "playerIndex": 0,
+        "playerName": "Alice"
+       }
+      }
+     ]
+    },
+    {
+     "step": {
+      "advance": 2000
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "presence": "leave",
+      "key": "2"
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "presence": "leave",
+      "key": "2"
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "advance": 1000
+     },
+     "events": [
+      {
+       "handler": "onOpponentDisconnected",
+       "args": [
+        2
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "presence": "leave",
+      "key": "0"
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "presence": "leave",
+      "key": "x"
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "advance": 1000
+     },
+     "events": [
+      {
+       "handler": "onOpponentDisconnected",
+       "args": [
+        -1
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "sync": {
+       "0": [
+        {
+         "playerName": "Alice",
+         "online": true
+        }
+       ],
+       "1": [
+        {
+         "playerName": "bob"
+        },
+        {
+         "playerName": "Bobby"
+        }
+       ],
+       "3": [
+        {
+         "online": true
+        }
+       ],
+       "lobby": [
+        {
+         "playerName": "Fremd"
+        }
+       ]
+      }
+     },
+     "events": [
+      {
+       "handler": "onPresenceSync",
+       "args": [
+        [
+         "Alice",
+         "Bobby",
+         null,
+         null
+        ],
+        true
+       ]
+      }
+     ],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "player-info",
+       "payload": {
+        "playerIndex": 0,
+        "playerName": "Alice"
+       }
+      }
+     ]
+    },
+    {
+     "step": {
+      "sync": {}
+     },
+     "events": [
+      {
+       "handler": "onPresenceSync",
+       "args": [
+        [
+         null,
+         null,
+         null,
+         null
+        ],
+        true
+       ]
+      }
+     ],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "player-info",
+       "payload": {
+        "playerIndex": 0,
+        "playerName": "Alice"
+       }
+      }
+     ]
+    },
+    {
+     "step": {
+      "send": "broadcastReady",
+      "args": []
+     },
+     "events": [],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "ready",
+       "payload": {}
+      }
+     ]
+    },
+    {
+     "step": {
+      "send": "broadcastTalentDraftStarted",
+      "args": [
+       1234
+      ]
+     },
+     "events": [],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "talent-draft-start",
+       "payload": {
+        "startedAtMs": 1234
+       }
+      }
+     ]
+    },
+    {
+     "step": {
+      "send": "broadcastStartTime",
+      "args": [
+       5678
+      ]
+     },
+     "events": [],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "start",
+       "payload": {
+        "startAtMs": 5678
+       }
+      }
+     ]
+    },
+    {
+     "step": {
+      "send": "broadcastRoundResult",
+      "args": [
+       0,
+       {
+        "score": 1485,
+        "bestCombo": 5,
+        "totalCollected": 120,
+        "durationMs": 90000,
+        "collected": {
+         "poor": 20,
+         "common": 60,
+         "uncommon": 25,
+         "rare": 10,
+         "epic": 4,
+         "legendary": 1
+        }
+       }
+      ]
+     },
+     "events": [],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "round-result",
+       "payload": {
+        "playerIndex": 0,
+        "score": 1485,
+        "bestCombo": 5,
+        "totalCollected": 120,
+        "durationMs": 90000,
+        "collected": {
+         "poor": 20,
+         "common": 60,
+         "uncommon": 25,
+         "rare": 10,
+         "epic": 4,
+         "legendary": 1
+        }
+       }
+      }
+     ]
+    },
+    {
+     "step": {
+      "send": "broadcastLiveState",
+      "args": [
+       0,
+       {
+        "score": 321,
+        "activity": "away"
+       }
+      ]
+     },
+     "events": [],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "live",
+       "payload": {
+        "playerIndex": 0,
+        "score": 321,
+        "activity": "away"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Gast ohne Namen, Kanal nur ueber Token",
+   "subscribe": {
+    "code": "ABC234",
+    "localPlayerIndex": 2,
+    "localPlayerName": "",
+    "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "sharedChannelKey": ""
+   },
+   "status": {
+    "status": "SUBSCRIBED"
+   },
+   "topic": "ABC234:cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+   "config": {
+    "config": {
+     "private": true,
+     "presence": {
+      "key": "2"
+     }
+    }
+   },
+   "tracks": [
+    {
+     "online": true
+    }
+   ],
+   "initialSent": [],
+   "initialEvents": [],
+   "steps": [
+    {
+     "step": {
+      "presence": "join",
+      "key": "0"
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "sync": {
+       "0": [
+        {
+         "playerName": "Alice"
+        }
+       ],
+       "2": [
+        {
+         "online": true
+        }
+       ]
+      }
+     },
+     "events": [
+      {
+       "handler": "onPresenceSync",
+       "args": [
+        [
+         "Alice",
+         null,
+         null,
+         null
+        ],
+        true
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 2,
+       "score": 5,
+       "activity": "playing"
+      }
+     },
+     "events": [],
+     "sent": []
+    },
+    {
+     "step": {
+      "fire": "live",
+      "payload": {
+       "playerIndex": 0,
+       "score": 5,
+       "activity": "playing"
+      }
+     },
+     "events": [
+      {
+       "handler": "onOpponentLiveState",
+       "args": [
+        {
+         "score": 5,
+         "activity": "playing"
+        },
+        0
+       ]
+      }
+     ],
+     "sent": []
+    },
+    {
+     "step": {
+      "send": "broadcastLiveState",
+      "args": [
+       2,
+       {
+        "score": 5,
+        "activity": "playing"
+       }
+      ]
+     },
+     "events": [],
+     "sent": [
+      {
+       "type": "broadcast",
+       "event": "live",
+       "payload": {
+        "playerIndex": 2,
+        "score": 5,
+        "activity": "playing"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Kanalfehler mit Meldung",
+   "subscribe": {
+    "code": "ABC234",
+    "localPlayerIndex": 1,
+    "localPlayerName": "Bob",
+    "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "sharedChannelKey": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+   },
+   "status": {
+    "status": "CHANNEL_ERROR",
+    "error": "Unauthorized: You do not have permissions"
+   },
+   "topic": "ABC234:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+   "config": {
+    "config": {
+     "private": true,
+     "presence": {
+      "key": "1"
+     }
+    }
+   },
+   "tracks": [],
+   "initialSent": [],
+   "initialEvents": [
+    {
+     "handler": "onChannelError",
+     "args": [
+      "Unauthorized: You do not have permissions"
+     ]
+    }
+   ],
+   "steps": []
+  },
+  {
+   "name": "Kanal laeuft ab",
+   "subscribe": {
+    "code": "ABC234",
+    "localPlayerIndex": 1,
+    "localPlayerName": "Bob",
+    "participantToken": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
+    "sharedChannelKey": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+   },
+   "status": {
+    "status": "TIMED_OUT"
+   },
+   "topic": "ABC234:efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+   "config": {
+    "config": {
+     "private": true,
+     "presence": {
+      "key": "1"
+     }
+    }
+   },
+   "tracks": [],
+   "initialSent": [],
+   "initialEvents": [
+    {
+     "handler": "onChannelError",
+     "args": [
+      "Kanalstatus: TIMED_OUT"
+     ]
+    }
+   ],
+   "steps": []
+  }
+ ],
+ "lobby": {
+  "topic": "duel-lobby",
+  "config": {
+   "config": {
+    "private": false,
+    "presence": {
+     "key": "2972bb044d96df2871ba034c95de2770"
+    }
+   }
+  },
+  "tracks": [
+   {
+    "online": true,
+    "playerName": "Alice",
+    "availability": "available"
+   },
+   {
+    "online": true,
+    "playerName": "Alice",
+    "availability": "busy"
+   }
+  ],
+  "sent": [
+   {
+    "type": "broadcast",
+    "event": "duel-invitation",
+    "payload": {
+     "invitationId": "inv-7",
+     "targetPlayerName": "Bob"
+    }
+   }
+  ],
+  "events": [
+   {
+    "handler": "onPlayersSync",
+    "args": [
+     [
+      {
+       "presenceKey": "tab2",
+       "playerName": "Bob",
+       "availability": "available"
+      },
+      {
+       "presenceKey": "tab3",
+       "playerName": "Cara",
+       "availability": "available"
+      },
+      {
+       "presenceKey": "tab5",
+       "playerName": "Dan",
+       "availability": "busy"
+      },
+      {
+       "presenceKey": "tab6",
+       "playerName": "Eve",
+       "availability": "busy"
+      }
+     ]
+    ]
+   },
+   {
+    "handler": "onInvitationReceived",
+    "args": [
+     "invite-1"
+    ]
+   },
+   {
+    "handler": "onInvitationReceived",
+    "args": [
+     "invite-3"
+    ]
+   }
+  ],
+  "created": {
+   "ok": true,
+   "value": {
+    "id": "inv-7",
+    "inviterName": "Alice",
+    "worldId": "silberhain",
+    "expiresAt": "z",
+    "code": "ABC234",
+    "seed": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef",
+    "participantToken": "abababababababababababababababababababababababababababababababab"
+   }
+  }
+ }
+}

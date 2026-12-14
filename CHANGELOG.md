@@ -9,6 +9,13 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — Swift port, phases 4c and 5 (2026-12-14)
+
+- Show the solo, duel and endless leaderboards in a new "Rangliste" tab of the native app.
+- Open a profile page from the player card; rename yourself with confirmation, queued while offline.
+- Redeem reward codes in the native app through `redeem-reward-code`; a code that failed on a network error keeps its request ID and is retried. XP boost runs and run effects stay on the server for the web version.
+- Play online duels in the native app: lobby, invitations, rooms for two to four players, talent draft, live opponent scores, result and rematch, with the same server calls and realtime messages as the web version (ADR-0049).
+
 ### Added — External beta checks (2026-12-11)
 
 - Ship a privacy manifest with the native app (no tracking; reasons for UserDefaults and system boot time).

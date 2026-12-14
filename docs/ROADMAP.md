@@ -18,8 +18,10 @@ steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
   - [x] Pruefung vor externen Testern: Privacy-Manifest, Lizenzseite, Datenschutzseite ergaenzt, Endlos-Rekord beim Abmelden geleert, Auth-Rate-Limit 5/min (2026-12-11)
   - [ ] App in App Store Connect, erster Upload (`npm run ios:testflight`), Beta-Pruefung, oeffentlicher Link
 - [ ] Vor App Store / breiter Verteilung (aus der Pruefung vom 2026-12-11): Filter und Meldeweg fuer Spielernamen (Apple 1.2), serverseitige Zeitsperre fuer Endlos-Runden (Outbox-Nachlieferung beachten), Admin-Konto mit langem Passwort, DPA mit Supabase, Impressum, Markenrecherche "isiHunt"
-- [ ] Phase 4c: Bestenlisten, Profil mit Namensaenderung, Belohnungscodes
-- [ ] Phase 5: Online-Duell
+- [x] Phase 4c: Bestenlisten (Tab Rangliste), Profil mit Namensaenderung, Belohnungscodes ueber `redeem-reward-code` (2026-12-14)
+- [x] Phase 5: Online-Duell - Lobby, Raum fuer 2-4, Talentphase, Runde mit Live-Stand, Ergebnis, Rematch; Nachrichten wie im Web (ADR-0049) (2026-12-14)
+- [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App und App-Web, Konto loeschen mit Wegwerfkonto
+- [ ] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen
 - [ ] Phase 6: TestFlight und App Store
 
 ### Erste Jagd und Weltziele (2026-09-25)

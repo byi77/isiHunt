@@ -54,6 +54,35 @@ public enum AccountText {
 
     public static let signOutOffline = "Offline-Abmeldung nicht m\u{00F6}glich. Bitte stelle eine Internetverbindung her."
 
+    // Namensaenderung (`ProfileScene.saveProfile`). Das Web schreibt hier
+    // "naechsten"/"geprueft" ohne Umlaute; die App zeigt sie wie ueberall.
+    public static let nameRule = "Buchstaben und Zahlen \u{00B7} max. \(PlayerName.maxDigits) Zahlen"
+    public static let nameMissing = "Bitte gib einen Namen ein."
+    public static let renameTaken = "Dieser Spielername ist bereits vergeben."
+    public static let renameSavedOffline = "Offline gespeichert. Beim n\u{00E4}chsten Online-Abgleich wird der Name gepr\u{00FC}ft."
+    public static let renamePending = "Offline-Name wartet auf den n\u{00E4}chsten Online-Abgleich."
+    /// Wortlaut der Serverpruefung in `update_profile_identity` (Phase 2.34),
+    /// hier vor dem Senden geprueft.
+    public static let renameInvalid = "Name: \(AccountConfig.aliasMinLength)-\(AccountConfig.aliasMaxLength) Zeichen, nur Buchstaben/Zahlen und h\u{00F6}chstens \(PlayerName.maxDigits) Zahlen"
+
+    // MARK: Nur nativ - Namensaenderung
+
+    public static let renameWorking = "Name wird gepr\u{00FC}ft ..."
+    public static let renameConfirmTitle = "Namen \u{00E4}ndern?"
+    /// Der Name ist zugleich der Login (Phase 2.8/2.9): Wer das nicht weiss,
+    /// steht auf dem naechsten Geraet mit dem alten Namen vor "falscher Name
+    /// oder PIN".
+    public static func renameConfirmDetail(name: String) -> String {
+        "Du hei\u{00DF}t dann \u{201E}\(name)\u{201C} - auch in der Bestenliste. Auf anderen Ger\u{00E4}ten meldest du dich ab jetzt mit diesem Namen an; deine PIN bleibt gleich."
+    }
+    public static let renameUnreachable = "Keine Verbindung zum Server. Dein Name wurde nicht ge\u{00E4}ndert - versuche es noch einmal."
+    /// Nach abgebrochener Wartezeit kann der Server schon umbenannt haben. Ein
+    /// zweiter Versuch ist gefahrlos: Der eigene Name gilt als frei.
+    public static let renameTimeout = "Der Server hat nicht rechtzeitig geantwortet. Ob dein Name schon ge\u{00E4}ndert ist, ist unklar - bitte versuche es noch einmal."
+    public static func pendingNameRejected(name: String) -> String {
+        "Dein offline gew\u{00E4}hlter Name \u{201E}\(name)\u{201C} wurde vom Server abgelehnt. Es bleibt bei deinem bisherigen Namen."
+    }
+
     // MARK: Nur nativ - Konto loeschen (Apple 5.1.1(v), Phase 2.73)
 
     public static let deleteTitle = "Konto endg\u{00FC}ltig l\u{00F6}schen?"

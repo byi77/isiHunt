@@ -1,17 +1,20 @@
 import Auth
 import Foundation
+import Functions
 import IsiHuntCore
 import PostgREST
 
-/// Der echte Server: supabase-swift (Produkte `Auth` und `PostgREST`) hinter
-/// dem Protokoll `AccountBackend` aus dem Core.
+/// Der echte Server: supabase-swift (Produkte `Auth`, `PostgREST` und seit
+/// Phase 4c `Functions` fuer die Belohnungscodes) hinter dem Protokoll
+/// `AccountBackend` aus dem Core.
 ///
-/// Warum nicht das Sammelprodukt `Supabase`: Es zieht Realtime, Storage und
-/// Functions mit, die Phase 4a nicht braucht. Die Verdrahtung, die
+/// Warum nicht das Sammelprodukt `Supabase`: Es zieht Realtime und Storage
+/// mit, die die App nicht braucht. Die Verdrahtung, die
 /// `SupabaseClient` sonst uebernimmt, steht deshalb hier - und zwar so wie
 /// dort (supabase-swift 2.55.8, `SupabaseClient.init`):
 ///
-/// - Auth unter `<url>/auth/v1`, REST unter `<url>/rest/v1`;
+/// - Auth unter `<url>/auth/v1`, REST unter `<url>/rest/v1`, Edge-Funktionen
+///   unter `<url>/functions/v1`;
 /// - Kopfzeilen `apikey` und `Authorization: Bearer <Schluessel>`;
 /// - Speicherschluessel `sb-<Projekt>-auth-token`;
 /// - jeder REST-Aufruf traegt das Zugangstoken der Sitzung, notfalls frisch
@@ -19,9 +22,17 @@ import PostgREST
 ///
 /// Die Sitzung liegt im Schluesselbund (`KeychainLocalStorage`), nicht in den
 /// UserDefaults: Ein Erneuerungstoken ist ein Zugang zum Konto.
-final class SupabaseAccountBackend: AccountBackend {
+final class SupabaseAccountBackend: AccountBackend, LeaderboardBackend {
     private let auth: AuthClient
     private let rest: PostgrestClient
+    /// Nur fuer lesende, `anon` freigegebene Funktionen (Bestenlisten).
+    private let publicRest: PostgrestClient
+    /// Edge-Funktionen (`redeem-reward-code`).
+    private let functions: FunctionsClient
+    /// Fuer das Online-Duell (`SupabaseDuelBackend`), das dieselbe Sitzung
+    /// braucht, aber Fehlercodes und Realtime selbst behandelt.
+    private let baseURL: URL
+    private let headers: [String: String]
 
     /// `nil`, wenn der Build keine Zugangsdaten hat - dann gibt es wie im Web
     /// (`isBackendConfigured`) keinen Online-Dienst.
@@ -39,6 +50,8 @@ final class SupabaseAccountBackend: AccountBackend {
             autoRefreshToken: true
         ))
         self.auth = auth
+        baseURL = base
+        self.headers = headers
         rest = PostgrestClient(configuration: .init(
             url: base.appendingPathComponent("rest/v1"),
             headers: headers,
@@ -55,6 +68,40 @@ final class SupabaseAccountBackend: AccountBackend {
             // Frist setzt ohnehin `AccountFlow` (`BACKEND_TIMEOUT_MS`).
             retryEnabled: false
         ))
+        publicRest = PostgrestClient(configuration: .init(
+            url: base.appendingPathComponent("rest/v1"),
+            headers: headers,
+            fetch: { request in
+                var request = request
+                // Mit Sitzung, damit `is_own` ueber `auth.uid()` greift. Ohne
+                // Sitzung bleibt der Projektschluessel stehen - genau das tut
+                // supabase-js im Web, und der Server gibt die Listen `anon` frei.
+                do {
+                    let token = try await auth.session.accessToken
+                    request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                } catch AuthError.sessionMissing {
+                } catch {
+                    throw SupabaseAccountBackend.failure(for: error)
+                }
+                return try await URLSession.shared.data(for: request)
+            },
+            retryEnabled: false
+        ))
+        // Warum das SDK und kein eigener URLSession-Aufruf: Es baut die
+        // Anfrage wie supabase-js im Web (Pfad, `apikey`, `x-client-info`,
+        // JSON-Inhalt) und meldet Relay-Fehler des Gateways gesondert. Die
+        // Sitzung haengt derselbe `fetch` an wie bei REST, damit ein
+        // abgelaufenes Token vorher erneuert wird.
+        functions = FunctionsClient(
+            url: base.appendingPathComponent("functions/v1"),
+            headers: headers,
+            fetch: { request in
+                var request = request
+                let token = try await Self.mapped { try await auth.session.accessToken }
+                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+                return try await URLSession.shared.data(for: request)
+            }
+        )
     }
 
     // MARK: Fehler
@@ -118,6 +165,13 @@ final class SupabaseAccountBackend: AccountBackend {
         }
     }
 
+    func refreshSession() async throws -> AccountSession {
+        // Nach `update_profile_identity`: Die gespeicherte Sitzung traegt noch
+        // Adresse und Alias von vorher. Die Erneuerung liest den Nutzer frisch
+        // vom Server und legt ihn in den Schluesselbund.
+        try await Self.mapped { Self.accountSession(try await auth.refreshSession()) }
+    }
+
     func signOut() async throws {
         // Wie supabase-js: `global` beendet die Sitzung auf allen Geraeten.
         try await Self.mapped { try await auth.signOut(scope: .global) }
@@ -126,6 +180,42 @@ final class SupabaseAccountBackend: AccountBackend {
     func rpc(_ function: String, params: [String: RawJSON]) async throws -> RawJSON {
         try await Self.mapped {
             let response = try await rest.rpc(function, params: params).execute()
+            if response.data.isEmpty { return .null }
+            return try JSONDecoder().decode(RawJSON.self, from: response.data)
+        }
+    }
+
+    func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        do {
+            // Ein Woerterbuch geht als JSON mit passendem Content-Type raus -
+            // wie `functions.invoke(name, { body })` in supabase-js.
+            return try await functions.invoke(name, options: FunctionInvokeOptions(method: .post, body: body)) { data, response in
+                FunctionResponse(status: response.statusCode, body: try? JSONDecoder().decode(RawJSON.self, from: data))
+            }
+        } catch FunctionsError.httpError(let code, let data) {
+            // Eine Absage ist eine Antwort: Status und Inhalt gehen an den
+            // Core, der nach der Allowlist entscheidet.
+            return FunctionResponse(status: code, body: try? JSONDecoder().decode(RawJSON.self, from: data))
+        } catch FunctionsError.relayError {
+            // Das Gateway hat die Funktion nicht erreicht - wiederholbar.
+            throw BackendFailure.unreachable
+        } catch {
+            throw Self.failure(for: error)
+        }
+    }
+
+    // MARK: Online-Duell
+
+    /// Der Duell-Zugang teilt die Sitzung dieses Kontos.
+    func makeDuelBackend() -> SupabaseDuelBackend {
+        SupabaseDuelBackend(baseURL: baseURL, headers: headers, auth: auth)
+    }
+
+    // MARK: LeaderboardBackend
+
+    func readRPC(_ function: String, params: [String: RawJSON]) async throws -> RawJSON {
+        try await Self.mapped {
+            let response = try await publicRest.rpc(function, params: params).execute()
             if response.data.isEmpty { return .null }
             return try JSONDecoder().decode(RawJSON.self, from: response.data)
         }

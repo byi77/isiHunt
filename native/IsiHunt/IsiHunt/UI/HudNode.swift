@@ -11,8 +11,9 @@ import SpriteKit
 ///
 /// In TS ist das HUD eine eigene Scene und hoert auf den EventBus. Hier ruft
 /// die GameScene die Methoden direkt: Es gibt genau einen Absender, und ein
-/// Bus ohne zweiten Hoerer waere Umweg ohne Nutzen. Kommen Duell-Anzeigen
-/// dazu (Phase 5), wird das neu entschieden.
+/// Bus ohne zweiten Hoerer waere Umweg ohne Nutzen. Das gilt auch fuer die
+/// Live-Zeilen des Online-Duells (Phase 5b): Die Szene liest sie aus der
+/// Session und reicht sie hierher - wieder genau ein Absender.
 @MainActor
 final class HudNode: SKNode {
     private let scoreLabel = RoundedText.label()
@@ -32,6 +33,10 @@ final class HudNode: SKNode {
     private var comboWarning = false
     private var shownSeconds = -1
     private var timerCritical = false
+    /// Online-Duell: eine Zeile je Gegner, erst sichtbar mit seinem ersten Stand.
+    private var opponentLabels: [SKLabelNode] = []
+    private var shownOpponentLines: [DuelHudLine] = []
+    private let space: GameSpace
 
     /// - Parameters:
     ///   - accent: Polarlichtfarbe der Welt (Stil D) - Sternenweide ergibt das
@@ -40,6 +45,7 @@ final class HudNode: SKNode {
     ///     "TAGESLAUF"); Solo zeigt keine.
     init(space: GameSpace, accent: UInt32, caption: String? = nil) {
         self.accent = accent
+        self.space = space
         let playWidth = space.width - GameConfig.playfieldPaddingX * 2
         timerLine = SKSpriteNode(color: UIColor(hex: accent),
                                  size: CGSize(width: playWidth, height: HudStyle.lineHeight))
@@ -135,6 +141,36 @@ final class HudNode: SKNode {
         let color = UIColor(hex: comboWarning ? PaletteHex.danger : accent)
         RoundedText.set(seriesLabel, text, size: HudLayout.seriesFontSize, weight: .regular, color: color,
                         kern: HudLayout.seriesKern)
+    }
+
+    /// HudScene.ts `renderOpponentLive`: links unter der Modus-Zeile, damit die
+    /// Gegner nicht mit Serie und eigenem Punktestand konkurrieren. Aussteiger
+    /// und Verbindungsverlust in Warnfarbe, alles andere gedaempft. Neu
+    /// gesetzt wird nur, was sich geaendert hat - Text kostet hier mehr als
+    /// der Vergleich.
+    func setOpponentLines(_ lines: [DuelHudLine]) {
+        guard lines != shownOpponentLines else { return }
+        shownOpponentLines = lines
+        while opponentLabels.count < lines.count {
+            let label = RoundedText.label()
+            label.horizontalAlignmentMode = .left
+            label.position = space.scenePoint(
+                GameConfig.playfieldPaddingX,
+                DuelHudStyle.firstLineY + Double(opponentLabels.count) * DuelHudStyle.lineSpacing)
+            addChild(label)
+            opponentLabels.append(label)
+        }
+        for (index, label) in opponentLabels.enumerated() {
+            guard lines.indices.contains(index) else {
+                label.isHidden = true
+                continue
+            }
+            let line = lines[index]
+            let color = line.isWarning
+                ? UIColor(hex: PaletteHex.danger) : UIColor(hex: PaletteHex.inkDim, alpha: DuelHudStyle.textAlpha)
+            RoundedText.set(label, line.text, size: DuelHudStyle.fontSize, weight: .medium, color: color)
+            label.isHidden = false
+        }
     }
 
     /// Multiplikatorstufe erreicht: kurzer Puls der Serienzeile samt Schein.

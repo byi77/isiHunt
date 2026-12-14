@@ -12,6 +12,7 @@ struct IsiHuntApp: App {
             RootView()
                 .environmentObject(model)
                 .environmentObject(account)
+                .environmentObject(model.duel)
                 .task {
                     // Beide leben so lange wie die App; ein Kreis aus den
                     // zwei Rueckrufen wird nie abgebaut werden muessen.
@@ -44,6 +45,9 @@ enum Screen {
     case run(RunSetup, id: UUID)
     case result(RunSummary)
     case challengeResult(ChallengeSummary)
+    /// Online-Duell ausserhalb der Runde: Lobby, Talentphase, Warten,
+    /// Ergebnis, Rematch - ein Bildschirm, der der Phase der Session folgt.
+    case onlineDuel
 }
 
 @MainActor
@@ -65,6 +69,9 @@ final class AppModel: ObservableObject {
         isSignedIn: { ProgressOutbox.shared.activeAccountId != nil })
     /// Rekord der Endlos-Serien auf diesem Geraet.
     let endlessRecord = EndlessRecordStore()
+    /// Online-Duell (Phase 5b) - teilt sich `challenge` mit Bot und Tageslauf,
+    /// wie im Web das eine Modul `ChallengeSystem.ts`.
+    let duel = OnlineDuelModel()
     /// Rueckkehr ins Menue - das Konto prueft dort Sitzung und Abgleich.
     var onMenuReturn: (() -> Void)?
     /// Upload, Bestwert und Bot-Match. Schwach: Das Konto lebt ohnehin so
@@ -73,6 +80,7 @@ final class AppModel: ObservableObject {
 
     init() {
         save = SaveSystem.shared.load()
+        duel.onPhaseChange = { [weak self] old, new in self?.duelPhaseChanged(from: old, to: new) }
     }
 
     func startRun(worldId: String) {
@@ -164,6 +172,41 @@ final class AppModel: ObservableObject {
         backToMenu()
     }
 
+    // MARK: Online-Duell
+
+    /// DuelSelectScene.ts, Karte "ONLINE": Bereitschaftslobby der Welt.
+    func openOnlineDuel(worldId: String) {
+        let account = account
+        duel.open(worldId: worldId, challenge: challenge) {
+            account?.makeDuelBackend(localName: SaveSystem.shared.load().playerName)
+        }
+        screen = .onlineDuel
+    }
+
+    /// OnlineDuelScene.ts `beginRun`: Steht die Startzeit, geht es in die
+    /// Runde - der Countdown dort zaehlt bis `startAtLocalMs`.
+    private func duelPhaseChanged(from old: DuelSessionPhase, to new: DuelSessionPhase) {
+        guard new == .running, old != .running, let session = duel.session else { return }
+        save = SaveSystem.shared.load()
+        guard let setup = RunSetup.online(challenge, session: session, save: save) else { return }
+        screen = .run(setup, id: UUID())
+    }
+
+    /// Rundenende: zurueck auf den Duellbildschirm - er zeigt Warten oder
+    /// Ergebnis, je nachdem, was schon da ist.
+    func showOnlineDuel() {
+        save = SaveSystem.shared.load()
+        screen = .onlineDuel
+    }
+
+    /// Verlassen aus Lobby, Ergebnis oder abgebrochener Runde.
+    func leaveOnlineDuel() {
+        Task {
+            await duel.leave()
+            backToMenu()
+        }
+    }
+
     func showChallengeResult(_ summary: ChallengeSummary) {
         save = SaveSystem.shared.load()
         screen = .challengeResult(summary)
@@ -252,6 +295,8 @@ struct RootView: View {
                 ResultView(summary: summary)
             case let .challengeResult(summary):
                 ChallengeResultView(summary: summary)
+            case .onlineDuel:
+                OnlineDuelView()
             }
         }
     }

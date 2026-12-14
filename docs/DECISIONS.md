@@ -2294,3 +2294,35 @@ die neue nie (ADR-0043). Der Strukturmarker bleibt bei 72, weil er an
 `BACKEND_SCHEMA_VERSION` des Web-Clients gekoppelt ist; `sql:check` hält das
 fest. Die Datenschutzerklärung (`public/datenschutz.html`, verlinkt in den
 Optionen) nennt die Löschung.
+
+## ADR-0049 — Native Bestenlisten, Profil, Codes und Online-Duell (14.12.2026)
+
+Status: angenommen durch die Benutzerauswahl „mach weiter bis zur Phase mit
+der Veröffentlichung“ (14.12.2026); auf dem Gerät gegen den echten Server
+noch ungeprüft.
+
+**Kontext.** Phase 4c und 5 des Umzugs (ADR-0043) bringen die übrigen
+Online-Funktionen in die App. Der Server ist produktiv und mit dem
+eingefrorenen Web geteilt; App- und Web-Spieler sollen sich in Bestenliste
+und Duellraum begegnen.
+
+**Entscheidung.** Keine Serveränderung. Die App ruft dieselben RPCs, die
+Edge-Funktion `redeem-reward-code` und dieselben Realtime-Kanäle
+(`CODE:SEED`, Presence + Broadcast) mit denselben Nutzlasten wie das Web.
+Belegt wird das wie in ADR-0046/0047 mit Fixtures, die den TS-Code gegen
+einen nachgebauten Client laufen lassen. supabase-swift bekommt dafür die
+Produkte `Functions` und `Realtime` (keine neuen Pakete). Fehler werden
+weiter per Allowlist eingeordnet; Unbekanntes gilt als wiederholbar, ein
+Belohnungscode behält über Funklöcher hinweg seine Request-ID.
+
+Bewusste Abweichungen vom Web: Die App liest den Inhalt einer Code-Absage
+und räumt die Ablage nach endgültiger Absage; ein Rematch führt zurück in
+die Raumlobby mit neuem Seed und neuer Talentphase. Das Online-Duell
+verbucht wie im Web keinen Fortschritt. Bonusrunden und Laufeffekte aus
+Codes bleiben auf dem Server liegen (nur über `boosted-run` verbraucht,
+das die App noch nicht ruft) und sind im Web nutzbar; die Codeseite sagt das.
+
+**Folgen.** Ein Abgleich mit einem echten Web-Client im selben Duellraum und
+die Realtime-Verbindung mit Zugangstoken sind erst auf dem Gerät prüfbar.
+Demo-Schalter (`-IsiHuntLeaderboardDemo`, `-IsiHuntDuelDemo`, Code-Demos in
+`-IsiHuntAccountDemo`) gibt es nur im DEBUG-Build.

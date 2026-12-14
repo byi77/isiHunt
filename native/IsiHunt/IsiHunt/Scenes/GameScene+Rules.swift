@@ -259,6 +259,10 @@ extension GameScene {
                 rescueUsed: rescueUsedThisRound)
         )
         finishedOutcome = outcome
+        // GameScene.ts: Live-Stand "fertig" und Ergebnis gehen sofort raus -
+        // die anderen spielen womoeglich noch und sollen es nicht erst nach
+        // dem Ausklang sehen.
+        if case let .online(result) = outcome { setup.onlineSession?.finishRound(result) }
         lingerRemainingMs = RunVisuals.runEndLingerMs
         sound.runEnded(levelsGained: outcome.levelsGained, achievements: outcome.achievementCount)
     }

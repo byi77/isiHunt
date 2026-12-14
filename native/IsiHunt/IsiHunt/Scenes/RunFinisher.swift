@@ -54,6 +54,8 @@ enum RunOutcome {
     case solo(RunSummary)
     case endless(EndlessRoundResult)
     case challenge(ChallengeSummary)
+    /// Online-Duell: nur das Rundenergebnis - der Spielstand bleibt unberuehrt.
+    case online(DuelRoundResult)
 
     /// Fuer den Schlussklang: Levelaufstiege und neue Erfolge.
     var levelsGained: Int {
@@ -61,6 +63,7 @@ enum RunOutcome {
         case let .solo(summary): summary.progression.levelsGained
         case let .endless(result): result.summary.progression.levelsGained
         case let .challenge(summary): summary.progression?.levelsGained ?? 0
+        case .online: 0
         }
     }
 
@@ -69,6 +72,7 @@ enum RunOutcome {
         case let .solo(summary): summary.progression.unlockedAchievementIds.count
         case let .endless(result): result.summary.progression.unlockedAchievementIds.count
         case let .challenge(summary): summary.progression?.unlockedAchievementIds.count ?? 0
+        case .online: 0
         }
     }
 }
@@ -79,7 +83,8 @@ enum RunOutcome {
 /// Von hier gehen dieselben Zahlen in den Spielstand und in die Outbox
 /// (`ProgressOutbox`, Phase 4b). Ein spaeter aufgeschlagener Bonus waere
 /// reine Anzeige. Eingereiht wird nur, was das Web auch hochlaedt: Solo,
-/// Endlos-Runde, Tageslauf samt Bonus und ein Bot-Sieg mit Match-ID.
+/// Endlos-Runde, Tageslauf samt Bonus und ein Bot-Sieg mit Match-ID. Das
+/// Online-Duell gibt nur sein Ergebnis an die Session.
 ///
 /// Jeder Weg schreibt den Spielstand hoechstens einmal (CLAUDE.md "Der
 /// Spielstand wird einmal pro Run geschrieben").
@@ -113,6 +118,14 @@ enum RunFinisher {
         case let .bot(challenge):
             return .challenge(finishBot(
                 raw: raw, challenge: challenge, setup: setup, completedAt: completedAt, outbox: outbox))
+        case .online:
+            // GameScene.ts `endRun`, Zweig `duel-online`: Ein Duell-Durchgang
+            // laesst den Spielstand unberuehrt - kein Fortschritt, keine
+            // Outbox, kein Bestwert. Gewertet wird nur im Duell selbst (Server:
+            // `submit_duel_result`, Rangliste "Duelle"). Abgeben tut die
+            // Szene sofort, nicht erst nach dem Ausklang.
+            return .online(DuelRoundResult(
+                stats: withBonus(raw, totalMs: setup.totalMs, completedAt: completedAt)))
         }
     }
 

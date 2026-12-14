@@ -51,6 +51,11 @@ final class AccountModel: ObservableObject {
     /// Gerade zum ersten Mal heute gebuchter Login-Bonus - das Menue zeigt
     /// ihn einmal an und setzt ihn zurueck.
     @Published var loginBonusClaimed = false
+    /// Zeile unter dem Namensfeld der Profilseite (ProfileScene.ts `status`).
+    @Published private(set) var renameStatus: AccountStatus?
+    /// Ein offline gewaehlter Name wurde beim Abgleich endgueltig abgelehnt -
+    /// die Profilseite sagt es einmal.
+    @Published private(set) var pendingNameNotice: String?
 
     /// Wird nach jeder Uebernahme vom Server gerufen - das Menue zeigt dann
     /// den neuen Stand.
@@ -61,10 +66,21 @@ final class AccountModel: ObservableObject {
     var onLocalProfileCleared: (() -> Void)?
 
     private let flow: AccountFlow?
+    /// Belohnungscodes (Phase 4c) - ueber dasselbe Backend wie `flow`.
+    private let rewardCodes: RewardCodeRedemption?
+    /// Zeile der Codeseite: laufend, Fehler oder Hinweis nach dem Erfolg.
+    @Published private(set) var rewardStatus: AccountStatus?
+    /// Der zuletzt bestaetigte Beleg - die Seite zeigt, was gutgeschrieben wurde.
+    @Published private(set) var rewardReceipt: RewardRedemptionReceipt?
     private let backend: AccountBackend?
+    /// Bestenlisten - `nil` ohne eingerichteten Server.
+    let leaderboard: LeaderboardService?
     private let network = NetworkMonitor()
     private var lastPullAt: Double = 0
-    private var pullBusy = false
+    /// Sichtbar fuer die Profilseite: Waehrend eines Abgleichs wird nicht
+    /// umbenannt - ein Profilstand, der vor `update_profile_identity`
+    /// gelesen wurde, setzte beim Uebernehmen den alten Namen zurueck.
+    @Published private(set) var pullBusy = false
     private var retryAttempt = 0
     private var retryTask: Task<Void, Never>?
     private var uploadBusy = false
@@ -84,19 +100,33 @@ final class AccountModel: ObservableObject {
 
     init() {
         let backend: AccountBackend?
+        let readBackend: LeaderboardBackend?
         #if DEBUG
         if let demo = AccountDemo.current {
             backend = DebugAccountBackend(demo: demo)
         } else {
             backend = SupabaseAccountBackend(url: BackendEnvironment.url, publishableKey: BackendEnvironment.publishableKey)
         }
+        // Ein Demo-Konto darf nie den echten Server lesen: Seine Kennung
+        // gibt es dort nicht, und gemischt waere die Vorfuehrung irrefuehrend.
+        if let demo = LeaderboardDemo.current ?? (AccountDemo.current != nil ? .filled : nil) {
+            readBackend = DebugLeaderboardBackend(demo: demo)
+        } else {
+            readBackend = backend as? LeaderboardBackend
+        }
         #else
         backend = SupabaseAccountBackend(url: BackendEnvironment.url, publishableKey: BackendEnvironment.publishableKey)
+        readBackend = backend as? LeaderboardBackend
         #endif
         self.backend = backend
-        flow = backend.map {
+        leaderboard = readBackend.map { LeaderboardService(backend: $0) }
+        let flow = backend.map {
             AccountFlow(backend: $0, saveSystem: .shared, backendURL: BackendEnvironment.url, outbox: .shared)
         }
+        self.flow = flow
+        // Im selben Speicher wie Spielstand und Outbox: Ein abgelegter Code
+        // ueberlebt einen Neustart wie im Web `localStorage`.
+        rewardCodes = flow.map { RewardCodeRedemption(flow: $0, storage: UserDefaultsSaveStorage()) }
         network.onReconnect = { [weak self] in
             self?.pullIfDue(force: true)
             self?.refreshSyncStatus()
@@ -151,6 +181,10 @@ final class AccountModel: ObservableObject {
         phase = .signedOut
         busy = false
         status = nil
+        renameStatus = nil
+        pendingNameNotice = nil
+        rewardStatus = nil
+        rewardReceipt = nil
         #if DEBUG
         if let demo {
             mode = demo.startsInSignUp ? .signUp : .signIn
@@ -237,6 +271,7 @@ final class AccountModel: ObservableObject {
                 // der Upload-Retry nach.
                 pullFailure = nil
                 cancelRetry()
+                adoptPendingName(report.pendingName)
                 onSaveChanged?()
                 if report.loginBonusClaimed { loginBonusClaimed = true }
                 if report.needsRetry { scheduleUploadRetry() } else { cancelUploadRetry() }
@@ -337,6 +372,110 @@ final class AccountModel: ObservableObject {
         return await flow.sync.startBotMatch()
     }
 
+    // MARK: Online-Duell (Phase 5)
+
+    /// Zugang fuer das Online-Duell; er teilt die Sitzung dieses Kontos.
+    /// `nil` ohne eingerichteten Server.
+    ///
+    /// - Parameter localName: Name, unter dem die Vorfuehrung den eigenen
+    ///   Platz fuehrt - der echte Server kennt ihn aus dem Profil.
+    func makeDuelBackend(localName: String) -> DuelBackend? {
+        #if DEBUG
+        if let duelDemo = DuelDemo.current { return DebugDuelBackend(demo: duelDemo, localName: localName) }
+        // Ein Demo-Konto darf nie den echten Server ansprechen: Seine Kennung
+        // gibt es dort nicht. Ohne Duell-Vorfuehrung bleibt es deshalb offline.
+        if demo != nil { return DebugDuelBackend(demo: .offline, localName: localName) }
+        #endif
+        return (backend as? SupabaseAccountBackend)?.makeDuelBackend()
+    }
+
+    // MARK: Bestenliste (LeaderboardScene.loadList)
+
+    /// Laeufe dieses Kontos, die noch auf den Upload warten und deshalb in
+    /// der Liste fehlen.
+    func pendingLeaderboardCount(_ mode: LeaderboardMode) -> Int {
+        guard case .signedIn(let session) = phase else { return 0 }
+        return LeaderboardRules.pendingCount(outbox.pendingEvents(account: session.userId), mode: mode)
+    }
+
+    /// Vor dem Laden hochschicken, was wartet - sonst fehlt der eigene
+    /// letzte Lauf in der Liste, obwohl er gespielt ist.
+    func flushBeforeLeaderboard() async {
+        guard isSignedIn, let flow else { return }
+        _ = await flow.sync.flush()
+        onSaveChanged?()
+        refreshSyncStatus()
+    }
+
+    /// Wie `p_access_token` im Web: erkennt alte anonyme Eintraege als eigene.
+    var leaderboardAccessToken: String? {
+        SaveSystem.shared.getCloudAccessToken()
+    }
+
+    // MARK: Namensaenderung (ProfileScene.saveProfile)
+
+    /// `true`, wenn der Server umbenannt hat (oder das Testprofil lokal) -
+    /// dann geht es wie im Web zurueck ins Menue. Bei `false` bleibt die
+    /// Seite offen und zeigt `renameStatus`.
+    func rename(to name: String) async -> Bool {
+        guard !busy, !pullBusy, let flow, case .signedIn(let session) = phase else { return false }
+        busy = true
+        renameStatus = AccountStatus(text: AccountText.renameWorking, tone: .working)
+        let result = await flow.renamePlayer(session: session, name: name, online: renameOnline)
+        busy = false
+        // Der Spielstand ist in jedem Erfolgsfall geschrieben - auch wenn die
+        // Seite inzwischen geschlossen wurde.
+        onSaveChanged?()
+        switch result {
+        case .success(.renamed(let renamed, _)):
+            renameStatus = nil
+            pendingNameNotice = nil
+            phase = .signedIn(renamed)
+            refreshSyncStatus()
+            return true
+        case .success(.savedLocally):
+            renameStatus = nil
+            return true
+        case .success(.savedOffline):
+            renameStatus = AccountStatus(text: AccountText.renameSavedOffline, tone: .warning)
+            return false
+        case .failure(let failure):
+            renameStatus = AccountStatus(text: failure.message, tone: .warning)
+            return false
+        }
+    }
+
+    func clearRenameStatus() {
+        renameStatus = nil
+    }
+
+    func clearPendingNameNotice() {
+        pendingNameNotice = nil
+    }
+
+    /// Netzstatus fuer die Namensaenderung. Die Vorfuehrung `renameOffline`
+    /// spielt ein Geraet ohne Netz - den Simulator vom Netz zu nehmen, geht
+    /// von aussen nicht.
+    private var renameOnline: Bool {
+        #if DEBUG
+        if demo == .renameOffline { return false }
+        #endif
+        return network.online
+    }
+
+    /// Ergebnis eines offline gewaehlten Namens aus dem Abgleich.
+    private func adoptPendingName(_ outcome: PendingNameOutcome) {
+        switch outcome {
+        case .confirmed(let renamed):
+            // Nur, wenn dasselbe Konto noch angemeldet ist.
+            if case .signedIn(let current) = phase, current.userId == renamed.userId { phase = .signedIn(renamed) }
+        case .rejected(let name):
+            pendingNameNotice = AccountText.pendingNameRejected(name: name)
+        case .none, .deferred:
+            break
+        }
+    }
+
     /// Wie `ProgressSyncSystem.scheduleRetry`: 5 s, 15 s, dann jede Minute.
     private func scheduleUploadRetry() {
         guard uploadRetryTask == nil else { return }
@@ -397,6 +536,50 @@ final class AccountModel: ObservableObject {
         }
     }
 
+    // MARK: Belohnungscode (RewardCodeScene.redeem)
+
+    /// Ein abgelegter, noch nicht bestaetigter Code dieses Kontos - die Seite
+    /// setzt ihn wieder ins Feld, damit er nach einem Funkloch nicht neu
+    /// getippt werden muss.
+    var pendingRewardCode: String? {
+        guard case .signedIn(let session) = phase else { return nil }
+        return rewardCodes?.pending(account: session.userId)?.code
+    }
+
+    /// `true`, wenn der Server gutgeschrieben hat; `rewardReceipt` zeigt was.
+    @discardableResult
+    func redeemRewardCode(_ code: String) async -> Bool {
+        guard !busy, let rewardCodes, case .signedIn(let session) = phase else { return false }
+        busy = true
+        rewardReceipt = nil
+        rewardStatus = AccountStatus(text: RewardCodeText.redeeming, tone: .working)
+        let result = await rewardCodes.redeem(session: session, code: code, online: network.online)
+        busy = false
+        // Auch ein Fehlschlag kann den Spielstand geaendert haben (Upload
+        // der Outbox vor dem Einloesen).
+        onSaveChanged?()
+        refreshSyncStatus()
+        switch result {
+        case .success(let success):
+            rewardReceipt = success.receipt
+            if success.save == nil {
+                rewardStatus = AccountStatus(text: RewardCodeText.profileReloadFailed, tone: .warning)
+                pullIfDue(force: true)
+            } else {
+                rewardStatus = nil
+            }
+            return true
+        case .failure(let failure):
+            rewardStatus = AccountStatus(text: failure.message, tone: .warning)
+            return false
+        }
+    }
+
+    func clearRewardStatus() {
+        rewardStatus = nil
+        rewardReceipt = nil
+    }
+
     // MARK: Abmelden (ProfileScene.signOutAccount)
 
     func signOut() async {
@@ -442,6 +625,7 @@ final class AccountModel: ObservableObject {
         busy = false
         switch result {
         case .success:
+            rewardCodes?.clearAll(account: session.userId)
             pullFailure = nil
             lastPullAt = 0
             signOutError = nil

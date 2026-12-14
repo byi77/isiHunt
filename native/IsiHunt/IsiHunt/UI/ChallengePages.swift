@@ -84,7 +84,8 @@ struct DailyPage: View {
 }
 
 /// Gegnerwahl und Talentvergabe vor dem Bot-Duell - DuelSelectScene.ts und
-/// ChallengeScene.ts `buildTalentDraft`. Das Online-Duell folgt in Phase 5.
+/// ChallengeScene.ts `buildTalentDraft`. "Online-Duell" fuehrt in die
+/// Bereitschaftslobby (`OnlineDuelView`, Phase 5b).
 struct DuelPage: View {
     let world: WorldDef
     let accent: Color
@@ -127,8 +128,11 @@ struct DuelPage: View {
     private var opponentContent: some View {
         VStack(alignment: .leading, spacing: PageStyle.listSpacing) {
             EyebrowText("W\u{00C4}HLE GEGNER \u{00B7} WELT: \(world.name.uppercased())", color: accent)
-            opponentCard(title: "ONLINE", detail: "Zwei bis vier Spieler, jeder auf seinem Ger\u{00E4}t.",
-                         action: "Kommt bald", icon: "antenna.radiowaves.left.and.right", enabled: false) {}
+            opponentCard(title: OnlineDuelText.onlineCardTitle, detail: OnlineDuelText.onlineCardDetail,
+                         action: OnlineDuelText.onlineCardAction, icon: "antenna.radiowaves.left.and.right",
+                         enabled: true) {
+                model.openOnlineDuel(worldId: world.id)
+            }
             opponentCard(title: "BOT", detail: "Ein Lauf gegen einen mittelstarken Bot.",
                          action: "Gegen Bot", icon: "cpu", enabled: true) {
                 model.prepareBot(worldId: world.id)

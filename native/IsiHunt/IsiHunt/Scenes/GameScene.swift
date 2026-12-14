@@ -67,6 +67,8 @@ final class GameScene: SKScene, SKSceneLocating {
     private var pauseOverlayOnly = false
     private var countdownStep = GameConfig.countdownSteps
     private var countdownElapsedMs = 0.0
+    /// Online-Duell: Zeit seit dem letzten Neuzeichnen der Gegnerzeilen.
+    var duelHudElapsedMs = 0.0
     /// Nach dem Rundenende: Restzeit bis zum Ergebnis, und was es zeigt.
     var lingerRemainingMs = 0.0
     var finishedOutcome: RunOutcome?
@@ -163,6 +165,7 @@ final class GameScene: SKScene, SKSceneLocating {
             addChild(hint)
             hintLabel = hint
         }
+        if let startAt = setup.onlineStartAtLocalMs { countdownStep = Self.onlineCountdownStep(startAt: startAt) }
         showCountdownStep()
     }
 
@@ -196,6 +199,10 @@ final class GameScene: SKScene, SKSceneLocating {
     /// Der Countdown laeuft am Spieltakt (Phaser `delayedCall`), nicht an der
     /// Wanduhr - steht der Takt, steht auch er.
     private func advanceCountdown(_ deltaMs: Double) {
+        if let startAt = setup.onlineStartAtLocalMs {
+            advanceOnlineCountdown(startAt: startAt)
+            return
+        }
         countdownElapsedMs += deltaMs
         while countdownElapsedMs >= GameConfig.countdownStepMs && phase == .countdown {
             countdownElapsedMs -= GameConfig.countdownStepMs
@@ -203,6 +210,26 @@ final class GameScene: SKScene, SKSceneLocating {
             showCountdownStep()
             if countdownStep <= 0 { startRun() }
         }
+    }
+
+    /// GameScene.ts `runOnlineCountdown`: bis zur gemeinsamen Startzeit an der
+    /// Wanduhr, nicht am Spieltakt - sonst liefe jedes Geraet nach seiner
+    /// eigenen Bildrate los. Die Ansage kommt nur beim Wechsel der Sekunde.
+    private func advanceOnlineCountdown(startAt: Double) {
+        let step = Self.onlineCountdownStep(startAt: startAt)
+        if step != countdownStep {
+            countdownStep = step
+            showCountdownStep()
+        }
+        if step <= 0 { startRun() }
+    }
+
+    /// Verbleibende ganze Sekunden, mindestens 1 - und 0 erst ab der Startzeit.
+    private static func onlineCountdownStep(startAt: Double) -> Int {
+        let msPerSecond = 1000.0
+        let remainingMs = startAt - Date().timeIntervalSince1970 * msPerSecond
+        guard remainingMs > 0 else { return 0 }
+        return Swift.max(1, Int((remainingMs / msPerSecond).rounded(.up)))
     }
 
     /// GameScene.ts `startRun`: Spawns, Timer und Wertung beginnen erst jetzt.
@@ -230,6 +257,7 @@ final class GameScene: SKScene, SKSceneLocating {
             // Der Ring steht schon im Countdown: Man soll sehen, dass die
             // Serie geschuetzt in die Runde geht, bevor sie laeuft.
             updateShieldRing(deltaMs: 0)
+            updateDuelLive(deltaMs: delta)
             advanceCountdown(delta)
         case .running:
             // Reihenfolge wie GameScene.ts update() - sie ist Regel: Der Fang
@@ -244,6 +272,7 @@ final class GameScene: SKScene, SKSceneLocating {
             updateObstacles(deltaMs: delta)
             updateSpawning(deltaMs: delta)
             frameStats.record(rawMs: frame.raw)
+            updateDuelLive(deltaMs: delta)
             updateTimer(deltaMs: delta)
         case .ended:
             updateLinger(deltaMs: delta)
@@ -302,6 +331,9 @@ final class GameScene: SKScene, SKSceneLocating {
         // Bildschirm gezeigt - die Simulation laeuft weiter (Fairness).
         guard setup.pausesSimulation else {
             pauseOverlayOnly = true
+            // Der Gegner soll sehen, dass hier gerade niemand hinschaut -
+            // die Punktzahl steigt derweil weiter (GameScene.ts `togglePause`).
+            setup.onlineSession?.setLocalActivity(.away)
             runDelegate?.runPaused(reason: reason)
             return
         }
@@ -314,6 +346,7 @@ final class GameScene: SKScene, SKSceneLocating {
     func resume() {
         if pauseOverlayOnly {
             pauseOverlayOnly = false
+            setup.onlineSession?.setLocalActivity(.playing)
             runDelegate?.runResumed()
             return
         }
@@ -331,6 +364,9 @@ final class GameScene: SKScene, SKSceneLocating {
     /// einen Grund, jeden mittelmaessigen Run wegzuwerfen.
     func abortRun() {
         guard phase != .ended else { return }
+        // Vor `ended`: Der Gegner soll den Ausstieg sofort sehen, nicht erst
+        // nach der Stille-Frist als "offline" (GameScene.ts `abortRun`).
+        setup.onlineSession?.setLocalActivity(.left)
         phase = .ended
         clearPendingCollectibles()
         runPaused = false

@@ -367,7 +367,12 @@ isiHunt/
 │   ├── IsiHuntCore/            Swift-Paket: Regeln aus src/systems/, ohne Darstellung (ADR-0043)
 │   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems (u. a. EndlessSystem),
 │   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046),
-│   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047)
+│   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047),
+│   │                       Leaderboard (Bestenlisten lesen, auch ohne Sitzung), Account/Profile + Rename
+│   │                       (Namensaenderung, offline vorgemerkt), Account/RewardCode (Einloesen ueber die
+│   │                       Edge-Funktion, Ablage mit fester Request-ID), Duel (Online-Duell: RPCs, Lobby- und
+│   │                       Raumkanal mit Web-Nutzlasten, OnlineDuelSession als Ablauf, Transport als Protokoll;
+│   │                       ADR-0049)
 │   │   ├── Tests/              Swift Testing, Fixtures aus dem TS-Code
 │   │   └── fixtures/           *.fixtures.ts: erzeugen die Referenzdaten per Vitest
 │   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
@@ -385,24 +390,29 @@ isiHunt/
 │           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
 │           │                   AccountModel: Konto als Eingangstor, Outbox hochladen und Abgleich beim Start,
 │           │                   bei Netzrueckkehr, im Vordergrund und bei Menue-Rueckkehr (ADR-0047);
-│           │                   Konto loeschen ueber delete_own_account (ADR-0048); AppVersion fuer die Versionsanzeige
-│           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth, PostgREST), BackendEnvironment
-│           │                   (URL + anon key aus der Info.plist), NetworkMonitor, DebugAccountBackend (nur DEBUG)
+│           │                   Konto loeschen ueber delete_own_account (ADR-0048); AppVersion fuer die Versionsanzeige;
+│           │                   OnlineDuelModel (haelt die OnlineDuelSession fuer Lobby, Runde und Ergebnis)
+│           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth, PostgREST, Functions),
+│           │                   SupabaseDuelBackend (Realtime), BackendEnvironment (URL + anon key aus der
+│           │                   Info.plist), NetworkMonitor; nur DEBUG: DebugAccountBackend,
+│           │                   DebugLeaderboardBackend, DebugDuelBackend (simulierte Mitspieler)
 │           ├── Assets.xcassets AppIcon (1024 px ohne Alphakanal, erzeugt von scripts/generate-icons.mjs)
 │           ├── Audio/          SoundPlayer: AVAudioEngine, vorverkabelte Stimmen, Feedback-Gate (Port SoundSystem.ts)
 │           ├── Config/         App-seitige Zahlen mit TS-Quelle: Darstellung, Entity-Regeln, Weltfarben;
 │           │                   DeepSeaStyle (Stil D, ADR-0044), AudioCatalog (Port config/audio.ts);
-│           │                   MenuStyle, PageStyle, ModeStyle (Menues, Seiten, Modi, Ergebnis)
+│           │                   MenuStyle, PageStyle, ModeStyle (Menues, Seiten, Modi, Ergebnis);
+│           │                   LeaderboardStyle, ProfileStyle, OnlineDuelStyle
 │           ├── Entities/       Figur, Relikt (Planet + Orbit + Monde), Hindernis (Mine), Vorwarnung;
 │           │                   ShipNode: OBJ-Modell per ModelIO in SK3DNode, Flamme, Spur
 │           ├── Input/          InputController: Finger → Richtungsvektor
 │           ├── Resources/      Planeten (webp), Flammenbilder, Schiffsmodelle (OBJ/MTL), Klaenge (wav) -
 │           │                   Kopien aus public/assets, landen flach im App-Bundle
-│           ├── Scenes/         GameScene (Update-Reihenfolge wie GameScene.ts), RunSetup, RunFinisher, FrameClock,
+│           ├── Scenes/         GameScene (Update-Reihenfolge wie GameScene.ts; GameScene+Duel: Live-Stand, kein
+│           │                   Fortschritt im Online-Duell), RunSetup, RunFinisher, FrameClock,
 │           │                   DeepSeaBackdrop (Kulisse), RunEffects (Effekt-Pools, Wackeln, Vignette),
 │           │                   MenuScene (Kulisse hinter allen Menues: Planet + 3D-Schiff),
 │           │                   DebugAutopilot (nur DEBUG, ISIHUNT_AUTOPILOT=1, fuer Simulator-Laeufe)
-│           └── UI/             AccountView (Anmelden/Registrieren), AccountDeletion (Rueckfrage mit Namenseingabe), LicensesSheet (Lizenztexte), MenuView (Hauptmenue), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
+│           └── UI/             AccountView (Anmelden/Registrieren), AccountDeletion (Rueckfrage mit Namenseingabe), LicensesSheet (Lizenztexte), MenuView (Hauptmenue, Tab Rangliste), LeaderboardPage, ProfilePage, RewardCodePage, OnlineDuelView (Lobby bis Rematch), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
 │                               ChallengePages (Tageslauf, Bot-Duell), EndlessViews (Vorseite, Checkpoint),
 │                               GlassComponents (gemeinsame Glas-Bausteine), HUD, Pause, Ergebnis,
 │                               SyncStatusViews (Kapsel im Menue, Zeile in den Optionen),

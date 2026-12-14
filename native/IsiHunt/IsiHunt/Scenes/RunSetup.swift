@@ -10,6 +10,9 @@ enum RunMode {
     case daily(key: String)
     /// Bot-Duell: Seed und temporaerer Build liegen im Duellzustand.
     case bot(ChallengeSystem)
+    /// Online-Duell: Seed, Welt und Build kommen aus dem Raum, Live-Stand und
+    /// Ergebnis gehen an die Session.
+    case online(OnlineDuelSession)
 }
 
 /// Alles, was ein Run vor dem ersten Frame aus dem Spielstand ableitet -
@@ -52,6 +55,10 @@ struct RunSetup {
     let hudCaption: String?
     /// Endlos zeigt den Gesamtstand der Sitzung, nicht nur die Runde.
     let scoreOffset: Int
+    /// Online-Duell: lokale Uhrzeit (ms), zu der alle Geraete loslegen. Der
+    /// Countdown zaehlt dann an der Wanduhr bis hierhin statt drei feste
+    /// Schritte (GameScene.ts `runOnlineCountdown`).
+    var onlineStartAtLocalMs: Double?
 
     static func solo(worldId: String, save: SaveData) -> RunSetup {
         let world = Worlds.get(worldId)
@@ -157,6 +164,44 @@ struct RunSetup {
             hudCaption: "\(challenge.playerLabel(playerIndex).uppercased()) \u{00B7} GEGEN BOT",
             scoreOffset: 0
         )
+    }
+
+    /// Online-Duell: wie das Bot-Duell temporaerer Build und neutrale Optik,
+    /// dazu Seed und Welt des Raums. Ohne Startzeit gibt es keine Runde.
+    @MainActor
+    static func online(_ challenge: ChallengeSystem, session: OnlineDuelSession, save: SaveData) -> RunSetup? {
+        guard let state = challenge.getState(), state.kind == .duelOnline, state.online != nil,
+            let startAt = session.snapshot.startAtLocalMs
+        else { return nil }
+        let world = Worlds.get(state.worldId)
+        let playerIndex = challenge.currentPlayerIndex()
+        let stats = Talents.resolveStats(challenge.duelTalentDraft(for: playerIndex))
+        let style = WorldStyle.of(world.id)
+        var setup = RunSetup(
+            mode: .online(session),
+            world: world,
+            style: style,
+            stats: stats,
+            totalMs: stats.runDurationMs,
+            isFirstRun: false,
+            hapticsEnabled: save.hapticsEnabled,
+            soundEnabled: save.soundEnabled,
+            ship: ShipLook.neutral(worldStyle: style),
+            seed: state.seed,
+            difficultyScale: world.difficultyScale,
+            lifetimeFactor: 1,
+            pausesSimulation: false,
+            obstaclesOnlyBrake: false,
+            hudCaption: OnlineDuelText.hudCaption(localLabel: challenge.playerLabel(playerIndex)),
+            scoreOffset: 0
+        )
+        setup.onlineStartAtLocalMs = startAt
+        return setup
+    }
+
+    var onlineSession: OnlineDuelSession? {
+        if case let .online(session) = mode { return session }
+        return nil
     }
 
     var endlessState: EndlessState? {

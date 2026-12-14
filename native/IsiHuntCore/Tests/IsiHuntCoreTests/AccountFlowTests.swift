@@ -371,6 +371,8 @@ actor FakeServer: AccountBackend {
     private var signInDelayMs: UInt64 = 0
     private var rpcResults: [String: RawJSON] = [:]
     private var rpcDelayMs: UInt64 = 0
+    /// Antworten der Edge-Funktionen der Reihe nach; leer heisst Funkloch.
+    private var functionAnswers: [Result<FunctionResponse, BackendFailure>] = []
 
     func setStored(_ session: AccountSession?) { stored = session }
     func setRefreshed(_ session: AccountSession) { refreshed = session }
@@ -388,6 +390,7 @@ actor FakeServer: AccountBackend {
     func setSignInDelay(milliseconds: UInt64) { signInDelayMs = milliseconds }
     func setRpcResult(_ function: String, _ raw: RawJSON) { rpcResults[function] = raw }
     func setRpcDelay(milliseconds: UInt64) { rpcDelayMs = milliseconds }
+    func queueFunction(_ answer: Result<FunctionResponse, BackendFailure>) { functionAnswers.append(answer) }
 
     private func session(for email: String) -> AccountSession {
         let name = String(email.split(separator: "@").first ?? "")
@@ -398,6 +401,13 @@ actor FakeServer: AccountBackend {
 
     func validSession() async throws -> AccountSession {
         log.append("validSession")
+        guard let refreshed else { throw BackendFailure.unreachable }
+        return refreshed
+    }
+
+    /// Erzwungene Erneuerung (Umbenennen): liefert `refreshed`, sonst Funkloch.
+    func refreshSession() async throws -> AccountSession {
+        log.append("refreshSession")
         guard let refreshed else { throw BackendFailure.unreachable }
         return refreshed
     }
@@ -432,5 +442,11 @@ actor FakeServer: AccountBackend {
         if rpcDelayMs > 0 { try await Task.sleep(nanoseconds: rpcDelayMs * 1_000_000) }
         if let result = rpcResults[function] { return result }
         return function == "initialize_profile_progress" ? initialized : profile
+    }
+
+    func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        log.append("fn \(name) " + ((try? RawJSON.object(body).stringified()) ?? "?"))
+        guard !functionAnswers.isEmpty else { throw BackendFailure.unreachable }
+        return try functionAnswers.removeFirst().get()
     }
 }

@@ -42,6 +42,8 @@ public struct SyncReport: Sendable, Equatable {
     public let loginBonusClaimed: Bool
     /// Es wartet noch etwas - ein spaeterer Versuch lohnt sich.
     public let needsRetry: Bool
+    /// Was aus einem offline gewaehlten Namen wurde.
+    public let pendingName: PendingNameOutcome
 }
 
 /// Ergebnis des Profilabgleichs beim Start.
@@ -65,11 +67,14 @@ public enum ProfilePull: Sendable, Equatable {
 /// (`ProgressSync`) und gleichen erst dann ab - wie das Web. Bewusst nicht
 /// uebernommen: `claim_cloud_profile` (fuehrt anonyme Web-Staende aus der
 /// Gastzeit zusammen; die App hatte nie welche, ADR-0026) und
-/// `update_profile_identity` nach jeder Anmeldung (Namensaenderung gehoert
-/// zu Phase 4c).
+/// `update_profile_identity` nach jeder Anmeldung: Das Web ruft es dort mit
+/// dem eingetippten Alias, der beim Anmelden ohnehin der Kontoname ist. Die
+/// Namensaenderung selbst (Phase 4c) steht in `AccountRename.swift`.
 public final class AccountFlow: @unchecked Sendable {
-    private let backend: AccountBackend
-    private let saveSystem: SaveSystem
+    // Ohne `private`: Die Namensaenderung (`AccountRename.swift`) ist eine
+    // Erweiterung in eigener Datei und braucht dieselben Teile.
+    let backend: AccountBackend
+    let saveSystem: SaveSystem
     /// Die Warteschlangen dieses Geraets, je Konto.
     public let outbox: ProgressOutbox
     /// Der Upload der Warteschlangen.
@@ -118,7 +123,7 @@ public final class AccountFlow: @unchecked Sendable {
         }
     }
 
-    private func call<T: Sendable>(_ operation: @escaping @Sendable () async throws -> T) async throws -> T {
+    func call<T: Sendable>(_ operation: @escaping @Sendable () async throws -> T) async throws -> T {
         try await withDeadline(ms: timeoutMs, operation)
     }
 
@@ -301,6 +306,15 @@ public final class AccountFlow: @unchecked Sendable {
     /// oder zurueckgesetzt, wird uebernommen; sonst bleibt der lokale Stand,
     /// und sein Kosmetikstand wird zum Abgleich vorgemerkt (wie im Web).
     public func pullProfile(session: AccountSession) async -> Result<ProfilePull, AccountFailure> {
+        await pullProfileReporting(session: session).map(\.pull)
+    }
+
+    /// `pullProfile` samt dem Ergebnis fuer einen offline gewaehlten Namen.
+    private func pullProfileReporting(
+        session: AccountSession
+    ) async -> Result<(pull: ProfilePull, pendingName: PendingNameOutcome), AccountFailure> {
+        // Wie `checkCloudSave`: der vorgemerkte Name zuerst, dann der Upload.
+        let pendingName = await syncPendingName(session: session)
         await sync.flush()
         let remote: RemoteProfileProgress?
         do {
@@ -308,7 +322,8 @@ public final class AccountFlow: @unchecked Sendable {
         } catch {
             return .failure(Self.failure(for: error))
         }
-        guard let remote else { return .success(.noProfile) }
+        if case .rejected = pendingName { dropRejectedPendingName(remote: remote) }
+        guard let remote else { return .success((.noProfile, pendingName)) }
 
         let local = saveSystem.load()
         switch ProfileSync.startDecision(local: local, remote: remote.data) {
@@ -316,7 +331,7 @@ public final class AccountFlow: @unchecked Sendable {
             // Auch alte lokale Kaeufe erreichen so den Server - ohne einen
             // Reset wieder aufzubauen (der laeuft durch den Zweig unten).
             outbox.queueCosmeticSync(local)
-            return .success(.keptLocal)
+            return .success((.keptLocal, pendingName))
         case .adopt(let resetDetected):
             if resetDetected {
                 // Die Outbox enthaelt Laeufe, die der Server gerade geloescht
@@ -329,7 +344,7 @@ public final class AccountFlow: @unchecked Sendable {
                 remote.data, cloudId: cloudId, resetDetected: resetDetected, cloudUpdatedAt: remote.updatedAt)
             let changed = ProfileSync.hasVisibleChange(
                 before: .init(local), after: .init(adopted), resetDetected: resetDetected)
-            return .success(.adopted(save: adopted, resetDetected: resetDetected, visibleChange: changed))
+            return .success((.adopted(save: adopted, resetDetected: resetDetected, visibleChange: changed), pendingName))
         }
     }
 
@@ -337,15 +352,18 @@ public final class AccountFlow: @unchecked Sendable {
     /// Profil, dann Kosmetik, offener Bestwert und Login-Bonus.
     public func synchronize(session: AccountSession) async -> Result<SyncReport, AccountFailure> {
         let pull: ProfilePull
-        switch await pullProfile(session: session) {
+        let pendingName: PendingNameOutcome
+        switch await pullProfileReporting(session: session) {
         case .failure(let failure): return .failure(failure)
-        case .success(let value): pull = value
+        case .success(let value): (pull, pendingName) = value
         }
         let cosmeticsDone = await sync.flushCosmetics()
         await sync.flushPendingBestScore()
         let claimed = await sync.claimDailyLoginBonus()
         let stillPending = outbox.hasAnythingPending(account: session.userId)
-        return .success(SyncReport(pull: pull, loginBonusClaimed: claimed, needsRetry: stillPending || !cosmeticsDone))
+        return .success(SyncReport(pull: pull, loginBonusClaimed: claimed,
+                                   needsRetry: stillPending || !cosmeticsDone,
+                                   pendingName: pendingName))
     }
 
     // MARK: Abmelden (ProfileScene.signOutAccount)

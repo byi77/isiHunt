@@ -34,6 +34,28 @@ enum AccountDemo: String, CaseIterable {
     /// Loeschdialog. Die Loeschung selbst fuehren `signedIn` und `upload` vor;
     /// in `upload` gilt dafuer auch das Funkloch.
     case adminDelete
+    /// Wie `signedIn`; der Server nimmt jeden neuen Namen an (Profilseite,
+    /// Phase 4c) und fuehrt ihn wie `update_profile_identity` nach.
+    case rename
+    /// Wie `rename`, aber jeder fremde Name ist schon vergeben.
+    case renameTaken
+    /// Wie `rename`, aber das Geraet gilt beim Umbenennen als offline - der
+    /// Name wird vorgemerkt. Beim naechsten Abgleich (Rueckkehr ins Menue
+    /// nach der Drossel) bestaetigt ihn der Server.
+    case renameOffline
+    /// Wie `signedIn`; der Server loest jeden zwoelfstelligen Code ein
+    /// (Phase 4c): 500 Coins, Farbe Gold, drei XP-Bonusrunden und fuenf
+    /// Laufeffekte - Coins und Farbe stehen danach im Profil. Dieselbe
+    /// Request-ID liefert wie `redeem_reward_code_internal` denselben Beleg.
+    case codeOk
+    /// Jeder Code ist unbekannt (`unavailable`, endgueltig).
+    case codeInvalid
+    /// Jeder Code wurde schon eingeloest (`already_redeemed`, endgueltig).
+    case codeUsed
+    /// Der erste Versuch geht im Funkloch verloren, danach wie `codeOk` -
+    /// der Code bleibt dazwischen gespeichert, der zweite Versuch traegt
+    /// dieselbe Request-ID.
+    case codeOffline
 
     static let argument = "-IsiHuntAccountDemo"
 
@@ -48,7 +70,8 @@ enum AccountDemo: String, CaseIterable {
     var autoSubmit: (alias: String, pin: String)? {
         switch self {
         case .wrongPin, .offline, .nameTaken: (alias: "Nina", pin: "000000")
-        case .signUp, .signIn, .signedIn, .upload, .adminDelete: nil
+        case .signUp, .signIn, .signedIn, .upload, .adminDelete, .rename, .renameTaken, .renameOffline,
+             .codeOk, .codeInvalid, .codeUsed, .codeOffline: nil
         }
     }
 
@@ -72,10 +95,15 @@ actor DebugAccountBackend: AccountBackend {
     private var bookedMatches = Set<String>()
     private var loginBonusDay: String?
     private var nextMatch = 0
+    /// Eingeloeste Codes je Request-ID - wie `reward_redemptions`.
+    private var redemptions: [String: RawJSON] = [:]
+    private var redeemAttempts = 0
 
     init(demo: AccountDemo) {
         self.demo = demo
-        stored = demo == .signedIn || demo == .upload || demo == .adminDelete
+        let signedIn: Set<AccountDemo> = [.signedIn, .upload, .adminDelete, .rename, .renameTaken, .renameOffline,
+                                          .codeOk, .codeInvalid, .codeUsed, .codeOffline]
+        stored = signedIn.contains(demo)
             ? AccountSession(userId: "00000000-0000-4000-8000-000000000001", metadataAlias: "nina",
                              email: "nina@demo.invalid", expiresAt: Date().timeIntervalSince1970 + 3_600)
             : nil
@@ -98,6 +126,10 @@ actor DebugAccountBackend: AccountBackend {
     func validSession() async throws -> AccountSession {
         guard let stored else { throw BackendFailure.missingSession }
         return stored
+    }
+
+    func refreshSession() async throws -> AccountSession {
+        try await validSession()
     }
 
     func signIn(email: String, password: String) async throws -> AccountSession {
@@ -233,6 +265,23 @@ actor DebugAccountBackend: AccountBackend {
             bookedMatches = []
             loginBonusDay = nil
             return .bool(true)
+        case "is_player_name_available":
+            // Wie Phase 2.34: der eigene Name ist frei, fremde je nach Vorfuehrung.
+            await pause()
+            let name = Self.text(params["p_player_name"]) ?? ""
+            return .bool(demo != .renameTaken || name.lowercased() == server.playerName.lowercased())
+        case "update_profile_identity":
+            // Wie Phase 2.34: Anzeigename, Profilstand und Login-Alias in einem.
+            await pause()
+            guard let name = Self.text(params["p_name"]).map(PlayerName.sanitize), !name.isEmpty else {
+                throw BackendFailure.rejected("Name: 3-16 Zeichen, nur Buchstaben/Zahlen und hoechstens 4 Zahlen")
+            }
+            if demo == .renameTaken, name.lowercased() != server.playerName.lowercased() {
+                throw BackendFailure.rejected("Dieser Name ist bereits vergeben")
+            }
+            server.playerName = name
+            if let current = stored { stored = ProfileRules.renamedSession(current, name: name) }
+            return .bool(true)
         case "reset_talents":
             guard ProgressionSystem.resetTalents(in: &server) else {
                 throw BackendFailure.rejected("Keine investierten Talentpunkte")
@@ -241,6 +290,51 @@ actor DebugAccountBackend: AccountBackend {
         default:
             throw BackendFailure.rejected("Demo kennt \(function) nicht")
         }
+    }
+
+    // MARK: Edge-Funktion redeem-reward-code
+
+    private static func rejection(_ code: String, retryable: Bool, status: Int) -> FunctionResponse {
+        FunctionResponse(status: status, body: ["ok": false, "code": .string(code), "retryable": .bool(retryable)])
+    }
+
+    func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        await pause()
+        let code = Self.text(body["code"]) ?? ""
+        let requestId = Self.text(body["requestId"]) ?? ""
+        // Nie den vollen Code ins Protokoll (`redactRewardCode`).
+        log("fn \(name) code=\(RewardCodeRules.redact(code)) requestId=\(requestId)")
+        guard name == RewardCodeConfig.redeemFunction else { return Self.rejection("invalid_request", retryable: false, status: 400) }
+        guard RewardCodeRules.normalize(code) != nil, RewardCodeRules.isRequestId(requestId) else {
+            return Self.rejection("invalid_request", retryable: false, status: 400)
+        }
+        redeemAttempts += 1
+        if demo == .codeOffline, redeemAttempts == 1 { throw BackendFailure.unreachable }
+        if let known = redemptions[requestId] { return FunctionResponse(status: 200, body: known) }
+        switch demo {
+        case .codeInvalid: return Self.rejection("unavailable", retryable: false, status: 400)
+        case .codeUsed: return Self.rejection("already_redeemed", retryable: false, status: 400)
+        case .codeOk, .codeOffline: break
+        default: return Self.rejection("unavailable", retryable: true, status: 503)
+        }
+        let coins = 500
+        let color = "gold"
+        server.coins += coins
+        server.totalCoinsEarned += coins
+        if !server.ownedShipColors.contains(color) { server.ownedShipColors.append(color) }
+        let receipt: RawJSON = [
+            "ok": true, "redemptionId": .string(UUID().uuidString.lowercased()), "requestId": .string(requestId),
+            "packageVersion": 1,
+            "profileRevision": .string(JSDate.isoString(ms: Date().timeIntervalSince1970 * 1_000) ?? ""),
+            "grants": [
+                ["type": "coins", "amount": .number(Double(coins))],
+                ["type": "cosmetic_grant", "cosmeticType": "ship_color", "cosmeticId": .string(color)],
+                ["type": "xp_run_boost", "factor": 1.5, "applications": 3],
+                ["type": "run_effect_boost", "effect": "speed", "factor": 1.3, "applications": 5],
+            ],
+        ]
+        redemptions[requestId] = receipt
+        return FunctionResponse(status: 200, body: receipt)
     }
 }
 #endif

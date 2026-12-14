@@ -7,11 +7,16 @@ import SwiftUI
 final class MenuStage: ObservableObject {
     private(set) var scene: MenuScene?
     private var pendingHero: CGRect?
+    /// Gewuenschte Sichtbarkeit, falls sie vor der Szene feststeht - eine
+    /// Seite ohne Planet (Online-Duell) blendet ihn sonst erst beim ersten
+    /// Wechsel aus.
+    private var pendingHeroVisible: Bool?
 
     func makeScene(viewSize: CGSize, world: WorldStyle, look: ShipLook) {
         guard scene == nil, viewSize.width > 0, viewSize.height > 0 else { return }
         let scene = MenuScene(viewSize: viewSize, world: world, look: look)
         if let pendingHero { scene.layoutHero(frame: pendingHero, animated: false) }
+        if let pendingHeroVisible { scene.setHeroVisible(pendingHeroVisible) }
         self.scene = scene
         objectWillChange.send()
     }
@@ -31,14 +36,16 @@ final class MenuStage: ObservableObject {
     /// Planet und Schiff stehen nur im Menue und im Shop; vor Listen waeren
     /// sie Unruhe hinter dem Text.
     func setHeroVisible(_ visible: Bool) {
+        pendingHeroVisible = visible
         scene?.setHeroVisible(visible)
     }
 }
 
 /// Die Unterseiten der unteren Leiste und der drei Modus-Knoepfe.
 enum MenuPage: Hashable {
-    case talents, shop, collection, achievements, settings
+    case talents, shop, collection, achievements, leaderboard, settings
     case endless, daily, duel
+    case profile, rewardCode
 
     /// Nur der Shop zeigt Planet und Schiff - als Anprobe.
     var showsHero: Bool { self == .shop }
@@ -152,8 +159,17 @@ struct MenuView: View {
             CollectionPage(accent: accent, tint: tint, onBack: closePage)
         case .achievements:
             AchievementsPage(accent: accent, tint: tint, onBack: closePage)
+        case .leaderboard:
+            LeaderboardPage(world: world, accent: accent, tint: tint, onBack: closePage)
         case .settings:
-            SettingsPage(accent: accent, tint: tint, onBack: closePage)
+            SettingsPage(accent: accent, tint: tint, onBack: closePage, onOpenProfile: { open(.profile) },
+                         onOpenRewardCode: { open(.rewardCode) })
+        case .profile:
+            ProfilePage(world: world, accent: accent, tint: tint, onBack: closePage,
+                        onOpenCollection: { open(.collection) }, onOpenSettings: { open(.settings) },
+                        onOpenRewardCode: { open(.rewardCode) })
+        case .rewardCode:
+            RewardCodePage(accent: accent, tint: tint, onBack: closePage)
         case .endless:
             EndlessPage(accent: accent, tint: tint, onBack: closePage, record: model.endlessRecord)
         case .daily:
@@ -207,12 +223,23 @@ struct MenuView: View {
                         .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
                         .lineLimit(1)
                 }
+                // Der Pfeil zeigt, dass die Karte zum Profil fuehrt.
+                Image(systemName: "chevron.right")
+                    .font(.system(size: MenuStyle.secondaryIconSize, weight: .bold))
+                    .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
             }
             .padding(.leading, MenuStyle.profileLeadingPadding)
             .padding(.trailing, MenuStyle.profileTrailingPadding)
             .frame(maxWidth: .infinity, minHeight: MenuStyle.headerHeight, alignment: .leading)
             .glassPanel(tint: style.deep.bottom)
+            // Im Web fuehrt der Knopf "Profil \u{203A}" in der Profilkarte des
+            // Menues zum Profil (`MenuView.ts`). Hier ist die ganze Karte mit
+            // Name und Level der Knopf.
+            .contentShape(Rectangle())
+            .onTapGesture { open(.profile) }
             .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Profil \u{00F6}ffnen")
 
             VStack(spacing: MenuStyle.chipStackSpacing) {
                 StatChip(icon: "circle.hexagongrid.fill", value: GermanNumber.int(save.coins),
@@ -444,6 +471,10 @@ struct MenuView: View {
             TabButton(title: "Shop", icon: "bag.fill", accent: accent) { open(.shop) }
             TabButton(title: "Sammlung", icon: "circle.grid.cross.fill", accent: accent) { open(.collection) }
             TabButton(title: "Erfolge", icon: "trophy.fill", accent: accent) { open(.achievements) }
+            // Eigener Eintrag in der unteren Leiste wie im Web
+            // (`MenuView.ts`, Reiter "Rangliste"): Die Liste umfasst Jagd,
+            // Endlos und Duelle und gehoert damit keinem einzelnen Modus.
+            TabButton(title: "Rangliste", icon: "list.number", accent: accent) { open(.leaderboard) }
             TabButton(title: "Optionen", icon: "gearshape.fill", accent: accent) { open(.settings) }
         }
         .frame(height: MenuStyle.tabBarHeight)
@@ -453,7 +484,8 @@ struct MenuView: View {
 
 // MARK: Bausteine
 
-private struct LevelRing: View {
+/// Auch die Profilseite zeigt ihn.
+struct LevelRing: View {
     let level: Int
     let ratio: Double
     let accent: Color

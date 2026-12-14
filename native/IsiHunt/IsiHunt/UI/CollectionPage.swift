@@ -199,9 +199,9 @@ private struct PlanetThumbnail: View {
 }
 
 /// Die Planetenbilder werden einmal geladen - nicht bei jedem Neuzeichnen
-/// der Liste.
+/// der Liste. Auch die Rangliste nutzt ihn fuer ihre Weltsymbole.
 @MainActor
-private enum PlanetThumbnailCache {
+enum PlanetThumbnailCache {
     private static var images: [PlanetImage: UIImage] = [:]
 
     static func image(_ planet: PlanetImage) -> UIImage? {

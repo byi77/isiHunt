@@ -10,6 +10,8 @@
 		B10000000000000000000011 /* IsiHuntCore in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000012 /* IsiHuntCore */; };
 		B10000000000000000000015 /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000016 /* Auth */; };
 		B10000000000000000000017 /* PostgREST in Frameworks */ = {isa = PBXBuildFile; productRef = B10000000000000000000018 /* PostgREST */; };
+		B100000000000000000000F1 /* Functions in Frameworks */ = {isa = PBXBuildFile; productRef = B100000000000000000000F2 /* Functions */; };
+		B100000000000000000000F3 /* Realtime in Frameworks */ = {isa = PBXBuildFile; productRef = B100000000000000000000F4 /* Realtime */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,6 +31,8 @@
 				B10000000000000000000011 /* IsiHuntCore in Frameworks */,
 				B10000000000000000000015 /* Auth in Frameworks */,
 				B10000000000000000000017 /* PostgREST in Frameworks */,
+				B100000000000000000000F1 /* Functions in Frameworks */,
+				B100000000000000000000F3 /* Realtime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -77,6 +81,8 @@
 				B10000000000000000000012 /* IsiHuntCore */,
 				B10000000000000000000016 /* Auth */,
 				B10000000000000000000018 /* PostgREST */,
+				B100000000000000000000F2 /* Functions */,
+				B100000000000000000000F4 /* Realtime */,
 			);
 			productName = IsiHunt;
 			productReference = B10000000000000000000001 /* IsiHunt.app */;
@@ -335,6 +341,16 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B10000000000000000000014 /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = PostgREST;
+		};
+		B100000000000000000000F2 /* Functions */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000014 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Functions;
+		};
+		B100000000000000000000F4 /* Realtime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B10000000000000000000014 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Realtime;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

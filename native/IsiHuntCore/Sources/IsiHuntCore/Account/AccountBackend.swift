@@ -63,6 +63,44 @@ public protocol AccountBackend: Sendable {
     func signOut() async throws
     /// Aufruf einer Postgres-Funktion mit der Sitzung des Nutzers.
     func rpc(_ function: String, params: [String: RawJSON]) async throws -> RawJSON
+    /// Erneuert die Sitzung jetzt, auch wenn sie noch gilt - damit Name und
+    /// Adresse im Schluesselbund den Stand des Servers tragen (Umbenennen).
+    func refreshSession() async throws -> AccountSession
+    /// Aufruf einer Edge-Funktion mit der Sitzung des Nutzers (POST, JSON).
+    ///
+    /// Anders als `rpc` wirft das nur, wenn keine Antwort kam: Auch eine
+    /// Absage (4xx/5xx) kommt mit Status und Inhalt zurueck. Die
+    /// Edge-Funktionen melden ihre Gruende im Inhalt (`code`, `retryable`),
+    /// und erst der Core entscheidet nach der Allowlist, was endgueltig ist.
+    func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse
+}
+
+/// Antwort einer Edge-Funktion: HTTP-Status und der gelesene JSON-Inhalt
+/// (`nil`, wenn er leer oder kein JSON war).
+public struct FunctionResponse: Sendable, Equatable {
+    public let status: Int
+    public let body: RawJSON?
+
+    public init(status: Int, body: RawJSON?) {
+        self.status = status
+        self.body = body
+    }
+
+    /// Wie `response.ok` im Browser.
+    public var isSuccess: Bool { (200..<300).contains(status) }
+}
+
+extension AccountBackend {
+    /// Nachgebaute Server ohne eigene Erneuerung liefern die gueltige Sitzung.
+    public func refreshSession() async throws -> AccountSession {
+        try await validSession()
+    }
+
+    /// Nachgebaute Server ohne Edge-Funktionen (aeltere Testfakes): Der
+    /// Aufruf kommt nie an - das ist wiederholbar, nie "abgelehnt".
+    public func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        throw BackendFailure.notConfigured
+    }
 }
 
 /// Wartet hoechstens `ms` auf `operation` - TS `withTimeout`.

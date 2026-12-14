@@ -1,0 +1,384 @@
+{
+ "account": "account-1",
+ "rename": [
+  {
+   "input": "Luna",
+   "sanitized": "Luna",
+   "calls": [
+    {
+     "fn": "is_player_name_available",
+     "params": {
+      "p_player_name": "Luna",
+      "p_player_id": "account-1"
+     }
+    },
+    {
+     "fn": "update_profile_identity",
+     "params": {
+      "p_name": "Luna"
+     }
+    }
+   ],
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "input": " luna ",
+   "sanitized": "Luna",
+   "calls": [
+    {
+     "fn": "is_player_name_available",
+     "params": {
+      "p_player_name": "Luna",
+      "p_player_id": "account-1"
+     }
+    },
+    {
+     "fn": "update_profile_identity",
+     "params": {
+      "p_name": "Luna"
+     }
+    }
+   ],
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "input": "luna 12345!",
+   "sanitized": "Luna1234",
+   "calls": [
+    {
+     "fn": "is_player_name_available",
+     "params": {
+      "p_player_name": "Luna1234",
+      "p_player_id": "account-1"
+     }
+    },
+    {
+     "fn": "update_profile_identity",
+     "params": {
+      "p_name": "Luna1234"
+     }
+    }
+   ],
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "input": "max_2000",
+   "sanitized": "Max2000",
+   "calls": [
+    {
+     "fn": "is_player_name_available",
+     "params": {
+      "p_player_name": "Max2000",
+      "p_player_id": "account-1"
+     }
+    },
+    {
+     "fn": "update_profile_identity",
+     "params": {
+      "p_name": "Max2000"
+     }
+    }
+   ],
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "input": "Äpfel",
+   "sanitized": "Pfel",
+   "calls": [
+    {
+     "fn": "is_player_name_available",
+     "params": {
+      "p_player_name": "Pfel",
+      "p_player_id": "account-1"
+     }
+    },
+    {
+     "fn": "update_profile_identity",
+     "params": {
+      "p_name": "Pfel"
+     }
+    }
+   ],
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "input": "xxxxxxxxxxxxxxxxxxxx",
+   "sanitized": "Xxxxxxxxxxxxxxxx",
+   "calls": [
+    {
+     "fn": "is_player_name_available",
+     "params": {
+      "p_player_name": "Xxxxxxxxxxxxxxxx",
+      "p_player_id": "account-1"
+     }
+    },
+    {
+     "fn": "update_profile_identity",
+     "params": {
+      "p_name": "Xxxxxxxxxxxxxxxx"
+     }
+    }
+   ],
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "input": "Nina2026",
+   "sanitized": "Nina2026",
+   "calls": [
+    {
+     "fn": "is_player_name_available",
+     "params": {
+      "p_player_name": "Nina2026",
+      "p_player_id": "account-1"
+     }
+    },
+    {
+     "fn": "update_profile_identity",
+     "params": {
+      "p_name": "Nina2026"
+     }
+    }
+   ],
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "input": "ab",
+   "sanitized": "Ab",
+   "calls": [
+    {
+     "fn": "is_player_name_available",
+     "params": {
+      "p_player_name": "Ab",
+      "p_player_id": "account-1"
+     }
+    },
+    {
+     "fn": "update_profile_identity",
+     "params": {
+      "p_name": "Ab"
+     }
+    }
+   ],
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "input": "!!",
+   "sanitized": "",
+   "calls": [],
+   "available": {
+    "ok": false,
+    "error": "Kein Name angegeben"
+   },
+   "updated": {
+    "ok": false,
+    "error": "Kein Name angegeben"
+   }
+  }
+ ],
+ "answers": [
+  {
+   "name": "true",
+   "available": {
+    "ok": true,
+    "value": true
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "name": "false",
+   "available": {
+    "ok": true,
+    "value": false
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "name": "null",
+   "available": {
+    "ok": true,
+    "value": false
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "name": "text",
+   "available": {
+    "ok": true,
+    "value": false
+   },
+   "updated": {
+    "ok": true,
+    "value": true
+   }
+  },
+  {
+   "name": "taken",
+   "available": {
+    "ok": false,
+    "error": "Dieser Name ist bereits vergeben"
+   },
+   "updated": {
+    "ok": false,
+    "error": "Dieser Name ist bereits vergeben"
+   }
+  },
+  {
+   "name": "format",
+   "available": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und hoechstens 4 Zahlen"
+   },
+   "updated": {
+    "ok": false,
+    "error": "Name: 3-16 Zeichen, nur Buchstaben/Zahlen und hoechstens 4 Zahlen"
+   }
+  },
+  {
+   "name": "network",
+   "available": {
+    "ok": false,
+    "error": "TypeError: Failed to fetch"
+   },
+   "updated": {
+    "ok": false,
+    "error": "TypeError: Failed to fetch"
+   }
+  }
+ ],
+ "offlineName": {
+  "afterOffline": {
+   "playerName": "Luna7",
+   "pendingPlayerName": "Luna7"
+  },
+  "remote": {
+   "playerName": "Nina",
+   "level": 5,
+   "coins": 90
+  },
+  "afterPull": {
+   "playerName": "Luna7",
+   "pendingPlayerName": "Luna7",
+   "level": 5,
+   "coins": 90
+  },
+  "afterConfirm": {
+   "playerName": "Luna7",
+   "pendingPlayerName": null
+  }
+ },
+ "playTime": [
+  {
+   "ms": 0,
+   "text": "0 Sek."
+  },
+  {
+   "ms": -5,
+   "text": "0 Sek."
+  },
+  {
+   "ms": 999,
+   "text": "0 Sek."
+  },
+  {
+   "ms": 1000,
+   "text": "1 Sek."
+  },
+  {
+   "ms": 59999,
+   "text": "59 Sek."
+  },
+  {
+   "ms": 60000,
+   "text": "1 Min. 0 Sek."
+  },
+  {
+   "ms": 61500,
+   "text": "1 Min. 1 Sek."
+  },
+  {
+   "ms": 3599999,
+   "text": "59 Min. 59 Sek."
+  },
+  {
+   "ms": 3600000,
+   "text": "1 Std. 0 Min."
+  },
+  {
+   "ms": 3661000,
+   "text": "1 Std. 1 Min."
+  },
+  {
+   "ms": 14523456,
+   "text": "4 Std. 2 Min."
+  },
+  {
+   "ms": 1500000000,
+   "text": "416 Std. 40 Min."
+  }
+ ]
+}
