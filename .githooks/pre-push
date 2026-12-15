@@ -26,6 +26,25 @@ set -e
 
 remote="$1"
 
+# Reine Loeschungen durchlassen. Git meldet je Ref eine Zeile
+# "<lokaler Ref> <lokaler SHA> <entfernter Ref> <entfernter SHA>"; bei
+# `git push origin --delete <zweig>` besteht der lokale SHA nur aus Nullen.
+# Eine Loeschung liefert keinen Build aus - einen Versionssprung oder `verify`
+# zu verlangen, hielt am 2026-12-15 nur das Aufraeumen eines gemergten Zweigs
+# auf und erzwang `--no-verify`.
+nur_loeschungen=1
+hat_refs=0
+while read -r _lokal_ref lokal_sha _entfernt_ref _entfernt_sha; do
+  hat_refs=1
+  case "$lokal_sha" in
+    *[!0]*) nur_loeschungen=0 ;;
+  esac
+done
+if [ "$hat_refs" = 1 ] && [ "$nur_loeschungen" = 1 ]; then
+  echo "pre-push: nur Loeschungen - nichts wird ausgeliefert, keine Pruefung."
+  exit 0
+fi
+
 # In das Repo-Wurzelverzeichnis wechseln - und zwar in Gits normalisierte
 # Schreibweise.
 #

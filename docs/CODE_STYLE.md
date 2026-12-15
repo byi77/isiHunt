@@ -182,14 +182,14 @@ Jedes Glied kann reissen, und keines meldet sich von selbst:
 Jede Bruchstelle sichert sich selbst ab. Keine der Massnahmen verlaesst sich
 darauf, dass jemand daran denkt:
 
-| Wo             | Was                                                                        |
-| -------------- | -------------------------------------------------------------------------- |
-| `pre-commit`   | zaehlt die Patch-Version hoch (`scripts/bump-version.mjs`)                 |
-| `pre-push`     | blockiert bei unveraenderter Version **und** faehrt `npm run verify`       |
-| CI             | prueft den Versionssprung gegen `HEAD~1` — unabhaengig von lokalen Hooks   |
-| Deploy         | faehrt `verify` selbst und bricht ab, statt einen roten Stand auszuliefern |
-| `index.html`   | `no-cache` — die einzige Datei ohne Inhalts-Hash                           |
-| `deploy:check` | fragt den Server, welche Version wirklich liegt                            |
+| Wo             | Was                                                                                                                     |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit`   | zaehlt die Patch-Version hoch (`scripts/bump-version.mjs`)                                                              |
+| `pre-push`     | blockiert bei unveraenderter Version **und** faehrt `npm run verify`; reine Zweig-Loeschungen gehen ohne Pruefung durch |
+| CI             | prueft den Versionssprung gegen `HEAD~1` — unabhaengig von lokalen Hooks                                                |
+| Deploy         | faehrt `verify` selbst und bricht ab, statt einen roten Stand auszuliefern                                              |
+| `index.html`   | `no-cache` — die einzige Datei ohne Inhalts-Hash                                                                        |
+| `deploy:check` | fragt den Server, welche Version wirklich liegt                                                                         |
 
 Zwei Dinge sind daran wesentlich:
 
