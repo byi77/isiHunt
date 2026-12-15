@@ -22,6 +22,10 @@ enum DuelDemo: String, CaseIterable {
     case full
     /// Kein Netz: jeder Aufruf scheitert, Kanaele melden Fehler.
     case offline
+    /// Wie `host`, aber der erste Bot steigt mitten in der Runde aus
+    /// (`left`, dann Presence-Abgang) - zu zweit Sieg durch Aufgabe, mit
+    /// mehr Bots spielen die uebrigen weiter.
+    case leave
 
     static let argument = "-IsiHuntDuelDemo"
 
@@ -41,6 +45,8 @@ private enum DemoTiming {
     /// Punkte je Live-Takt, je Bot leicht verschieden.
     static let scorePerTick: [Double] = [9, 12, 15]
     static let botNames = ["Mira", "Tobi", "Ole"]
+    /// Ab Rundenstart, bis der erste Bot in `leave` aussteigt.
+    static let leaveAfterMs: Double = 12_000
 }
 
 final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
@@ -344,10 +350,17 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self else { return }
             var scores = [Int: Double]()
+            var leaver = self.demo == .leave ? bots.first : nil
+            var remaining = bots
             let timer = Timer.scheduledTimer(withTimeInterval: DemoTiming.liveInterval, repeats: true) { [weak self] timer in
                 guard let self else { return timer.invalidate() }
                 let finished = self.now >= end
-                for (offset, index) in bots.enumerated() {
+                if let index = leaver, self.now >= startAt + DemoTiming.leaveAfterMs {
+                    leaver = nil
+                    remaining.removeAll { $0 == index }
+                    self.botLeaves(index, score: scores[index] ?? 0)
+                }
+                for (offset, index) in bots.enumerated() where remaining.contains(index) {
                     scores[index, default: 0] += DemoTiming.scorePerTick[offset % DemoTiming.scorePerTick.count]
                     self.broadcastToLocal(event: DuelEventName.live, payload: [
                         "playerIndex": .number(Double(index)), "score": .number(scores[index]!),
@@ -356,7 +369,7 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
                 }
                 guard finished else { return }
                 timer.invalidate()
-                self.botsFinish(bots, scores)
+                self.botsFinish(remaining, scores)
             }
             self.lock.withLock { self.botTimers.append(timer) }
         }
@@ -374,6 +387,17 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
             }
             room = current
         }
+    }
+
+    /// Wie `GameScene.abortRun` + `leave()` eines echten Geraets: erst der
+    /// Live-Status `left`, dann verschwindet der Bot aus Presence.
+    private func botLeaves(_ index: Int, score: Double) {
+        broadcastToLocal(event: DuelEventName.live, payload: [
+            "playerIndex": .number(Double(index)), "score": .number(score),
+            "activity": .string(DuelActivity.left.rawValue),
+        ])
+        for channel in liveChannels(lobby: false) { channel.deliver(.presenceLeave(key: String(index))) }
+        log("Bot \(index) steigt aus")
     }
 
     private func stopBots() {

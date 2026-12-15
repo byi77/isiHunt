@@ -309,8 +309,11 @@ struct OnlineDuelView: View {
             }
             ForEach(0..<snapshot.playerCount, id: \.self) { index in
                 let done = snapshot.results.indices.contains(index) && snapshot.results[index] != nil
+                // Auf Aussteiger wird nicht gewartet - sie duerfen nicht wie
+                // "spielt noch" aussehen.
+                let left = !done && snapshot.departedPlayers.contains(index)
                 HStack(spacing: MenuStyle.chipSpacing) {
-                    Image(systemName: done ? "checkmark.circle.fill" : "hourglass")
+                    Image(systemName: done ? "checkmark.circle.fill" : left ? "xmark.circle" : "hourglass")
                         .font(.system(size: OnlineDuelStyle.slotIconSize, weight: .semibold))
                         .foregroundStyle(done ? Color(hex: PaletteHex.success) : Color(hex: PaletteHex.inkDim))
                         .frame(width: OnlineDuelStyle.placeWidth)
@@ -321,7 +324,7 @@ struct OnlineDuelView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(MenuStyle.minTextScale)
                     Spacer(minLength: 0)
-                    Text(done ? OnlineDuelText.finishedMark : OnlineDuelText.playingMark)
+                    Text(done ? OnlineDuelText.finishedMark : left ? OnlineDuelText.leftMark : OnlineDuelText.playingMark)
                         .font(.system(size: PageStyle.cardMetaSize, weight: .medium, design: .rounded))
                         .foregroundStyle(Color(hex: PaletteHex.inkDim))
                 }
@@ -501,6 +504,7 @@ struct OnlineDuelResultView: View {
     }
 
     private var badge: String {
+        if snapshot.wonByForfeit { return OnlineDuelText.forfeitBadge }
         guard let winner = snapshot.winnerIndex else { return OnlineDuelText.draw }
         return OnlineDuelText.winnerBadge(snapshot.label(for: winner))
     }
@@ -513,7 +517,12 @@ struct OnlineDuelResultView: View {
                 verdictTitle(compact: compact)
                 ResultPill(text: badge, icon: snapshot.winnerIndex == nil ? nil : "crown.fill", color: verdictColor,
                            glowing: verdict != .draw)
-                Text(OnlineDuelText.resultSubtitle)
+                // Ohne Gegner gibt es keine naechste Runde zu fragen - statt
+                // dessen steht da, warum das Duell schon vorbei ist.
+                Text(snapshot.wonByForfeit
+                     ? OnlineDuelText.forfeitLine(names: DuelStandings.departedNames(snapshot))
+                     : OnlineDuelText.resultSubtitle)
+                    .multilineTextAlignment(.center)
                     .font(.system(size: MenuStyle.worldDetailSize, weight: .medium, design: .rounded))
                     .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.subtitleAlpha))
                     .padding(.top, MenuStyle.lineSpacing)
@@ -597,14 +606,14 @@ struct OnlineDuelResultView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(MenuStyle.minTextScale)
                 }
-                Text(OnlineDuelText.roundDetail(standing.result))
+                Text(standing.result.map(OnlineDuelText.roundDetail) ?? OnlineDuelText.leftDetail)
                     .font(.system(size: OnlineDuelStyle.standingDetailSize, weight: .medium, design: .rounded))
                     .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
                     .lineLimit(1)
                     .minimumScaleFactor(MenuStyle.minTextScale)
             }
             Spacer(minLength: 0)
-            Text(LeaderboardFormat.number(standing.result.score))
+            Text(standing.result.map { LeaderboardFormat.number($0.score) } ?? OnlineDuelText.leftMark)
                 .font(.system(size: OnlineDuelStyle.standingScoreSize, weight: .heavy, design: .rounded).monospacedDigit())
                 .foregroundStyle(Color(hex: standing.isWinner ? PaletteHex.ink : PaletteHex.inkDim))
         }

@@ -63,6 +63,10 @@ final class MenuScene: SKScene {
     }
 
     override func didMove(to view: SKView) {
+        // SwiftUI praesentiert dieselbe Szene erneut, wenn die Kulisse nach
+        // einem Bildschirmwechsel (Duell-Rematch) eine neue SKView bekommt.
+        // Ein zweites addChild desselben Knotens wirft eine NSException.
+        guard stream.parent == nil else { return }
         addChild(stream)
         stream.zPosition = Depth.stream
         let vignette = SKSpriteNode(texture: Textures.vignette)

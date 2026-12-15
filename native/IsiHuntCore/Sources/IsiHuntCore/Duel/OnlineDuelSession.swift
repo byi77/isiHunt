@@ -62,6 +62,12 @@ public final class OnlineDuelSession {
     private var localActivity = DuelActivity.playing
     private var opponentLastSeenAt: [Int: Double] = [:]
     private var opponentTerminal: Set<Int> = []
+    /// Per Presence verschwunden, aber noch nicht als ausgestiegen belegt:
+    /// Ein App-Wechsel von 2-3 s reisst die Presence genauso wie ein echter
+    /// Ausstieg. Erst die geschlossene Raumabfrage macht daraus einen Abgang.
+    private var presenceGone: Set<Int> = []
+    private var lastRoomClosedCheckAt: Double = 0
+    private var roomClosedCheckRunning = false
     /// Erhoeht sich bei jedem Raumwechsel; spaete Antworten alter Raeume
     /// erkennen sich daran und verfallen.
     private var generation = 0
@@ -333,6 +339,23 @@ public final class OnlineDuelSession {
         }
     }
 
+    /// Ein Presence-Vollabgleich darf Namen bestaetigter Teilnehmer nicht
+    /// loeschen. Wer den Raum verlaesst, schliesst ihn (phase_2_43), und neue
+    /// Plaetze kommen nur oben dazu - jede Position unter `playerCount` bleibt
+    /// also bis zum Ende besetzt. Fehlt sie im Abgleich, ist der Spieler nur
+    /// noch nicht im Kanal: nach dem Rematch wartet er etwa bis zu seinem
+    /// naechsten Raumstatus-Poll im alten Kanal, und der neue meldet bis dahin
+    /// allein den Ausloeser. Ohne diese Regel stand der dann allein in der
+    /// Liste, bis Presence oder Lobbyabfrage ihn korrigierten - oder nie.
+    private func keepingConfirmedNames(_ names: [String?]) -> [String?] {
+        let known = challenge.getState()?.online?.playerNames ?? []
+        return (0..<OnlineDuelConfig.maxPlayerCount).map { index in
+            let incoming = names.indices.contains(index) ? names[index] : nil
+            guard incoming == nil, index < snapshot.playerCount, known.indices.contains(index) else { return incoming }
+            return known[index]
+        }
+    }
+
     private func syncNamesFromChallenge() {
         let names = challenge.getState()?.online?.playerNames ?? []
         snapshot.playerNames = (0..<OnlineDuelConfig.maxPlayerCount).map { names.indices.contains($0) ? names[$0] : nil }
@@ -400,7 +423,8 @@ public final class OnlineDuelSession {
         guard eventGeneration == generation else { return }
         switch event {
         case .playerNames(let names, let isFullSync):
-            challenge.updateOnlinePlayerNames(names, replaceExisting: isFullSync)
+            challenge.updateOnlinePlayerNames(
+                isFullSync ? keepingConfirmedNames(names) : names, replaceExisting: isFullSync)
             if !talentDraftStarted || runStarted { syncNamesFromChallenge() }
         case .talentDraftStarted:
             beginTalentDraft()
@@ -408,8 +432,17 @@ public final class OnlineDuelSession {
             beginRun(startAtServerMs: startAt)
         case .opponentDisconnected(let index):
             if runStarted {
-                guard index != localIndex, !opponentTerminal.contains(index) else { return }
+                guard index != localIndex else { return }
+                // Wer `fertig` gemeldet hat und dann ins Menue geht, hat sein
+                // Ergebnis schon abgegeben - es kommt per Broadcast oder Poll.
+                // Als Ausstieg gezaehlt, gewaenne der andere durch Aufgabe.
+                // Presence allein beweist keinen Ausstieg (App-Wechsel), nur der
+                // geschlossene Raum - bis dahin gilt er als abwesend und wird
+                // weiter erwartet.
+                guard !opponentTerminal.contains(index), !hasResult(index) else { return }
                 markGone(index)
+                presenceGone.insert(index)
+                enqueue { [weak self] in await self?.verifyRoomClosed() }
             } else {
                 notice(.playerLeftLobby)
             }
@@ -424,9 +457,18 @@ public final class OnlineDuelSession {
         case .opponentLiveState(let index, let state):
             guard runStarted, index != localIndex else { return }
             opponentLastSeenAt[index] = scheduler.now()
-            if state.activity == .finished || state.activity == .left { opponentTerminal.insert(index) }
+            presenceGone.remove(index)
+            if state.activity == .finished || state.activity == .left {
+                opponentTerminal.insert(index)
+            } else if snapshot.departedPlayers.contains(index), !snapshot.isComplete {
+                // Der Presence-Abgang war doch nur ein Abriss: Wer wieder
+                // Staende schickt, spielt mit und wird wieder erwartet.
+                snapshot.departedPlayers.remove(index)
+                opponentTerminal.remove(index)
+            }
             snapshot.opponents[index] = DuelOpponentStatus(
                 score: state.score, activity: state.activity, isGone: false, hasReported: true)
+            if state.activity == .left { markDeparted(index) }
         case .opponentReady:
             break
         }
@@ -545,6 +587,8 @@ public final class OnlineDuelSession {
         localScore = 0
         localActivity = .playing
         opponentTerminal = []
+        presenceGone = []
+        lastRoomClosedCheckAt = 0
         let now = scheduler.now()
         opponentLastSeenAt = [:]
         snapshot.opponents = [:]
@@ -553,6 +597,7 @@ public final class OnlineDuelSession {
             snapshot.opponents[index] = DuelOpponentStatus()
         }
         snapshot.results = Array(repeating: nil, count: snapshot.playerCount)
+        snapshot.departedPlayers = []
         snapshot.isComplete = false
         snapshot.winnerIndex = nil
         snapshot.resultsTimedOut = false
@@ -573,6 +618,12 @@ public final class OnlineDuelSession {
         rematchPollTimer = nil
     }
 
+    /// Alle Gegner haben das Duell verlassen, die eigene Runde laeuft aber
+    /// noch. Die Szene beendet sie dann ueber ihren normalen Abschluss -
+    /// `finishRound` mit dem Stand bis hierher -, statt hart abzubrechen:
+    /// So bleibt es ein gewoehnliches Ergebnis, das auch abgegeben wird.
+    public var shouldEndRoundEarly: Bool { snapshot.phase == .running && snapshot.opponentsAllDeparted }
+
     /// Eigener Punktestand waehrend der Runde - geht im 400-ms-Takt raus.
     public func updateLocalScore(_ score: Double) {
         guard snapshot.phase == .running else { return }
@@ -591,6 +642,35 @@ public final class OnlineDuelSession {
         guard snapshot.phase == .running else { return }
         sendLiveState()
         checkOpponentsAlive()
+        // Im Takt der Ergebnisabfrage erneut, falls der Raum erst spaeter
+        // schliesst oder die erste Abfrage am Funkloch scheiterte.
+        if !presenceGone.isEmpty,
+            scheduler.now() - lastRoomClosedCheckAt >= OnlineDuelConfig.resultPollIntervalMs
+        {
+            enqueue { [weak self] in await self?.verifyRoomClosed() }
+        }
+    }
+
+    /// Belegt einen Presence-Abgang: `leave_duel_room` schliesst den Raum, die
+    /// Abfrage liefert danach fuer alle nichts. Ein Netzfehler heisst nur
+    /// "unbekannt" und laesst den Gegner erwartet.
+    private func verifyRoomClosed() async {
+        guard runStarted, !presenceGone.isEmpty, !roomClosedCheckRunning,
+            snapshot.phase == .running || snapshot.phase == .awaitingResults
+        else { return }
+        roomClosedCheckRunning = true
+        defer { roomClosedCheckRunning = false }
+        lastRoomClosedCheckAt = scheduler.now()
+        let current = generation
+        let status = await service.roomStatus(code: snapshot.roomCode, token: participantToken)
+        guard generation == current, case .success(nil) = status else { return }
+        confirmPresenceDepartures()
+    }
+
+    private func confirmPresenceDepartures() {
+        let gone = presenceGone
+        presenceGone = []
+        for index in gone.sorted() { markDeparted(index) }
     }
 
     private func sendLiveState() {
@@ -607,6 +687,28 @@ public final class OnlineDuelSession {
             }
             markGone(index)
         }
+    }
+
+    /// Ein Gegner hat das Duell verlassen, ohne ein Ergebnis abzugeben. Das
+    /// Web wartet auf ihn bis zur Ergebnisfrist (GameScene.ts, HudScene.ts) -
+    /// obwohl `leave_duel_room` den Raum schliesst und von ihm nichts mehr
+    /// kommen kann. Hier zaehlt er als ausgeschieden.
+    private func markDeparted(_ index: Int) {
+        guard runStarted, !snapshot.isComplete, index != localIndex, index >= 0, index < snapshot.playerCount,
+            !snapshot.departedPlayers.contains(index), !hasResult(index)
+        else { return }
+        snapshot.departedPlayers.insert(index)
+        opponentTerminal.insert(index)
+        var status = snapshot.opponents[index] ?? DuelOpponentStatus()
+        status.activity = .left
+        status.isGone = false
+        status.hasReported = true
+        snapshot.opponents[index] = status
+        completeIfSettled()
+    }
+
+    private func hasResult(_ index: Int) -> Bool {
+        snapshot.results.indices.contains(index) && snapshot.results[index] != nil
     }
 
     private func markGone(_ index: Int) {
@@ -658,9 +760,12 @@ public final class OnlineDuelSession {
         defer { resultPollRunning = false }
         let current = generation
         let status = await service.roomStatus(code: snapshot.roomCode, token: participantToken)
-        guard generation == current, snapshot.phase == .awaitingResults, case .success(let room?) = status else {
+        guard generation == current, snapshot.phase == .awaitingResults else { return }
+        if case .success(nil) = status {
+            confirmPresenceDepartures()
             return
         }
+        guard case .success(let room?) = status else { return }
         for index in 0..<room.playerCount where index != localIndex {
             if room.playerResults.indices.contains(index), let result = room.playerResults[index] {
                 applyResult(index, result)
@@ -676,19 +781,48 @@ public final class OnlineDuelSession {
     /// TS `applyOpponentResult`: Broadcast und Polling koennen doppelt
     /// liefern - feste Positionen und der `isComplete`-Waechter fangen das ab.
     private func applyResult(_ index: Int, _ result: DuelRoundResult) {
-        guard !challenge.isComplete(), index >= 0, index < snapshot.playerCount else { return }
+        guard !snapshot.isComplete, !challenge.isComplete(), index >= 0, index < snapshot.playerCount else { return }
         challenge.submitOnlineRound(index, result.challengeRound)
         if snapshot.results.indices.contains(index) { snapshot.results[index] = result }
-        guard challenge.isComplete() else { return }
+        // Ein Ergebnis widerlegt den Ausstieg: Wer abgibt, hat zu Ende gespielt.
+        snapshot.departedPlayers.remove(index)
+        completeIfSettled()
+    }
+
+    /// Fertig, sobald jede Position ein Ergebnis hat oder ausgestiegen ist.
+    /// Die eigene zaehlt nie als ausgestiegen - entschieden wird also erst,
+    /// wenn die eigene Runde abgegeben ist.
+    private func completeIfSettled() {
+        guard !snapshot.isComplete else { return }
+        let allResultsIn = challenge.isComplete()
+        guard allResultsIn
+            || (0..<snapshot.playerCount).allSatisfy({ snapshot.departedPlayers.contains($0) || hasResult($0) })
+        else { return }
         stopResultPolling()
         snapshot.isComplete = true
-        snapshot.winnerIndex = challenge.winnerIndex()
+        // `ChallengeSystem` wertet nur volle Matches; mit Aussteigern
+        // entscheidet dieselbe Regel (eindeutige Hoechstzahl) unter denen,
+        // die abgegeben haben.
+        snapshot.winnerIndex = allResultsIn ? challenge.winnerIndex() : Self.winnerIndex(among: snapshot.results)
+        // Ein Aussteiger hat den Raum geschlossen (phase_2_43), und
+        // `request_duel_rematch` verlangt einen offenen Raum mit allen Ergebnissen.
         snapshot.canRematch = snapshot.playerCount == OnlineDuelConfig.rematchPlayerCount
+            && snapshot.departedPlayers.isEmpty
         if snapshot.phase == .awaitingResults {
             snapshot.phase = .finished
             snapshot.talentDraft = challenge.duelTalentDraft(for: localIndex)
             notice(.none)
         }
+    }
+
+    /// `ChallengeSystem.winnerIndex` fuer ein Teilfeld: eindeutige
+    /// Hoechstzahl gewinnt, Gleichstand an der Spitze heisst kein Sieger.
+    /// Verglichen wird wie dort auf ganzen Punkten.
+    private static func winnerIndex(among results: [DuelRoundResult?]) -> Int? {
+        let scores = results.enumerated().compactMap { index, result in result.map { (index, $0.challengeRound.score) } }
+        guard let best = scores.map(\.1).max() else { return nil }
+        let leaders = scores.filter { $0.1 == best }
+        return leaders.count == 1 ? leaders[0].0 : nil
     }
 
     // MARK: - Rematch
@@ -763,6 +897,7 @@ public final class OnlineDuelSession {
         snapshot.winnerIndex = nil
         snapshot.canRematch = false
         snapshot.resultsTimedOut = false
+        snapshot.departedPlayers = []
         enterLobbyFlow()
     }
 
@@ -807,6 +942,7 @@ public final class OnlineDuelSession {
         lastKnownMatchNumber = OnlineDuelConfig.firstMatchNumber
         opponentLastSeenAt = [:]
         opponentTerminal = []
+        presenceGone = []
         snapshot = DuelSessionSnapshot()
     }
 }

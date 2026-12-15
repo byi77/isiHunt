@@ -170,8 +170,24 @@ public struct DuelSessionSnapshot: Sendable, Equatable {
     public var resultsTimedOut = false
     /// Rematch gibt es nur zu zweit (Serverregel).
     public var canRematch = false
+    /// Wer das Duell waehrend der Runde verlassen hat, ohne ein Ergebnis
+    /// abzugeben: Live-Status `left` oder Presence-Abgang nach der Karenz.
+    /// Auf diese Positionen wird nicht gewartet; sie stehen am Ende hinten.
+    /// Blosses Schweigen (`isGone`) gehoert nicht dazu - ein Funkloch kann
+    /// voruebergehen, ein Ausstieg nicht.
+    public var departedPlayers: Set<Int> = []
 
     public init() {}
+
+    /// Alle anderen haben das Duell verlassen - fuer den Verbliebenen ist die
+    /// Runde damit entschieden, weiterzuspielen haette keinen Gegner mehr.
+    public var opponentsAllDeparted: Bool {
+        playerCount >= OnlineDuelConfig.minPlayersToStart
+            && (0..<playerCount).allSatisfy { $0 == localPlayerIndex || departedPlayers.contains($0) }
+    }
+
+    /// Sieg durch Aufgabe: fertig, und kein Gegner hat bis zum Ende gespielt.
+    public var wonByForfeit: Bool { isComplete && opponentsAllDeparted }
 
     /// Host darf die Talentphase oeffnen.
     public var canStart: Bool {

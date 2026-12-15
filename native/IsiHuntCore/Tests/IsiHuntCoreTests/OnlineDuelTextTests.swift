@@ -68,6 +68,20 @@ struct OnlineDuelTextTests {
         #expect(DuelStandings.scoreGap(snapshot([300, 500, 300, 100], local: 2, winner: 1)) == 400)
     }
 
+    @Test("Aufgabe: Aussteiger teilen sich den letzten Platz, Text nennt sie")
+    func forfeit() {
+        var snap = snapshot([300, nil, 500, nil], local: 0, winner: 2)
+        snap.departedPlayers = [1, 3]
+        let result = DuelStandings.standings(snap)
+        #expect(result.map(\.index) == [2, 0, 1, 3])
+        #expect(result.map(\.place) == [1, 2, 3, 3])
+        #expect(result.map(\.hasLeft) == [false, false, true, true])
+        #expect(!snap.opponentsAllDeparted)
+        #expect(OnlineDuelText.forfeitLine(names: ["Mira"]) == "Mira hat das Duell verlassen - du gewinnst")
+        #expect(OnlineDuelText.forfeitLine(names: ["Mira", "Tobi", "Ole"])
+            == "Mira, Tobi und Ole haben das Duell verlassen - du gewinnst")
+    }
+
     @Test("Urteil: Sieg, Niederlage, geteilter erster Platz")
     func verdict() {
         #expect(DuelStandings.verdict(snapshot([500, 300], local: 0, winner: 0)) == .won)

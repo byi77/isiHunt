@@ -9,6 +9,15 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed — native online duel after the device test (2026-12-15)
+
+- A player who leaves an online duel during the round forfeits: in a two-player duel the remaining player wins at once ("Sieg durch Aufgabe"), with three or four players the leaver is placed last and no longer awaited. A short app switch or network gap does not count as leaving (ADR-0049).
+
+### Fixed
+
+- Keep the opponent in the native room list after a rematch, even when the new duel channel reports only the local player first.
+- Stop the native app from crashing when the menu backdrop is shown again after a rematch.
+
 ### Added — Swift port, phases 4c and 5 (2026-12-14)
 
 - Show the solo, duel and endless leaderboards in a new "Rangliste" tab of the native app.

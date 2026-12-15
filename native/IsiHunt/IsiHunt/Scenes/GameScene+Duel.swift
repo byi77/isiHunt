@@ -24,4 +24,15 @@ extension GameScene {
         }
         hud.setOpponentLines(lines)
     }
+
+    /// Alle Gegner haben das Duell verlassen: Die Runde endet hier ueber den
+    /// gewoehnlichen Abschluss (`endRun` -> `RunFinisher` -> `finishRound`),
+    /// damit der eigene Stand als Ergebnis abgegeben und angezeigt wird.
+    /// Erst in `.running` - wer schon im Countdown allein ist, beendet mit
+    /// dem ersten Spielframe, nicht mitten in der Zaehlung.
+    func endRunIfOpponentsLeft() -> Bool {
+        guard phase == .running, setup.onlineSession?.shouldEndRoundEarly == true else { return false }
+        endRun()
+        return true
+    }
 }

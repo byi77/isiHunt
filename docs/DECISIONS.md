@@ -2326,3 +2326,17 @@ das die App noch nicht ruft) und sind im Web nutzbar; die Codeseite sagt das.
 die Realtime-Verbindung mit Zugangstoken sind erst auf dem Gerät prüfbar.
 Demo-Schalter (`-IsiHuntLeaderboardDemo`, `-IsiHuntDuelDemo`, Code-Demos in
 `-IsiHuntAccountDemo`) gibt es nur im DEBUG-Build.
+
+**Nachtrag (15.12.2026, nach dem Gerätetest).** Verlässt ein Spieler das
+Duell während der Runde, gibt er auf – bewusst anders als im Web, das nur
+„hat verlassen“ zeigt und bis zur Frist auf ein Ergebnis wartet. Zu zweit
+endet die Runde für den Verbliebenen sofort mit „Sieg durch Aufgabe“, zu
+dritt oder viert landet der Aussteiger auf dem letzten Platz und wird nicht
+mehr erwartet. Als Ausstieg zählt nur der Live-Status `left` oder ein
+Presence-Abgang, nach dem `get_duel_room` den Raum als geschlossen meldet
+(`leave_duel_room` schließt ihn); ein App-Wechsel oder Funkloch lässt den
+Raum offen und gilt nur als Abwesenheit. Der Server wertet ein solches
+Match nicht in der Duell-Bestenliste, weil `record_duel_leaderboard_match`
+alle Ergebnisse verlangt. Rematch-Korrekturen aus demselben Test: Namen
+bestätigter Plätze überstehen den Presence-Vollabgleich im neuen Kanal, und
+die Menü-Kulisse baut sich bei erneuter Anzeige nicht doppelt auf.

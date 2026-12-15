@@ -45,6 +45,8 @@ final class FakeDuelServer: @unchecked Sendable {
     private var invitations: [String: Invitation] = [:]
     private var counter = 0
     private(set) var hub = FakeRealtimeHub()
+    /// Funktionen, die dieser Server nicht kennt (alter Stand ohne Migration).
+    var missingFunctions: Set<String> = []
 
     init(clock: ManualDuelScheduler, serverSkewMs: Double = 2_000) {
         self.clock = clock
@@ -56,6 +58,10 @@ final class FakeDuelServer: @unchecked Sendable {
     var serverNow: Double { clock.now() + serverSkewMs }
 
     func room(_ code: String) -> Room? { lock.withLock { rooms[code] } }
+
+    /// Was `leave_duel_room` eines Aussteigers bewirkt, ohne dass dessen
+    /// Kanal mitgeht - fuer den Fall "Presence weg, Raum zu".
+    func closeRoom(_ code: String) { lock.withLock { rooms[code]?.expired = true } }
 
     private func nextHex(_ length: Int) -> String {
         counter += 1
@@ -81,11 +87,17 @@ final class FakeDuelServer: @unchecked Sendable {
 
     struct Rejection: Error { let message: String; let code: String? }
 
+    /// `duel_result_grace()` aus phase_2_46.
+    static let resultGraceMs: Double = 10 * 60 * 1_000
+
     // MARK: - RPC
 
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     func handle(_ function: String, _ params: [String: RawJSON], caller: String) throws -> RawJSON {
         try lock.withLock {
+            if missingFunctions.contains(function) {
+                throw Rejection(message: "Could not find the function public.\(function)", code: "PGRST202")
+            }
             let code = params["p_code"]?.stringValue ?? ""
             let token = params["p_participant_token"]?.stringValue ?? ""
             func reject(_ message: String, _ code: String? = "P0001") -> Rejection { Rejection(message: message, code: code) }
@@ -260,7 +272,11 @@ final class FakeDuelServer: @unchecked Sendable {
                 return .string(Self.iso(start))
 
             case "submit_duel_result":
-                var room = try liveRoom()
+                // phase_2_46: Ein verlassener (abgelaufener) Raum nimmt nach dem
+                // Start noch Ergebnisse an - nur Lobby und Status sind sofort zu.
+                guard var room = rooms[code],
+                    !room.expired || room.startAt.map({ serverNow < $0 + Self.resultGraceMs }) == true
+                else { throw reject("Duell nicht gefunden oder abgelaufen") }
                 let index = try slot(room)
                 guard room.startAt != nil else { throw reject("Duell noch nicht gestartet") }
                 room.participants[index]?.result = params["p_result"]

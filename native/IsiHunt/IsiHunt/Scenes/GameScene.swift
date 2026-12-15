@@ -273,6 +273,7 @@ final class GameScene: SKScene, SKSceneLocating {
             updateSpawning(deltaMs: delta)
             frameStats.record(rawMs: frame.raw)
             updateDuelLive(deltaMs: delta)
+            if endRunIfOpponentsLeft() { return }
             updateTimer(deltaMs: delta)
         case .ended:
             updateLinger(deltaMs: delta)

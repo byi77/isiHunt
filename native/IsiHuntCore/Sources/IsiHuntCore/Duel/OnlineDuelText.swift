@@ -119,6 +119,20 @@ public enum OnlineDuelText {
 
     public static func winnerBadge(_ label: String) -> String { "\(label) gewinnt" }
 
+    /// Markierung eines Aussteigers - in der Warteliste wie in der Platzierung.
+    public static let leftMark = "verlassen"
+    public static let leftDetail = "Hat das Duell verlassen"
+    public static let forfeitBadge = "Sieg durch Aufgabe"
+
+    /// Untertitel, wenn alle Gegner ausgestiegen sind: `Mira hat das Duell
+    /// verlassen - du gewinnst`.
+    public static func forfeitLine(names: [String]) -> String {
+        let joined = names.count > 1
+            ? names.dropLast().joined(separator: ", ") + " und " + (names.last ?? "") : names.first ?? ""
+        let verb = names.count > 1 ? "haben" : "hat"
+        return "\(joined) \(verb) das Duell verlassen - du gewinnst"
+    }
+
     public static func rematchSubtitle(code: String) -> String { "Der Raum bleibt offen: \(code)" }
 
     public static func points(_ value: Double) -> String { "\(LeaderboardFormat.number(value)) Punkte" }
@@ -181,9 +195,13 @@ public struct DuelStanding: Sendable, Equatable {
     public let index: Int
     /// 1-basiert; gleiche Punkte teilen sich den Platz (1, 1, 3).
     public let place: Int
-    public let result: DuelRoundResult
+    /// `nil` bei einem Aussteiger - er hat nichts abgegeben.
+    public let result: DuelRoundResult?
     public let isLocal: Bool
     public let isWinner: Bool
+
+    /// Hat das Duell waehrend der Runde verlassen.
+    public var hasLeft: Bool { result == nil }
 }
 
 /// Platzierung und Urteil aus einem fertigen Duell.
@@ -208,7 +226,21 @@ public enum DuelStandings {
                 index: entry.0, place: place, result: entry.1, isLocal: entry.0 == snapshot.localPlayerIndex,
                 isWinner: entry.0 == snapshot.winnerIndex))
         }
+        // Aussteiger teilen sich den letzten Platz hinter allen, die zu Ende
+        // gespielt haben - ohne Ergebnis gibt es nichts, wonach sie zu ordnen waeren.
+        let departed = snapshot.departedPlayers
+            .filter { snapshot.results.indices.contains($0) && snapshot.results[$0] == nil }.sorted()
+        for index in departed {
+            standings.append(DuelStanding(
+                index: index, place: sorted.count + 1, result: nil, isLocal: index == snapshot.localPlayerIndex,
+                isWinner: false))
+        }
         return standings
+    }
+
+    /// Namen der Aussteiger in Slot-Reihenfolge - fuer `forfeitLine`.
+    public static func departedNames(_ snapshot: DuelSessionSnapshot) -> [String] {
+        snapshot.departedPlayers.sorted().map { snapshot.label(for: $0) }
     }
 
     /// Sieg nur mit eindeutigem Sieger; wer sich den ersten Platz teilt,
