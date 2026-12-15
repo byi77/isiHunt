@@ -80,6 +80,17 @@ Familie und Freunde startet **erst**, wenn
 Erst dann erteilt der Nutzer die Freigabe zum Beta-Release (N-15). Der frühere
 Plan „TestFlight vorgezogen vor 4c“ ist damit aufgehoben.
 
+**Nachtrag des Nutzers (2026-12-15):** Der neue Name (N-01, N-02) kommt erst
+**unmittelbar vor der Beta** — wenn der native Umbau, die Fehlerbehebung sowie
+Balance- und Levelumbau abgeschlossen sind und der Nutzer mit dem Spiel an sich
+zufrieden ist. Weil Impressum, Datenschutzerklärung und Store-Angaben den Namen
+tragen, werden N-03 bis N-12 erst nach N-02 endgültig abgeschlossen.
+
+**„isiHunt“ ist bis dahin der Codename der Entwicklung** (Festlegung des
+Nutzers, 2026-12-15). Er bleibt in Code, Doku, Texten und Assets unverändert
+stehen; niemand benennt vorab etwas um oder baut Vorarbeit für den neuen
+Namen ein. Die Umbenennung geschieht gesammelt in N-02.
+
 **Apple Developer Program:** wieder aktiv (bestätigt vom Nutzer am
 2026-12-15). Die Mitgliedschaft blockiert nichts mehr.
 
@@ -89,12 +100,18 @@ Gewerbe- und Steuerfragen klärt ein Steuerberater.
 
 ### Reihenfolge
 
-1. **N-01, N-02** — Name und Umbenennung (vor jedem App-Store-Connect-Eintrag)
-2. **N-03 bis N-12** — Recht und Apple-Auflagen
-3. **N-13** — Gerätetest gegen den echten Server
-4. **N-14** — App in App Store Connect anlegen, erster Upload
-5. **N-15** — Freigabe durch den Nutzer, TestFlight-Beta für Familie und Freunde
-6. **N-16 bis N-19** — Welten, Bonusrunden, Monetarisierung, App Store
+1. **N-13** — Gerätetest gegen den echten Server, gefundene Fehler beheben
+2. **N-16** — Welten, Balance und Levelspiel umbauen
+3. **N-17** — Bonusrunden und Laufeffekte nativ
+4. **Gate:** Der Nutzer ist mit dem Spiel an sich zufrieden.
+5. **N-01, N-02** — Name und Umbenennung (pre-beta, vor jedem
+   App-Store-Connect-Eintrag)
+6. **N-18, dann N-03 bis N-12** — Monetarisierung entscheiden (bestimmt
+   Händlerstatus und Impressumspflicht), dann Recht und Apple-Auflagen mit dem
+   neuen Namen abschließen
+7. **N-14** — App in App Store Connect anlegen, erster Upload
+8. **N-15** — Freigabe durch den Nutzer, TestFlight-Beta für Familie und Freunde
+9. **N-19** — App Store
 
 ### N-01 — Neuen Namen festlegen und Markenrecherche
 
@@ -259,10 +276,10 @@ Versionsschema klären: `MARKETING_VERSION` 0.2, Build-Nummer = Repo-Version
 
 Vorbedingung: N-01 bis N-14 erledigt.
 
-### N-16 — Welten spürbar unterschiedlich machen
+### N-16 — Welten, Balance und Levelspiel umbauen
 
 - [ ] **Entscheiden, ob die Welten bleiben, und ihnen einen echten Mehrwert
-  geben.**
+  geben; Balance und Levelanreiz darauf abstimmen.**
 
 Befund vom 2026-12-15 (Code gelesen, nicht gespielt):
 
@@ -1779,7 +1796,7 @@ Priorität, Abhängigkeit und Abnahme.
 | Welten unter dem eigenen Level sperren | **verworfen** | Gemeinsames Spielen und Duell bleiben möglich; höhere Welten motivieren über Belohnung. |
 | Duell-Link als erster Netzwerkweg | **übersprungen** | Direkte Einladung, Raumcode/Realtime und 2–4-Spieler-Lobby sind der aktuelle Netzwerkweg. |
 | Öffentliche Bestenliste | **nicht freigegeben** | Familienkreis bleibt der aktuelle Scope; Datenschutz/Moderation ist ein Gate. |
-| TestFlight für Familie und Freunde | **entschieden 2026-12-15** | Erst nach Umbenennung und vollständigem Rechts-/Apple-Gate (N-01 bis N-12) und ausdrücklicher Freigabe des Nutzers. |
+| TestFlight für Familie und Freunde | **entschieden 2026-12-15** | Erst nach Spielumbau (N-13, N-16, N-17), Zufriedenheit des Nutzers mit dem Spiel, Umbenennung und vollständigem Rechts-/Apple-Gate (N-01 bis N-12) und ausdrücklicher Freigabe des Nutzers. |
 | Dynamic Island im Web | **nicht möglich** | Native Live Activity erst in Phase 6. |
 | Boosts mit Leistungsänderung | **zurückgestellt** | Keine Vorteile, die Score-/Ranked-Vergleiche verfälschen. |
 | Service Worker | **nicht automatisch bauen** | Erst Update-/Offline-Bedarf auf echten Geräten belegen. |

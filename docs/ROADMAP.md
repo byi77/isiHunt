@@ -19,17 +19,21 @@ steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
 **Beta-Gate (Entscheidung 2026-12-15):** Die TestFlight-Beta fuer Familie und
 Freunde startet erst nach Umbenennung und vollstaendigem Rechts- und
 Apple-Gate und nach ausdruecklicher Freigabe des Nutzers. Der fruehere Plan
-"TestFlight vorgezogen vor 4c" ist aufgehoben. Aufgaben im Detail:
-`TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
+"TestFlight vorgezogen vor 4c" ist aufgehoben. Der neue Name kommt erst
+unmittelbar vor der Beta, wenn Umbau, Fehlerbehebung, Balance und Levelspiel
+abgeschlossen sind und der Nutzer mit dem Spiel zufrieden ist. Bis dahin ist
+"isiHunt" der Codename der Entwicklung und bleibt ueberall unveraendert. Aufgaben im
+Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
 
-- [ ] Neuer Name: Markenrecherche, Bundle-ID vor dem ersten App-Store-Connect-Eintrag festlegen, Umbenennung umsetzen (N-01, N-02)
-- [ ] Recht und Apple-Auflagen: Impressum, vollstaendige Datenschutzerklaerung, DPA mit Supabase, Support-URL und Kontakt, Moderation der Spielernamen (Apple 1.2), Alter und Altersfreigabe, Herkunft der Grafiken, Datenschutzangaben gegenueber Apple, EU-Haendlerstatus, Login-Limit/Admin-Konto/Demo-Konto (N-03 bis N-12)
-- [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App und App-Web, Konto loeschen mit Wegwerfkonto (N-13)
+- [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App und App-Web, Konto loeschen mit Wegwerfkonto; gefundene Fehler beheben (N-13)
+- [ ] Welten, Balance und Levelspiel umbauen - Entscheidung zwischen fuenf Welten mit eigener Regel und Beute, zehn Welten mit eigener Regel oder einer Arena (N-16)
+- [ ] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen (N-17)
+- [ ] Gate: Nutzer ist mit dem Spiel an sich zufrieden
+- [ ] Pre-Beta: neuer Name - Markenrecherche, Bundle-ID vor dem ersten App-Store-Connect-Eintrag festlegen, Umbenennung umsetzen (N-01, N-02)
+- [ ] Monetarisierung entscheiden (Kaufpreis, In-App-Kauf, keine Werbung empfohlen; Gewerbe/Steuern mit Steuerberater) (N-18)
+- [ ] Recht und Apple-Auflagen mit dem neuen Namen abschliessen: Impressum, vollstaendige Datenschutzerklaerung, DPA mit Supabase, Support-URL und Kontakt, Moderation der Spielernamen (Apple 1.2), Alter und Altersfreigabe, Herkunft der Grafiken, Datenschutzangaben gegenueber Apple, EU-Haendlerstatus, Login-Limit/Admin-Konto/Demo-Konto (N-03 bis N-12)
 - [ ] App in App Store Connect, erster Upload (`npm run ios:testflight`), Beta-Pruefung (N-14)
 - [ ] Freigabe durch den Nutzer, TestFlight fuer Familie und Freunde per oeffentlichem Link (N-15)
-- [ ] Welten spuerbar unterschiedlich machen - Entscheidung zwischen fuenf Welten mit eigener Regel und Beute, zehn Welten mit eigener Regel oder einer Arena (N-16)
-- [ ] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen (N-17)
-- [ ] Monetarisierung entscheiden (Kaufpreis, In-App-Kauf, keine Werbung empfohlen; Gewerbe/Steuern mit Steuerberater) (N-18)
 - [ ] Phase 6: serverseitige Zeitsperre fuer Endlos-Runden, App Store (N-19)
 
 ### Erste Jagd und Weltziele (2026-09-25)
