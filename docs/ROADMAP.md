@@ -1,6 +1,6 @@
 # Roadmap — isiHunt
 
-**Stand:** 2026-09-25 · Produktstand siehe `package.json` · Die detaillierte und verbindliche Aufgabenreihenfolge
+**Stand:** 2026-12-15 · Produktstand siehe `package.json` · Die detaillierte und verbindliche Aufgabenreihenfolge
 steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
 
 ### Umzug nach Swift (ADR-0043)
@@ -11,18 +11,26 @@ steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
 - [x] Phase 3: Menues in SwiftUI im Stil D: Hauptmenue, Talente, Shop, Sammlung, Erfolge, Optionen, Endlos, Tageslauf, Bot-Duell, Ergebnis (2026-12-11)
 - [x] Phase 4a: Konto ueber `supabase-swift` - Anmelden/Registrieren mit Name und PIN, Sitzung im Schluesselbund, Fortschritt vom Server lesen (ADR-0046) (2026-12-11)
 - [x] Phase 4b: Fortschritt hochladen - Outbox je Konto, Runden, Talente, Shop, Tages- und Bot-Bonus, Bestwert, Login-Bonus (ADR-0047) (2026-12-11)
-- [ ] TestFlight vorgezogen (vor 4c), fuer Familie und Freunde per oeffentlichem Link
-  - [x] Konto loeschen in der App (ADR-0048, Migration 2.73 eingespielt) (2026-12-11)
-  - [x] Versionsnummer in der App, Build-Nummer = Repo-Version (2026-12-11)
-  - [x] Datenschutzseite `public/datenschutz.html`, verlinkt in den Optionen (2026-12-11)
-  - [x] Pruefung vor externen Testern: Privacy-Manifest, Lizenzseite, Datenschutzseite ergaenzt, Endlos-Rekord beim Abmelden geleert, Auth-Rate-Limit 5/min (2026-12-11)
-  - [ ] App in App Store Connect, erster Upload (`npm run ios:testflight`), Beta-Pruefung, oeffentlicher Link
-- [ ] Vor App Store / breiter Verteilung (aus der Pruefung vom 2026-12-11): Filter und Meldeweg fuer Spielernamen (Apple 1.2), serverseitige Zeitsperre fuer Endlos-Runden (Outbox-Nachlieferung beachten), Admin-Konto mit langem Passwort, DPA mit Supabase, Impressum, Markenrecherche "isiHunt"
 - [x] Phase 4c: Bestenlisten (Tab Rangliste), Profil mit Namensaenderung, Belohnungscodes ueber `redeem-reward-code` (2026-12-14)
 - [x] Phase 5: Online-Duell - Lobby, Raum fuer 2-4, Talentphase, Runde mit Live-Stand, Ergebnis, Rematch; Nachrichten wie im Web (ADR-0049) (2026-12-14)
-- [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App und App-Web, Konto loeschen mit Wegwerfkonto
-- [ ] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen
-- [ ] Phase 6: TestFlight und App Store
+- [x] Vorarbeit fuer externe Tester: Konto loeschen (ADR-0048, Migration 2.73), Versionsnummer in der App, Datenschutzseite, Privacy-Manifest, Lizenzseite, Endlos-Rekord beim Abmelden geleert (2026-12-11)
+- [x] Apple Developer Program wieder aktiv (2026-12-15)
+
+**Beta-Gate (Entscheidung 2026-12-15):** Die TestFlight-Beta fuer Familie und
+Freunde startet erst nach Umbenennung und vollstaendigem Rechts- und
+Apple-Gate und nach ausdruecklicher Freigabe des Nutzers. Der fruehere Plan
+"TestFlight vorgezogen vor 4c" ist aufgehoben. Aufgaben im Detail:
+`TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
+
+- [ ] Neuer Name: Markenrecherche, Bundle-ID vor dem ersten App-Store-Connect-Eintrag festlegen, Umbenennung umsetzen (N-01, N-02)
+- [ ] Recht und Apple-Auflagen: Impressum, vollstaendige Datenschutzerklaerung, DPA mit Supabase, Support-URL und Kontakt, Moderation der Spielernamen (Apple 1.2), Alter und Altersfreigabe, Herkunft der Grafiken, Datenschutzangaben gegenueber Apple, EU-Haendlerstatus, Login-Limit/Admin-Konto/Demo-Konto (N-03 bis N-12)
+- [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App und App-Web, Konto loeschen mit Wegwerfkonto (N-13)
+- [ ] App in App Store Connect, erster Upload (`npm run ios:testflight`), Beta-Pruefung (N-14)
+- [ ] Freigabe durch den Nutzer, TestFlight fuer Familie und Freunde per oeffentlichem Link (N-15)
+- [ ] Welten spuerbar unterschiedlich machen - Entscheidung zwischen fuenf Welten mit eigener Regel und Beute, zehn Welten mit eigener Regel oder einer Arena (N-16)
+- [ ] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen (N-17)
+- [ ] Monetarisierung entscheiden (Kaufpreis, In-App-Kauf, keine Werbung empfohlen; Gewerbe/Steuern mit Steuerberater) (N-18)
+- [ ] Phase 6: serverseitige Zeitsperre fuer Endlos-Runden, App Store (N-19)
 
 ### Erste Jagd und Weltziele (2026-09-25)
 

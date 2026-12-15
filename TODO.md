@@ -1,6 +1,7 @@
 # TODO — Arbeitsplan und Produkt-Audit
 
-**Stand:** 2026-09-24
+**Stand:** 2026-12-15 (Abschnitt „Native App: Beta-Gate“ neu; Phasen 0–6
+darunter im Stand vom 2026-09-24, ergänzt um Verweise)
 **Repository-/Live-Version:** siehe `package.json` und `version.json`; der
 ausgelieferte Stand wird erst nach einem Deploy als live bestätigt.
 **Verbindliche Arbeitsreihenfolge:** die Phasen und Prioritäten in dieser Datei
@@ -62,6 +63,275 @@ Für eine Geräte- oder Backendaufgabe zusätzlich:
 4. Fehler, die nur vermutet und nicht reproduziert wurden, werden als
    **unbestätigt** dokumentiert.
 
+## Native App: Beta-Gate (Stand 2026-12-15)
+
+Seit ADR-0043 ist die native iOS-App (`native/IsiHunt`, `native/IsiHuntCore`)
+der Hauptweg; das Web ist eingefroren. Phasen 1 bis 5 des Swift-Umzugs sind
+gebaut (`docs/ROADMAP.md`, „Umzug nach Swift“). Dieser Abschnitt ist ab jetzt
+die führende Stelle für alles bis zur ersten externen Beta; die Web-Phasen
+weiter unten gelten nur noch, wo sie hierher verweisen.
+
+**Verbindliche Entscheidung des Nutzers (2026-12-15):** Die TestFlight-Beta für
+Familie und Freunde startet **erst**, wenn
+
+1. der neue Name feststeht und vollständig umgesetzt ist (N-01, N-02) und
+2. alles Rechtliche inklusive der Apple-Auflagen erledigt ist (N-03 bis N-12).
+
+Erst dann erteilt der Nutzer die Freigabe zum Beta-Release (N-15). Der frühere
+Plan „TestFlight vorgezogen vor 4c“ ist damit aufgehoben.
+
+**Apple Developer Program:** wieder aktiv (bestätigt vom Nutzer am
+2026-12-15). Die Mitgliedschaft blockiert nichts mehr.
+
+Grundlage ist die Bestandsaufnahme vom 2026-12-15 (nur gelesen, nichts
+geändert). Rechtliche Einschätzungen darin sind keine Rechtsberatung;
+Gewerbe- und Steuerfragen klärt ein Steuerberater.
+
+### Reihenfolge
+
+1. **N-01, N-02** — Name und Umbenennung (vor jedem App-Store-Connect-Eintrag)
+2. **N-03 bis N-12** — Recht und Apple-Auflagen
+3. **N-13** — Gerätetest gegen den echten Server
+4. **N-14** — App in App Store Connect anlegen, erster Upload
+5. **N-15** — Freigabe durch den Nutzer, TestFlight-Beta für Familie und Freunde
+6. **N-16 bis N-19** — Welten, Bonusrunden, Monetarisierung, App Store
+
+### N-01 — Neuen Namen festlegen und Markenrecherche
+
+- [ ] **Namen wählen und Kollisionen prüfen, bevor irgendetwas umbenannt wird.**
+
+Recherche in DPMA, EUIPO (und ggf. USPTO) sowie Namenssuche im App Store. Erst
+danach die Bundle-ID festlegen: Heute ist es `io.github.byi77.isihunt.native`
+(`native/IsiHunt/IsiHunt.xcodeproj/project.pbxproj`). **Nach dem Anlegen in
+App Store Connect ist sie nicht mehr änderbar** — deshalb vor N-14 entscheiden.
+Auch das Präfix `io.github.byi77` hängt am GitHub-Namen und ist ein Kandidat.
+
+**Abnahme:** Name, Bundle-ID und Recherche-Ergebnis mit Datum dokumentiert.
+
+### N-02 — Umbenennung vollständig umsetzen
+
+- [ ] **Sichtbaren Namen überall ersetzen, interne Schlüssel bewusst belassen.**
+
+Umbenennen: Anzeigename (`INFOPLIST_KEY_CFBundleDisplayName`), App-Icon und
+Logo (`public/assets/isihunt-logo-v2.png`, `AppIcon-1024.png` — Schriftzug
+ungeprüft), UI-Texte, Datenschutz- und Impressumsseite, Web-Manifest,
+`index.html`-Titel, README und Doku. Optional Xcode-Projekt, Target, Scheme und
+Paket `IsiHuntCore` (rund 300 Fundstellen, rein mechanisch).
+
+Repo- bzw. Pages-Umbenennung ändert `https://byi77.github.io/isiHunt/`; die URL
+steht in `native/IsiHunt/IsiHunt/Config/LegalLinks.swift`, in
+`scripts/check-deploy.mjs` und im `/finish`-Skill und müsste in App Store Connect
+mitziehen. Ob die alte Pages-URL umleitet, ist ungeprüft.
+
+**Nicht umbenennen** (ohne Migration ginge Spielstand verloren bzw. bricht das
+eingefrorene Web): `isihunt.*`-Schlüssel in `localStorage`/`UserDefaults`
+(z. B. `isihunt.save.v1`, `isihunt.progress-events.v2.*`,
+`isiHunt.native.endlessRecord`), die Tabelle `isihunt_schema_state` und das
+Setting `isihunt_allow_test_reset`.
+
+Aufräumen: Das Capacitor-Altprojekt (`ios/`, `capacitor.config.ts`,
+`codemagic.yaml`) trägt eine andere Bundle-ID (`io.github.byi77.isihunt`) und
+ist durch ADR-0043 überholt.
+
+**Abnahme:** Kein sichtbares „isiHunt“ mehr in App, Store-Texten und
+Rechtstexten; Spielstand übersteht ein Update.
+
+### N-03 — Impressum
+
+- [ ] **Echtes Impressum anlegen und verlinken.**
+
+Heute gibt es nur eine Danke-Karte „IMPRESSUM / PROGRAMMIERT VON BYI77“
+(`native/IsiHunt/IsiHunt/UI/SettingsPage.swift:99-108`,
+`src/ui/SettingsView.ts:148-155`). Benötigt: eigene Seite mit Name,
+ladungsfähiger Anschrift und E-Mail, verlinkt in App, Web und im
+App-Store-Eintrag. Vorher klären, welche Anschrift öffentlich werden soll
+(siehe auch N-11).
+
+### N-04 — Datenschutzerklärung vervollständigen
+
+- [ ] **`public/datenschutz.html` um die fehlenden Pflichtangaben ergänzen.**
+
+Gefunden am 2026-12-15:
+
+- Verantwortlicher ohne Postanschrift.
+- Server- und Zugriffslogs (Supabase, GitHub Pages): Rechtsgrundlage
+  (Art. 6 Abs. 1 lit. f) und Speicherdauer fehlen.
+- Zuständige Aufsichtsbehörde nicht benannt.
+- Hinweis, ob die Angaben erforderlich sind, fehlt; ebenso „keine
+  automatisierte Entscheidung“.
+- Drittland-Garantien nur pauschal („DPF beziehungsweise SCC“).
+- Auftragsverarbeiter nicht als solche benannt (hängt an N-05).
+- **Ungeprüft:** ob das Supabase-Projekt wirklich in `eu-west-1` liegt — im
+  Dashboard nachsehen, nicht aus der eigenen Datenschutzseite ableiten.
+- Neuer Name und neue URL aus N-02.
+
+### N-05 — Auftragsverarbeitung mit Supabase
+
+- [ ] **DPA mit Supabase abschließen und in der Datenschutzerklärung nennen.**
+
+### N-06 — Support-URL und Kontakt in der App
+
+- [ ] **Support-Seite anlegen und in den Optionen verlinken.**
+
+App Store Connect verlangt eine Support-URL; in der App gibt es heute keinen
+Kontakt- oder Support-Link. Der Kontaktweg dient zugleich N-07.
+
+### N-07 — Spielernamen moderieren (Apple-Richtlinie 1.2)
+
+- [ ] **Filter, Melden, Blockieren und Reaktionsweg für öffentliche Namen.**
+
+Namen sind in Bestenliste und Online-Duell öffentlich. Heute gibt es nur die
+Zeichenregel (`supabase/phase_2_34_player_name_rules.sql`: ASCII, max. 16
+Zeichen, max. 4 Ziffern), keinen Schimpfwort- oder Reserviert-Filter, kein
+Melden, kein Blockieren. Kein Freitext-Chat im Duell — das mindert das Risiko.
+Benötigt: serverseitige Sperrliste, Melden eines Spielers bzw. Eintrags,
+Blockieren, veröffentlichter Kontakt, dokumentierte Reaktion auf Meldungen.
+Admin-Skripte zum Umbenennen existieren bereits
+(`supabase/rename_leaderboard_name.sql`). Ersetzt den Moderationsteil von
+P4-08.
+
+### N-08 — Alter, Minderjährige und Altersfreigabe
+
+- [ ] **Alterskonzept entscheiden und die Altersfreigabe in App Store Connect
+  festlegen.**
+
+Heute nur der Satz „ab 16, sonst Zustimmung der Eltern“
+(`public/datenschutz.html`), keine Abfrage. Die Testgruppe umfasst Kinder.
+Fragebogen in App Store Connect (nutzergenerierte Inhalte, Online-Duell)
+bewusst beantworten.
+
+### N-09 — Herkunft der Grafiken belegen
+
+- [ ] **Quelle und Lizenz für Logo, Planetenbilder und App-Icon dokumentieren.**
+
+`docs/COSMETIC_ASSETS.md` deckt nur die CC0-Schiffe und Flammen ab; Logo,
+Planeten-WebPs und App-Icon haben keinen Herkunftsnachweis. Audio ist
+dokumentiert (`docs/SOUND_ASSETS.md`, ADR-0045); dort fehlt nur die
+Lizenzdatei des Qwen3-TTS-Modells im Repo.
+
+### N-10 — Datenschutzangaben gegenüber Apple
+
+- [ ] **Privacy-Manifest und App-Datenschutz-Labels abgleichen.**
+
+`PrivacyInfo.xcprivacy` deklariert UserID und GameplayContent sowie die
+Required-Reason-APIs (UserDefaults, SystemBootTime). Zu prüfen: IP-Adresse und
+Logs bei Supabase, Manifeste der Swift-Pakete, und die Labels in App Store
+Connect passend dazu eintragen.
+
+### N-11 — EU-Händlerstatus (DSA) entscheiden
+
+- [ ] **In App Store Connect angeben, ob „Händler“ oder nicht.**
+
+Als Händler zeigt Apple Adresse, Telefon und E-Mail öffentlich im EU-App-Store;
+Apps ohne Angabe wurden ab Februar 2025 aus dem EU-Store entfernt. Ohne
+Einnahmen (N-18) ist „kein Händler“ naheliegend; mit Monetarisierung praktisch
+sicher Händler. Hängt an N-18 und N-03.
+
+### N-12 — Sicherheit und Zugang für Apples Prüfung
+
+- [ ] **Login-Limit belegen, Admin-Konto härten, Demo-Konto vorbereiten.**
+
+- Auth-Rate-Limit „5/min“ steht nur in `docs/ROADMAP.md`; im
+  Supabase-Dashboard prüfen und belegen. Die PIN ist 6-stellig (10^6
+  Möglichkeiten) und ohne Limit angreifbar.
+- Admin-Konto mit langem Passwort (offen laut Roadmap, Stand unbelegt).
+- Demo-Konto und Prüfhinweise für Apples Beta- und App-Review.
+
+### N-13 — Gerätetest gegen den echten Server
+
+- [ ] **Phasen 4c und 5 auf dem iPhone gegen Supabase abnehmen.**
+
+Bestenlisten, Umbenennen und Anmelden mit neuem Namen, Code einlösen,
+Online-Duell App–App und App–Web, Konto löschen mit Wegwerfkonto
+(ADR-0049: „auf dem Gerät gegen echten Server ungeprüft“).
+
+### N-14 — App Store Connect und erster Upload
+
+- [ ] **App anlegen (mit finaler Bundle-ID aus N-01), erster Upload per
+  `npm run ios:testflight`, Beta-App-Review.**
+
+Versionsschema klären: `MARKETING_VERSION` 0.2, Build-Nummer = Repo-Version
+(z. B. 0.1.446).
+
+### N-15 — Freigabe und Beta für Familie und Freunde
+
+- [ ] **Nutzer erteilt die Freigabe; danach öffentlicher TestFlight-Link.**
+
+Vorbedingung: N-01 bis N-14 erledigt.
+
+### N-16 — Welten spürbar unterschiedlich machen
+
+- [ ] **Entscheiden, ob die Welten bleiben, und ihnen einen echten Mehrwert
+  geben.**
+
+Befund vom 2026-12-15 (Code gelesen, nicht gespielt):
+
+- Spawn-Takt (620 ms), Seltenheitsgewichte (34/28/20/11/5,5/1,5),
+  Relikt-Tempo, Radien, Laufzeit, Serienregel und Coins je Run sind in allen
+  zehn Welten identisch.
+- Nur vier Modifikator-Typen (`inertia`, `short_lived`, `blink`,
+  `rare_bonus`), ab Welt 6 wiederholt; nur zwei Hindernistypen (`brake`,
+  `penalty`). Spätere Welten drehen nur an `difficultyScale` (1,03 → 1,70).
+- Belohnung ist reiner Faktor: Punkte ×1 → ×2,4, XP ×1 → ×1,8. Kein Relikt,
+  Item, Talent oder Shop-Artikel ist an eine Welt gebunden; einziger
+  Weltanreiz sind die 30 Sterne (einmalig 1.590 Coins).
+- Fünf `plannedModifier`-Texte versprechen mehr, als der Code tut
+  (Mondschmiede, Sturmgrenze, Lichtkern, Horizonttor, Sonnenkrone).
+- ADR-0034 hält selbst fest: „die Welten blieben inhaltlich gleich“.
+- Nativ gibt es nur fünf Planetenbilder; ab Welt 6 wiederholen sie sich.
+- Die ID der vierten Welt ist noch der Platzhalter `__LEERENBLÜTE__`.
+
+Vorgeschlagene Varianten (Entscheidung offen):
+
+- **A (empfohlen):** fünf Welten mit je einer eigenen Regel und eigener Beute
+  — z. B. Eisring Gleiten + eingefrorene Relikte, Glutnebel Lava-Zonen,
+  Nullsektor Schwerkraftriss und Portale, Sonnenkrone Sonnenwind; dazu Weltrang,
+  welt-eigene Relikte in der Sammlung und Kosmetik für drei Sterne. Welt-IDs
+  bleiben für Web und Server erhalten; die übrigen fünf ausblenden.
+- **B:** alle zehn behalten und jeder eine eigene Regel geben (etwa doppelter
+  Aufwand).
+- **C:** Welten abschaffen, eine Arena mit täglich wechselnder Regel.
+
+Zusammen mit N-16 die Rangliste pro Welt führen (P4-05).
+
+### N-17 — Bonusrunden und Laufeffekte nativ
+
+- [ ] **`boosted-run` und Laufeffekte in der App anwenden, Boost-Guthaben
+  anzeigen.**
+
+### N-18 — Monetarisierung entscheiden
+
+- [ ] **Entscheiden, ob und wie die App Geld einbringen soll.**
+
+Optionen (Stand 2026-12-15):
+
+- **Kaufpreis:** einfach, ohne Datenschutzfolgen; senkt die Downloads stark.
+  Apple behält im Small Business Program 15 %.
+- **Werbung:** nicht empfohlen — ATT-Abfrage, Einwilligungsbanner nach DSGVO,
+  deutlich größere Datenschutzangaben, Problem bei Kindern, geringer Ertrag
+  bei kleiner Spielerzahl.
+- **In-App-Kauf für Kosmetik / Unterstützer-Paket:** passt am besten, über
+  StoreKit, ohne Einfluss auf Spielstärke. Belohnungscodes dürfen dann nicht
+  außerhalb der App verkauft werden (Richtlinie 3.1.1).
+- **Empfehlung:** Beta kostenlos ohne Monetarisierung, später optional ein
+  kosmetischer In-App-Kauf.
+
+Recht und Steuern (mit Steuerberater bestätigen):
+
+- Ohne Einnahmen kein Gewerbe nötig. Mit dauerhaften Einnahmen nach gängiger
+  Einschätzung Gewerbeanmeldung.
+- Kleinunternehmerregelung seit 2025: bis 25.000 € Vorjahr und 100.000 €
+  laufendes Jahr.
+- Umsatzsteuerliche Behandlung der Apple-Auszahlungen (Reverse-Charge,
+  Zusammenfassende Meldung) klären.
+- Mit Einnahmen: Händler im Sinne des DSA (N-11) und impressumspflichtig
+  (N-03); Nebentätigkeit ggf. beim Arbeitgeber anzeigen.
+
+### N-19 — App Store (Phase 6)
+
+- [ ] **Nach der Beta: Zeitsperre für Endlos-Runden auf dem Server
+  (Outbox-Nachlieferung beachten), dann App-Store-Einreichung.**
+
 ## Leitstand: Wo das Projekt wirklich steht
 
 | Bereich | Stand | Was noch fehlt |
@@ -77,7 +347,8 @@ Für eine Geräte- oder Backendaufgabe zusätzlich:
 | Bestenliste | gemeinsame Casual-Liste und automatischer Eintrag vorhanden | Fairness bei Weltmodifikatoren; Ranked bleibt gesperrt |
 | Debugging und Release | Debug-Report, Versionsanzeige, `verify`, Pre-Push und GitHub-Pages-Deploy vorhanden | Gerätebelege konsequent als Release-Gate verwenden |
 | Supabase-Migrationsstand | verknüpftes Projekt am 2026-09-24 auf `schema_version = 68` geprüft | Endlos-RPC im echten Kontolauf testen |
-| Native App / Dynamic Island | bewusst noch nicht begonnen | erst nach stabiler Web-Basis und P3-Gate |
+| Native App (Swift, ADR-0043) | Phasen 1–5 gebaut (Stand 2026-12-15); Apple Developer Program wieder aktiv | Umbenennung, Recht und Apple-Auflagen, Gerätetest, Upload — siehe „Native App: Beta-Gate“ (N-01 bis N-19) |
+| Dynamic Island | nicht begonnen | P6-02 |
 
 ### Neue verbindliche Ausführungsreihenfolge
 
@@ -1070,6 +1341,12 @@ Mit unterschiedlichen XP-/Score-Multiplikatoren, Hindernissen und seltenen
 Relikten braucht sie entweder Normalisierung, getrennte Regelklassen oder gut
 sichtbare Marker. Scores müssen zusätzlich Regel-/Versionsstand speichern.
 
+**Befund 2026-12-15:** `get_public_leaderboard` sortiert nach rohem `score`
+über alle Welten; durch den Punktefaktor bis ×2,4 dominiert, wer hohe Welten
+freigeschaltet hat. Der Kommentar in `src/systems/CloudSystem.ts` (um Z. 636,
+„Heute sind sie [mechanisch gleich]“) ist überholt. Lösung zusammen mit N-16
+(Rangliste pro Welt).
+
 **Abnahme:** Eine dokumentierte Vergleichsregel beantwortet, ob ein Score aus
 Welt A gegen Welt B antreten darf. Alte Rekorde werden nicht still unter neuen
 Regeln verglichen.
@@ -1106,6 +1383,10 @@ Auftragsverarbeitung, Eltern-/Alterskonzept, Alias-Moderation,
 Reservierte-/Schimpfwortfilter, Rate-Limits und Begrenzung von Login-, Sync-
 und Duel-Code-Versuchen dazu. Die aktuelle Nutzung bleibt bewusst im engen
 Familienkreis; das ist ein Gate, kein akuter Feature-Blocker.
+
+**Stand 2026-12-15:** Für die native App ist dieses Gate in N-03 bis N-12
+aufgeteilt und führend dort; offen bleiben hier nur Export und die Begrenzung
+von Sync- und Duel-Code-Versuchen.
 
 ## P4-09 — Rekord-Meldungen und Push
 
@@ -1430,6 +1711,11 @@ Safe Area und `localStorage`.
 (Nachtrag zu ADR-0015). Es fehlen die Konto-Schritte oben, der erste Build
 und die Gerätetests.
 
+**Stand 2026-12-15:** Überholt durch ADR-0043 (Swift statt Capacitor). Das
+Apple Developer Program ist wieder aktiv. Die verbleibenden Schritte stehen in
+„Native App: Beta-Gate“ (N-01, N-02, N-14); das Capacitor-Altprojekt wird in
+N-02 aufgeräumt.
+
 ## P6-02 — Dynamic Island / Live Activity
 
 - [ ] **Live Activity erst als natives Feature nach P6-01 bauen.**
@@ -1493,6 +1779,7 @@ Priorität, Abhängigkeit und Abnahme.
 | Welten unter dem eigenen Level sperren | **verworfen** | Gemeinsames Spielen und Duell bleiben möglich; höhere Welten motivieren über Belohnung. |
 | Duell-Link als erster Netzwerkweg | **übersprungen** | Direkte Einladung, Raumcode/Realtime und 2–4-Spieler-Lobby sind der aktuelle Netzwerkweg. |
 | Öffentliche Bestenliste | **nicht freigegeben** | Familienkreis bleibt der aktuelle Scope; Datenschutz/Moderation ist ein Gate. |
+| TestFlight für Familie und Freunde | **entschieden 2026-12-15** | Erst nach Umbenennung und vollständigem Rechts-/Apple-Gate (N-01 bis N-12) und ausdrücklicher Freigabe des Nutzers. |
 | Dynamic Island im Web | **nicht möglich** | Native Live Activity erst in Phase 6. |
 | Boosts mit Leistungsänderung | **zurückgestellt** | Keine Vorteile, die Score-/Ranked-Vergleiche verfälschen. |
 | Service Worker | **nicht automatisch bauen** | Erst Update-/Offline-Bedarf auf echten Geräten belegen. |
