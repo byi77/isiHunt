@@ -7,7 +7,18 @@ export default tseslint.config(
   // ein liegengebliebenes Skript den Lint rot, obwohl es nie ausgeliefert
   // wird (bemerkt 2026-09-05).
   // `ios/` enthaelt nach `cap sync` eine Kopie des Builds (ADR-0015).
-  { ignores: ['dist/**', 'node_modules/**', 'public/**', 'playtest-shots/**', 'ios/**'] },
+  // `.claude/worktrees/` sind Arbeitskopien paralleler Claude-Sitzungen
+  // (eigene Zweige) - ihr Code gehoert nicht zu diesem Stand.
+  {
+    ignores: [
+      'dist/**',
+      'node_modules/**',
+      'public/**',
+      'playtest-shots/**',
+      'ios/**',
+      '.claude/worktrees/**',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

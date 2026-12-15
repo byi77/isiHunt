@@ -246,9 +246,19 @@ final class GameScene: SKScene, SKSceneLocating {
         if runPaused { return }
         guard let frame = clock.tick(currentTime) else { return }
         let delta = frame.smoothed
-        let dtSec = delta / 1000
 
         updatePresentation(deltaMs: delta)
+        // Zeitraffer der UI-Tests (nur Debug): mehrere gleich grosse Schritte
+        // statt eines grossen Deltas - so bleiben Kollision und Spawns
+        // dieselben wie bei normaler Bildrate (Regel 5).
+        for _ in 0..<DebugTimeScale.substeps {
+            if advanceRules(deltaMs: delta, rawMs: frame.raw) { return }
+        }
+    }
+
+    /// Ein Regelschritt. - Returns: true, wenn die Runde hier abgebrochen wurde.
+    private func advanceRules(deltaMs delta: Double, rawMs: Double) -> Bool {
+        let dtSec = delta / 1000
         switch phase {
         case .countdown:
             // Bewegung ist schon im Countdown aktiv, damit er nicht wie ein
@@ -271,13 +281,14 @@ final class GameScene: SKScene, SKSceneLocating {
             player.updateComboRing(ratio: scoring.comboTimerRatio)
             updateObstacles(deltaMs: delta)
             updateSpawning(deltaMs: delta)
-            frameStats.record(rawMs: frame.raw)
+            frameStats.record(rawMs: rawMs)
             updateDuelLive(deltaMs: delta)
-            if endRunIfOpponentsLeft() { return }
+            if endRunIfOpponentsLeft() { return true }
             updateTimer(deltaMs: delta)
         case .ended:
             updateLinger(deltaMs: delta)
         }
+        return false
     }
 
     /// Reine Darstellung je Frame: Kulisse, Schiff, Wackeln, Vignette. Laeuft

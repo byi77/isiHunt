@@ -14,13 +14,25 @@
 		B100000000000000000000F3 /* Realtime in Frameworks */ = {isa = PBXBuildFile; productRef = B100000000000000000000F4 /* Realtime */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		B10000000000000000000027 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B1000000000000000000000B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B10000000000000000000006;
+			remoteInfo = IsiHunt;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		B10000000000000000000021 /* IsiHuntUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = IsiHuntUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000001 /* IsiHunt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IsiHunt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B10000000000000000000002 /* IsiHunt */ = {isa = PBXFileSystemSynchronizedRootGroup; path = IsiHunt; sourceTree = "<group>"; };
+		B10000000000000000000022 /* IsiHuntUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = IsiHuntUITests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -36,6 +48,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000023 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -43,6 +62,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000002 /* IsiHunt */,
+				B10000000000000000000022 /* IsiHuntUITests */,
 				B10000000000000000000009 /* Info.plist */,
 				B10000000000000000000005 /* Products */,
 			);
@@ -52,6 +72,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000001 /* IsiHunt.app */,
+				B10000000000000000000021 /* IsiHuntUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -88,6 +109,27 @@
 			productReference = B10000000000000000000001 /* IsiHunt.app */;
 			productType = "com.apple.product-type.application";
 		};
+		B10000000000000000000020 /* IsiHuntUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1000000000000000000002A /* Build configuration list for PBXNativeTarget "IsiHuntUITests" */;
+			buildPhases = (
+				B10000000000000000000024 /* Sources */,
+				B10000000000000000000023 /* Frameworks */,
+				B10000000000000000000025 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B10000000000000000000026 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000022 /* IsiHuntUITests */,
+			);
+			name = IsiHuntUITests;
+			productName = IsiHuntUITests;
+			productReference = B10000000000000000000021 /* IsiHuntUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -97,6 +139,11 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					B10000000000000000000020 = {
+						TestTargetID = B10000000000000000000006;
+					};
+				};
 			};
 			buildConfigurationList = B1000000000000000000000C /* Build configuration list for PBXProject "IsiHunt" */;
 			developmentRegion = de;
@@ -117,12 +164,20 @@
 			projectRoot = "";
 			targets = (
 				B10000000000000000000006 /* IsiHunt */,
+				B10000000000000000000020 /* IsiHuntUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		B10000000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000025 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -190,7 +245,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B10000000000000000000024 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B10000000000000000000026 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B10000000000000000000006 /* IsiHunt */;
+			targetProxy = B10000000000000000000027 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		B1000000000000000000000D /* Debug */ = {
@@ -286,6 +356,40 @@
 			};
 			name = Release;
 		};
+		B10000000000000000000028 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2ML2A7586J;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.byi77.isihunt.native.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = IsiHunt;
+			};
+			name = Debug;
+		};
+		B10000000000000000000029 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 2ML2A7586J;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.byi77.isihunt.native.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = IsiHunt;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -303,6 +407,15 @@
 			buildConfigurations = (
 				B1000000000000000000000D /* Debug */,
 				B1000000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1000000000000000000002A /* Build configuration list for PBXNativeTarget "IsiHuntUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000028 /* Debug */,
+				B10000000000000000000029 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -169,3 +169,11 @@ enum HudCaptionStyle {
     static let kern: Double = 1.5
     static let alpha: Double = 0.85
 }
+
+/// Schalter, die nur der Debug-Build fuer Tests im Simulator kennt.
+enum DebugTuning {
+    /// Obergrenze fuer `ISIHUNT_TIMESCALE`. Jeder Faktor kostet so viele
+    /// Regelschritte je Frame; bei 20 dauert eine 90-Sekunden-Runde rund
+    /// 4,5 Sekunden Wanduhr.
+    static let maxTimeScale = 20
+}

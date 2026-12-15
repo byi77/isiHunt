@@ -376,7 +376,10 @@ isiHunt/
 │   │   ├── Tests/              Swift Testing, Fixtures aus dem TS-Code
 │   │   └── fixtures/           *.fixtures.ts: erzeugen die Referenzdaten per Vitest
 │   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
-│       ├── IsiHunt.xcodeproj   Ziel IsiHunt, io.github.byi77.isihunt.native, haengt am lokalen Paket
+│       ├── IsiHunt.xcodeproj   Ziel IsiHunt, io.github.byi77.isihunt.native, haengt am lokalen Paket;
+│       │                       Ziel IsiHuntUITests; geteiltes Scheme IsiHunt mit Testaktion (9.4.1)
+│       ├── IsiHuntUITests/     XCUITests im Simulator gegen die Demo-Server: Einzelspieler-Rundgang,
+│       │                       Online-Duell (Host, Gast, Vierer, Ausstieg, offline), Menueseiten (9.4.1)
 │       ├── Info.plist          ITSAppUsesNonExemptEncryption = NO (nur HTTPS; PKCE/JWT gehoeren zur Anmeldung)
 │       ├── IsiHunt/PrivacyInfo.xcprivacy  Datenschutz-Manifest: kein Tracking, Kennung + Spielfortschritt fuer
 │       │                       die App-Funktion; Gruende fuer UserDefaults (CA92.1) und Systemuhr (35F9.1)
@@ -384,7 +387,8 @@ isiHunt/
 │       │                       (CFBundleVersion = Repo-Version aus package.json), testflight.sh
 │       │                       (npm run ios:testflight: Archiv + Upload, nur bei sauberem Arbeitsbaum),
 │       │                       collect-licenses.sh (Lizenztexte der Swift-Pakete -> Resources/Licenses.txt,
-│       │                       von Hand nach jeder Aenderung an Package.resolved)
+│       │                       von Hand nach jeder Aenderung an Package.resolved),
+│       │                       uitest.sh (npm run ios:uitest: UI-Tests im Simulator, 9.4.1)
 │       └── IsiHunt/
 │           ├── App/            @main, Bildschirmwechsel Menue → Run → Ergebnis; AppModel.change() schreibt
 │           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
@@ -411,7 +415,8 @@ isiHunt/
 │           │                   Fortschritt im Online-Duell), RunSetup, RunFinisher, FrameClock,
 │           │                   DeepSeaBackdrop (Kulisse), RunEffects (Effekt-Pools, Wackeln, Vignette),
 │           │                   MenuScene (Kulisse hinter allen Menues: Planet + 3D-Schiff),
-│           │                   DebugAutopilot (nur DEBUG, ISIHUNT_AUTOPILOT=1, fuer Simulator-Laeufe)
+│           │                   DebugAutopilot (nur DEBUG, ISIHUNT_AUTOPILOT=1, fuer Simulator-Laeufe),
+│           │                   DebugTimeScale (nur DEBUG, ISIHUNT_TIMESCALE=n: n Regelschritte je Frame, 9.4.1)
 │           └── UI/             AccountView (Anmelden/Registrieren), AccountDeletion (Rueckfrage mit Namenseingabe), LicensesSheet (Lizenztexte), MenuView (Hauptmenue, Tab Rangliste), LeaderboardPage, ProfilePage, RewardCodePage, OnlineDuelView (Lobby bis Rematch), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
 │                               ChallengePages (Tageslauf, Bot-Duell), EndlessViews (Vorseite, Checkpoint),
 │                               GlassComponents (gemeinsame Glas-Bausteine), HUD, Pause, Ergebnis,
@@ -1842,6 +1847,62 @@ ueberspringen, die er absichern soll.
 **Was er nicht ersetzt:** Touch-Eigenheiten echter Geraete, Game-Feel,
 Bildrate unter Last und alles Visuelle jenseits "die Scene laeuft". Der
 Pflicht-Handytest bleibt (Abschnitt 10).
+
+### 9.4.1 Native UI-Tests im Simulator (2026-12-15)
+
+```bash
+npm run ios:uitest                                    # alle, rund 5 Minuten
+npm run ios:uitest -- OnlineDuelUITests               # eine Testklasse
+npm run ios:uitest -- RunFlowUITests/testSinglePlayerTour
+```
+
+Die native Entsprechung zum Browser-Playtest (9.3): XCUITests im Ziel
+`IsiHuntUITests` tippen echte Knoepfe im Simulator an und spielen jeden
+Ablauf vom Menue bis zum Ergebnis und zurueck. Geraet per `ISIHUNT_SIM`
+(Vorgabe "iPhone 17"); Ergebnis und Bildschirmfotos jedes Schritts liegen im
+`.xcresult` unter `$TMPDIR/isihunt-uitest`.
+
+| Klasse              | Prueft                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| `RunFlowUITests`    | Rundgang: Solo, Nochmal, Tageslauf, Endlos bis Checkpoint 2 mit Talentwahl, Bot-Duell |
+| `OnlineDuelUITests` | Host laedt ein, Gast nimmt an, Vierer-Duell, Gegner steigt aus, kein Netz             |
+| `MenuPagesUITests`  | Talente, Shop, Sammlung, Erfolge, Rangliste, Optionen hin und zurueck                 |
+
+**Nur Demo-Server.** Die Tests starten die App mit `-IsiHuntAccountDemo`,
+`-IsiHuntDuelDemo` und `-IsiHuntLeaderboardDemo` (Debug-Backends unter
+`Backend/`). Nichts davon schreibt in die Produktionsdatenbank. Ein echtes
+Duell gegen Supabase ist damit **nicht** geprueft.
+
+**Zeitraffer statt Warten.** `DebugTimeScale` liest `ISIHUNT_TIMESCALE`
+(gedeckelt durch `DebugTuning.maxTimeScale = 20`) und laesst `GameScene` je
+Frame so viele Regelschritte mit dem normalen Delta rechnen - eine
+90-Sekunden-Runde dauert dann rund 4,5 Sekunden Wanduhr. Bewusst mehrere
+kleine Schritte statt eines grossen Deltas: Kollision und Spawns bleiben die
+der normalen Bildrate (Regel 5). `DebugDuelBackend` kuerzt Rundenende,
+Ausstieg, Bot-Reaktionen und den Vorlauf vor dem Start um denselben Faktor,
+damit die Demo-Bots mit der lokalen Runde fertig werden. Die Figur steuert
+`DebugAutopilot`. Der Release-Build kennt beides nicht (Faktor fest 1).
+
+**Ein App-Start ist teurer als eine Runde.** Gemessen am 2026-12-15: Jeder
+Start im UI-Test kostet rund 11 Sekunden (alte App beenden ~4 s,
+Testsitzung einrichten ~4,5 s, auf Ruhe warten ~3 s). Deshalb laufen die
+Einzelspieler-Ablaeufe als ein Rundgang mit einem Start; jeder Abschnitt ist
+eine eigene `XCTContext`-Aktivitaet, damit ein Fehler seinen Ort behaelt. Die
+Online-Duelle brauchen je eigene Startargumente und bleiben getrennt.
+
+**Zwei Fallen beim Schreiben:**
+
+- **Listenzeilen sind selbst Knoepfe.** "Mira, DUELLBEREIT, Einladen" enthaelt
+  den Text seines Knopfs; ein Tipp auf die Zeilenmitte trifft ihn nicht.
+  `button(_:)` sucht deshalb zuerst die genaue Beschriftung.
+- **Alte Bildschirme sind kurz noch da.** Nach "WEITER" am Endlos-Checkpoint
+  steht der alte Checkpoint noch im Baum; ohne `waitForDisappearance` faende
+  die Suche nach dem naechsten ihn sofort.
+
+**Was das nicht prueft:** Bildrate und Spielgefuehl in Echtzeit, echte
+Touch-Eigenheiten, Duelle gegen den echten Server und die Kontoablaeufe
+(Anmelden, Umbenennen, Code einloesen, Konto loeschen) - fuer letztere gibt
+es Demo-Modi, aber noch keine Tests.
 
 ### Die Falle mit dem Laufwerksbuchstaben
 

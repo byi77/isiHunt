@@ -4,6 +4,8 @@ node_modules/
 public/
 ios/
 package-lock.json
+# Arbeitskopien paralleler Claude-Sitzungen (eigene Zweige).
+.claude/worktrees/
 
 # TODO.md ist von Prettier nicht stabil formatierbar.
 #

@@ -105,8 +105,9 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
         return formatter.string(from: Date(timeIntervalSince1970: ms / 1_000))
     }
 
+    /// Bot-Reaktionen laufen im Zeitraffer der UI-Tests mit (`DebugTimeScale`).
     private func after(_ seconds: TimeInterval, _ action: @escaping @Sendable () -> Void) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { action() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds / DebugTimeScale.factor) { action() }
     }
 
     private func log(_ text: String) { print("[DemoDuel] \(text)") }
@@ -219,7 +220,7 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
         case "set_duel_start_time":
             guard var current = room else { throw reject("Raum nicht gefunden oder abgelaufen") }
             guard current.talentReady.count == current.players.count else { throw reject("Noch nicht alle Talent-Builds bestaetigt") }
-            let start = current.startAt ?? (now + OnlineDuelConfig.startLeadMs)
+            let start = current.startAt ?? (now + OnlineDuelConfig.startLeadMs / DebugTimeScale.factor)
             current.startAt = start
             room = current
             scheduleBotRun(startAt: start)
@@ -335,7 +336,7 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
             guard var current = room, current.tokens[0] == nil, current.startAt == nil,
                 current.talentReady.count == current.players.count
             else { return }
-            let start = now + OnlineDuelConfig.startLeadMs
+            let start = now + OnlineDuelConfig.startLeadMs / DebugTimeScale.factor
             current.startAt = start
             room = current
             broadcastToLocal(event: DuelEventName.start, payload: ["startAtMs": .number(start)])
@@ -346,7 +347,8 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
     private func scheduleBotRun(startAt: Double) {
         let bots = (room?.players ?? [:]).filter { room?.tokens[$0.key] == nil }.keys.sorted()
         let delay = Swift.max(0, (startAt - now) / 1_000)
-        let end = startAt + Double(ChallengeConfig.durationMs)
+        // Zeitraffer der UI-Tests: Die Bots enden zusammen mit der lokalen Runde.
+        let end = startAt + Double(ChallengeConfig.durationMs) / DebugTimeScale.factor
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
             guard let self else { return }
             var scores = [Int: Double]()
@@ -355,7 +357,7 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
             let timer = Timer.scheduledTimer(withTimeInterval: DemoTiming.liveInterval, repeats: true) { [weak self] timer in
                 guard let self else { return timer.invalidate() }
                 let finished = self.now >= end
-                if let index = leaver, self.now >= startAt + DemoTiming.leaveAfterMs {
+                if let index = leaver, self.now >= startAt + DemoTiming.leaveAfterMs / DebugTimeScale.factor {
                     leaver = nil
                     remaining.removeAll { $0 == index }
                     self.botLeaves(index, score: scores[index] ?? 0)
