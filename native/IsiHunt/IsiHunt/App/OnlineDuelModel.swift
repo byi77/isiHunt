@@ -42,7 +42,7 @@ final class OnlineDuelModel: ObservableObject {
                 // Dieselbe Quelle wie `ChallengeSystem.isSignedIn`: Die Outbox
                 // hat ein Konto genau dann, wenn jemand angemeldet ist.
                 isSignedIn: { ProgressOutbox.shared.activeAccountId != nil },
-                log: Self.log)
+                log: { Self.log($0) })
             session.onChange = { [weak self] next in self?.apply(next) }
             self.session = session
             snapshot = session.snapshot

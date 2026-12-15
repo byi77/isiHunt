@@ -32,7 +32,7 @@ struct OnlineDuelView: View {
     private var snapshot: DuelSessionSnapshot { duel.snapshot }
     private var session: OnlineDuelSession? { duel.session }
     private var world: WorldDef {
-        Worlds.get(snapshot.worldId.isEmpty ? model.save.lastWorldId ?? Worlds.defaultWorldId : snapshot.worldId)
+        Worlds.get(snapshot.worldId.isEmpty ? model.save.lastWorldId : snapshot.worldId)
     }
 
     private var style: WorldStyle { WorldStyle.of(world.id) }
