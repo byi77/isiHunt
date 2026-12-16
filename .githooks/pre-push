@@ -121,3 +121,27 @@ if ! npm run verify >/tmp/isihunt-verify.log 2>&1; then
 fi
 
 echo "pre-push: verify gruen"
+
+# --- Swift-Paket der nativen App ---------------------------------------------
+#
+# `verify` prueft nur den Web-Code. Seit ADR-0050 traegt die App das Spiel, und
+# ihre Regeln (IsiHuntCore) haben ausser diesem Hook keine Pruefung vor dem
+# Push - die CI laeuft auf Linux ohne Swift (Entscheidung E5: keine
+# macOS-Runner). Auf Rechnern ohne Swift (Windows, Linux) wird uebersprungen
+# statt blockiert: Dort entsteht kein Swift-Code.
+if command -v swift >/dev/null 2>&1; then
+  echo "pre-push: fahre swift test (native/IsiHuntCore) ..."
+  if ! (cd native/IsiHuntCore && swift test) >/tmp/isihunt-swift-test.log 2>&1; then
+    echo "" >&2
+    echo "  PUSH ABGEBROCHEN: swift test ist rot." >&2
+    echo "" >&2
+    tail -n 30 /tmp/isihunt-swift-test.log >&2
+    echo "" >&2
+    echo "  Vollstaendige Ausgabe: /tmp/isihunt-swift-test.log" >&2
+    echo "" >&2
+    exit 1
+  fi
+  echo "pre-push: swift test gruen"
+else
+  echo "pre-push: swift nicht gefunden - Swift-Tests uebersprungen." >&2
+fi

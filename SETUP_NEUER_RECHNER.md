@@ -8,6 +8,14 @@ Aufgenommen am **2026-09-03** vom Hauptrechner (Windows 11, ARM64).
 Alles darin ist ausgelesen, nicht erinnert. Was nicht geprueft werden konnte,
 ist im Anhang als solches benannt.
 
+> **Stand seit ADR-0050 (16.12.2026): isiHunt ist nur noch die native iOS-App.**
+> Das Web-Spiel (Phaser, Vite, Playwright, `npm run dev`, Playtests, `.env`)
+> ist aus dem Arbeitsstand geloescht. `package.json` hat eine einzige
+> Abhaengigkeit (`prettier`); Node dient nur noch den Skripten. Spielcode
+> bauen und testen geht nur auf einem **Mac mit Xcode** (Teil 1.6); auf
+> Windows/Linux sind Doku, Skripte, Server-SQL und `npm run verify` moeglich.
+> Die Beispiele unten stammen von der Aufnahme am Windows-Hauptrechner.
+
 > **Das Wichtigste zuerst: `/start` laeuft beim ersten Mal ZWEIMAL.**
 > Der erste Lauf spielt die globale Claude-Konfiguration ein und haelt an.
 > Dann die Claude-Sitzung neu starten und `/start` erneut sagen — der zweite
@@ -41,8 +49,8 @@ code C:\Git\isiHunt
 und haelt an.
 
 **5. Claude-Sitzung neu starten, dann noch einmal `/start`.** Jetzt laeuft der
-Rest ohne Rueckfragen durch: Git-Hooks, Abhaengigkeiten, Playwright-Browser,
-Erinnerungen, `.env` — und zum Schluss `npm run verify` als Nachweis.
+Rest ohne Rueckfragen durch: Git-Hooks, Abhaengigkeiten und Erinnerungen —
+und zum Schluss `npm run verify` als Nachweis.
 
 > **Warum zweimal?** In der globalen `settings.json` steht
 > `bypassPermissions`. Solange sie nicht in `~/.claude` liegt, muss jeder
@@ -78,10 +86,10 @@ wenn etwas klemmt oder von Hand gemacht werden soll.
 `package.json` verlangt `"engines": { "node": ">=22.22.2" }`.
 Hauptrechner faehrt **v24.20.0**, CI faehrt **Node 24**.
 
-**Node 24 nehmen, nicht 20 oder 22.** Begruendet in `.github/workflows/ci.yml`:
-`jsdom` (Testumgebung) verlangt `^22.22.2 || ^24.15.0 || >=26`, sein `undici`
-mindestens 22.19. Unter Node 20 bricht der Testlauf mit
-`markAsUncloneable is not a function` ab.
+**Node 24 nehmen.** Die CI faehrt Node 24 (`.github/workflows/ci.yml`),
+`engines` verlangt mindestens 22.22.2. Der urspruengliche Grund (`jsdom` in der
+Web-Testumgebung) ist mit ADR-0050 entfallen; die Skripte brauchen nur noch
+Node selbst.
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
@@ -139,6 +147,31 @@ ansehen:
 ```powershell
 git log -5 --format='%an <%ae>'
 ```
+
+### 1.6 Xcode und Swift (nur macOS)
+
+Fuer App und Spielregeln noetig, nicht fuer Doku oder Skripte:
+
+- **Xcode** (App Store). Das Xcode-Projekt `native/IsiHunt/IsiHunt.xcodeproj`
+  zielt auf iOS 17.0 (`IPHONEOS_DEPLOYMENT_TARGET` im Projekt); das Paket
+  `native/IsiHuntCore` nutzt `swift-tools-version: 6.0` (`Package.swift`),
+  braucht also ein Xcode mit Swift 6.
+- Die Skripte `uitest.sh` und `testflight.sh` setzen `DEVELOPER_DIR` selbst
+  auf `/Applications/Xcode.app`, wenn es dort liegt.
+- Ein iPhone-Simulator (Standard `iPhone 17`, ueberschreibbar mit
+  `ISIHUNT_SIM`) fuer `npm run ios:uitest`.
+- TestFlight-Upload (`npm run ios:testflight`): Anmeldung in Xcode (Settings →
+  Accounts) oder App-Store-Connect-API-Schluessel, siehe Kopf von
+  `native/IsiHunt/scripts/testflight.sh`.
+
+Pruefen:
+
+```bash
+xcodebuild -version && swift --version
+```
+
+Auf einem Rechner ohne `swift` ueberspringt der `pre-push`-Hook den Swift-Test
+statt zu blockieren.
 
 ---
 
@@ -288,8 +321,8 @@ code --install-extension sumneko.lua
 ```
 
 Die Projekt-Einstellungen (`.vscode/settings.json`) kommen mit dem Klon und
-schalten die Python-Erweiterung fuer `.env`-Dateien stumm — isiHunt liest die
-Supabase-Variablen ueber `import.meta.env`, nicht ueber die
+schalten die Python-Erweiterung fuer `.env`-Dateien stumm — die Supabase-Werte
+liest nur der Xcode-Build aus `.env.production`, nicht die
 VS-Code-Terminalumgebung.
 
 > **Architektur:** Der Hauptrechner ist **ARM64** (`win32-arm64`-Builds). Ein
@@ -379,9 +412,9 @@ npm ci
 ```
 
 `npm ci`, nicht `npm install`: faehrt exakt gegen `package-lock.json`, so wie
-die CI. Produktion: `phaser`, `three`, `@supabase/supabase-js`.
-Werkzeuge: `typescript`, `vite`, `vitest`, `eslint`, `prettier`, `playwright`,
-`jsdom`.
+die CI. Seit ADR-0050 gibt es genau eine Abhaengigkeit: `prettier`
+(`devDependencies`). Die Swift-Pakete der App (u. a. supabase-swift) holt
+Xcode bzw. SwiftPM selbst.
 
 ### 3.3 Git-Hooks aktivieren — **der Schritt, der am ehesten vergessen wird**
 
@@ -395,7 +428,7 @@ git config core.hooksPath .githooks
 | Hook         | Tut                                                                                                  |
 | ------------ | ---------------------------------------------------------------------------------------------------- |
 | `pre-commit` | zaehlt die Patch-Version hoch (`scripts/bump-version.mjs`) und legt `package.json` mit in den Commit |
-| `pre-push`   | faehrt `npm run verify`                                                                              |
+| `pre-push`   | prueft den Versionssprung, faehrt `npm run verify` und danach `swift test` (falls `swift` vorhanden) |
 
 **Warum das keine Formsache ist** (aus `CLAUDE.md`): Ein kompletter Testabend
 ging verloren, weil auf dem Handy weiterhin v0.1.0 lief, waehrend lokal
@@ -408,58 +441,24 @@ Pruefen — muss `.githooks` ausgeben:
 git config core.hooksPath
 ```
 
-### 3.4 Playwright-Browser — **der "Simulator"-Teil**
+### 3.4 Playwright-Browser — entfallen
 
-Die Playtest-Suiten fahren echte Browser; `layout` prueft 19 Geraeteformate,
-`ios` faehrt echtes WebKit statt Chromium.
-
-Auf dem Hauptrechner liegen unter `~/AppData/Local/ms-playwright`:
-`chromium-1234`, `chromium_headless_shell-1234`, `webkit-2336`,
-`ffmpeg-1011`, `winldd-1007`.
-
-```powershell
-npx playwright install chromium
-npx playwright install webkit
-```
-
-Ohne `webkit` bricht die `ios`-Suite ab und weist selbst auf
-`npx playwright install webkit` hin. Ein iOS-Geraetesimulator (Xcode) ist
-**nicht** noetig und unter Windows auch nicht verfuegbar — die `ios`-Suite
-prueft die WebKit-Engine, nicht ein Geraet.
+Mit ADR-0050 gibt es keine Browser-Playtests mehr; Playwright ist nicht mehr
+installiert. Die Entsprechung sind die UI-Tests der App im Simulator
+(`npm run ios:uitest`, Teil 5.4).
 
 ---
 
-## Teil 4 — Umgebungsvariablen (Supabase)
+## Teil 4 — Supabase-Zugang
 
-`.env` ist per `.gitignore` ausgeschlossen und kommt **nicht** mit dem Klon.
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Dann `.env` mit den echten Werten fuellen:
-
-```
-VITE_SUPABASE_URL=https://<projekt>.supabase.co
-VITE_SUPABASE_ANON_KEY=sb_publishable_...
-```
-
-Die Werte stehen im Supabase-Dashboard unter **Project Settings → API keys**.
+**Eine `.env` gibt es nicht mehr** (`.env.example` ist geloescht). Die App liest
+URL und `publishable`-Schluessel aus der versionierten `.env.production`:
+`native/IsiHunt/scripts/generate-backend-config.sh` traegt sie beim Build in
+die Info.plist ein. Es ist nichts einzurichten.
 
 > **Nur der oeffentliche Schluessel** (`publishable` bzw. `anon`). Der
 > `secret`- bzw. `service_role`-Schluessel umgeht alle Zugriffsregeln und darf
-> nie in den Client.
-
-**Ohne diese Variablen laeuft das Spiel vollstaendig** — nur Bestenliste und
-Spielstand-Abgleich blenden sich aus. Zum reinen Entwickeln und Spielen also
-nicht zwingend.
-
-Zwei weitere Env-Dateien sind versioniert und ohne Handgriff nutzbar:
-
-| Datei             | Zweck                                                               |
-| ----------------- | ------------------------------------------------------------------- |
-| `.env.playtest`   | enthaelt bewusst leere Werte, wird von `npm run playtest` gebraucht |
-| `.env.production` | Werte fuer den Produktionsbuild                                     |
+> nie in den Client — und nie in `.env.production`.
 
 Das Datenbankschema selbst: `supabase/schema.sql` im SQL-Editor ausfuehren,
 danach die `phase_2_*.sql`-Migrationen in numerischer Reihenfolge. Auf einem
@@ -469,7 +468,8 @@ Zweitrechner, der gegen dieselbe Supabase-Instanz arbeitet, entfaellt das.
 
 ## Teil 5 — Verifikation: sitzt es?
 
-Der Reihe nach. Wenn alle vier gruen sind, ist der Rechner arbeitsbereit.
+Der Reihe nach. Wenn alle gruen sind, ist der Rechner arbeitsbereit
+(5.3 und 5.4 nur auf dem Mac mit Xcode).
 
 ### 5.1 Toolchain
 
@@ -488,63 +488,42 @@ npm run verify
 Faehrt in genau dieser Reihenfolge — dieselbe wie CI und `pre-push`:
 
 ```
-typecheck → lint → format:check → balance:inventory → scene:guards
-→ save:version → balance:check → test → build
+format:check → save:version → balance:check → sql:check
 ```
 
-Die vier statischen Gates decken ab, was Vitest nicht erreicht:
-
-| Gate                | Prueft                                                                                   |
-| ------------------- | ---------------------------------------------------------------------------------------- |
-| `balance:inventory` | haelt Balance-Zahlen aus dem produktiven Code heraus                                     |
-| `scene:guards`      | kein Oberflaechenzugriff nach `await` ohne `this.scene.isActive()`                       |
-| `save:version`      | `SAVE_VERSION` und die Postgres-Funktion `save_version()` auf derselben Zahl             |
-| `balance:check`     | `balance-data.json` und der JSON-Block in der Supabase-Migration nennen dieselben Zahlen |
+| Gate            | Prueft                                                                            |
+| --------------- | --------------------------------------------------------------------------------- |
+| `format:check`  | Prettier ueber `scripts/`, `site/` und die Markdown-/JSON-Dateien                 |
+| `save:version`  | `SAVE_VERSION` (Swift-Konstante) und Postgres-Funktion `save_version()` stimmen   |
+| `balance:check` | `balance-data.json` (Swift-Ressource) und der JSON-Block in der Migration stimmen |
+| `sql:check`     | SQL-Vertraege der Integrity-Migration                                             |
 
 `format:check` gehoert dazu — sein Fehlen hat schon eine rote CI erzeugt,
-obwohl lokal alles durchlief.
+obwohl lokal alles durchlief. Die Swift-Regeln prueft `npm run verify:native`
+(`swift test` in `native/IsiHuntCore`); die CI fuehrt das nicht aus (E5).
 
-### 5.3 Dev-Server
+### 5.3 Swift-Tests (nur Mac)
 
-```powershell
-npm run dev
+```bash
+npm run verify:native
 ```
 
-`vite --host` gibt eine Netzwerk-Adresse aus. **Handy und PC im selben WLAN**,
-dann die Adresse dort oeffnen — so wird auf echter Hardware getestet.
+### 5.4 UI-Tests im Simulator (nur Mac)
 
-### 5.4 Playtest
-
-```powershell
-npm run playtest -- --sim --watch
+```bash
+npm run ios:uitest
 ```
 
-`--sim` rechnet die 90-Sekunden-Runde statt sie abzuwarten (~9 statt ~20
-Minuten). `--watch` zeigt ein sichtbares Fenster statt headless — **so wird
-hier gearbeitet**, damit man zusehen kann.
-
-Sieben Suiten:
-
-| Suite      | Prueft                                                         |
-| ---------- | -------------------------------------------------------------- |
-| `screens`  | jeder Menue-Bildschirm oeffnet ohne Konsolenfehler             |
-| `nav`      | Menuewege hin und zurueck, per echtem Klick auf den Knopf      |
-| `controls` | ueberlappende, verrutschte oder zu kleine Knoepfe; Scrollen    |
-| `layout`   | Canvas-Ueberstand ueber 19 Geraeteformate                      |
-| `ios`      | dieselbe Seite in echtem WebKit statt in Chromium              |
-| `progress` | Levelaufstieg, Muenzen, Erfolge, Spielstand ueber ein Neuladen |
-| `modes`    | Solo in drei Welten, Tageslauf, Bot-Duell                      |
-
-Einzelne Suite: `npm run playtest -- --only=nav --watch`
-
-Vor einem Release **ohne** `--sim` fahren: mit `--sim` schlaeft Phasers Loop,
-Rendering, Tweens und Bildrate werden dabei nicht geprueft.
+Spielt Solo, Tageslauf, Endlos, Bot-Duell, Online-Duell (Demo-Bots) und die
+Menueseiten gegen die Demo-Server des Debug-Builds (rund 5 Minuten; Details
+`docs/ARCHITECTURE.md` 9.4.1). Auf ein echtes iPhone ersetzt das nichts:
+Touch-Eigenheiten, Game-Feel und Bildrate bleiben Handarbeit auf dem Geraet.
 
 ---
 
 ## Teil 6 — Einrichtung per `/start`
 
-Der Skill `/start` erledigt Teil 3 und Teil 4 vollstaendig und Teil 2 bis auf
+Der Skill `/start` erledigt Teil 3 vollstaendig und Teil 2 bis auf
 die Anmeldung. Er liegt versioniert unter `.claude/skills/start/SKILL.md` und
 ist damit nach dem Klonen sofort da.
 
@@ -566,10 +545,8 @@ Was es der Reihe nach tut:
 | Werkzeuge             | prueft Node, Git, gh und meldet Fehlendes mit dem winget-Befehl       |
 | Git-Hooks             | `git config core.hooksPath .githooks`                                 |
 | Abhaengigkeiten       | `npm ci`, wenn `node_modules` fehlt                                   |
-| Playwright            | `chromium` und `webkit` nachinstallieren                              |
 | Globale Claude-Config | `.claude/global/` → `~/.claude/` (CLAUDE.md, settings.json, 2 Skills) |
 | Erinnerungen          | `memory:load` — Repo → `~/.claude/projects/<slug>/memory/`            |
-| `.env`                | aus `.env.example` anlegen                                            |
 
 **Wiederholbar.** Was schon sitzt, wird nicht angefasst; ein zweiter Lauf
 aendert nichts. `npm run setup:check` taugt deshalb auch als Diagnose, wenn
@@ -582,8 +559,8 @@ Aufforderung.
 
 ### 6.1 Was `/start` nicht kann
 
-Vier Dinge bleiben Handarbeit, weil sie einen Browser oder eine Entscheidung
-brauchen:
+Diese Dinge bleiben Handarbeit, weil sie einen Browser oder eine Entscheidung
+brauchen (Xcode und Swift, Teil 1.6, kommen ohnehin nicht aus `/start`):
 
 | Offen                      | Warum                                                |
 | -------------------------- | ---------------------------------------------------- |
@@ -592,8 +569,7 @@ brauchen:
 | VS-Code-Erweiterungen      | `code` steht nicht zuverlaessig im PATH (Teil 2.6)   |
 | Supabase-Schema einspielen | nur bei eigener Instanz — eine Entscheidung (Teil 4) |
 
-Die Supabase-Schluessel fragt `/start` ab und traegt sie ein; wer sie nicht zur
-Hand hat, kann abwinken und spaeter nachtragen.
+Supabase-Schluessel fragt `/start` nicht mehr ab (Teil 4).
 
 ### 6.2 Die globale Claude-Konfiguration im Repo
 
@@ -630,17 +606,15 @@ Arbeitsweise dieselbe ist.
 
 ### 7.1 Befehle
 
-```powershell
-npm run dev                       # Entwicklungsserver, mit Netzwerkadresse fuers Handy
-npm run verify                    # die volle Kette, muss vor jedem Commit gruen sein
-npm run test                      # Vitest einmalig
-npm run test:watch                # Vitest mitlaufend
-npm run test:scope -- --run       # ermittelt die angemessene Teststufe und faehrt sie
-npm run playtest -- --sim --watch # Browser-Playtest, sichtbar
-npm run test:duel2g               # Online-Duell: Lobby, Talentphase, Run, Ergebnis
-npm run deploy:wait               # nach jedem Push: wartet, bis die Version live ist
+```bash
+npm run verify                    # Format, Spielstand-Version, Balance, SQL - vor jedem Commit gruen
+npm run verify:native             # swift test in native/IsiHuntCore (Mac)
+npm run ios:uitest                # UI-Tests der App im Simulator (Mac)
+npm run ios:testflight            # Archiv + Upload nach App Store Connect (Mac, sauberer Arbeitsbaum)
+npm run deploy:wait               # nach jedem Push: wartet, bis version.json und Datenschutzseite live sind
 npm run balance:sync              # nach Balance-Aenderung, SQL-Datei mitcommitten
-npm run release:check             # smoke + production + performance + ios + sql
+npm run sfx                       # Klaenge neu rendern (nur vorhandene Dateien)
+npm run icons                     # App-Icon neu zeichnen
 npm run memory:check              # weichen die Claude-Erinnerungen ab?
 ```
 
@@ -650,53 +624,43 @@ In einer Claude-Code-Sitzung ersetzt **`/finish`** die Kette von Hand:
 
 ### 7.2 Teststufen
 
-Nicht jede Aenderung braucht jeden Test. `npm run test:scope` liest die
-geaenderten Dateien und nennt die Stufe:
+Die Stufen-Automatik `test:scope` ist mit den Browser-Playtests entfallen.
+Faustregel: Doku, Hooks, CI und Skripte — `npm run verify` genuegt; Aenderungen
+an `native/IsiHuntCore` — zusaetzlich `npm run verify:native`; Aenderungen an
+Oberflaeche oder Ablauf der App — zusaetzlich `npm run ios:uitest` und ein Blick
+auf dem Geraet.
 
-| Stufe   | Dauer   | Wann                                               |
-| ------- | ------- | -------------------------------------------------- |
-| _keine_ | 0 Min   | Doku, Hooks, CI — `npm run verify` genuegt         |
-| klein   | ~2 Min  | sonstiger Quellcode                                |
-| mittel  | ~5 Min  | `ui/`, einzelne Scenes, Eingabe                    |
-| gross   | ~11 Min | `index.html`, `main.ts`, `viewport.ts`, Persistenz |
-| voll    | ~20 Min | `GameScene`, Balancing, Welten, Entities           |
+### 7.3 Die Auslieferungskette
 
-Ein Volltest bei einer Doku-Aenderung kostet 20 Minuten fuer nichts.
-
-### 7.3 Die Deploy-Kette
+Seit ADR-0050 liefert GitHub Pages kein Spiel mehr aus, sondern nur `site/`
+(Datenschutzseite, Hinweisseite, Service Worker) plus `version.json`. Die App
+kommt ueber TestFlight aufs Geraet; ihre Build-Nummer ist die Repo-Version.
 
 ```
-Aenderung → commit (Version +1) → push → CI + Deploy → Pages → Handy
+Aenderung → commit (Version +1) → push → CI + Pages        (Rechtstexte, version.json)
+Aenderung → commit (Version +1) → ios:testflight → Handy   (die App)
 ```
 
-Jedes Glied kann reissen, deshalb sichert sich jede Bruchstelle selbst ab:
-
-| Bruchstelle                | Absicherung                                            |
-| -------------------------- | ------------------------------------------------------ |
-| Version nicht hochgezaehlt | `pre-commit` zaehlt hoch, `pre-push` und CI blockieren |
-| Kaputter Code gepusht      | `pre-push` faehrt `npm run verify`                     |
-| CI rot, Deploy trotzdem    | der Deploy faehrt `verify` selbst und bricht ab        |
-| `index.html` aus dem Cache | `no-cache`-Meta                                        |
-| Deploy kommt nicht an      | `npm run deploy:check` fragt den Server                |
+| Bruchstelle                | Absicherung                                                          |
+| -------------------------- | -------------------------------------------------------------------- |
+| Version nicht hochgezaehlt | `pre-commit` zaehlt hoch, `pre-push` und CI blockieren               |
+| Kaputter Code gepusht      | `pre-push` faehrt `npm run verify` und `swift test` (falls `swift`)  |
+| Deploy kommt nicht an      | `npm run deploy:wait` fragt `version.json` und `datenschutz.html` ab |
+| Archiv unter falscher Nr.  | `testflight.sh` verlangt einen sauberen Arbeitsbaum                  |
 
 **Pflicht nach jedem Push:**
 
-```powershell
+```bash
 npm run deploy:wait
 ```
 
-Holt die `index.html` vom Server (`https://byi77.github.io/isiHunt/`), folgt
-ihr zum gehashten Bundle und vergleicht die Version mit der lokalen —
-denselben Weg geht auch der Browser. Erst wenn das gruen ist, sind
-Rueckmeldungen vom Geraet verwertbar.
+> **Ein Fehlerbericht ohne Versionsnummer ist wertlos.** Die Nummer der App
+> steht in der Versionsanzeige (`AppVersion`) und ist die Build-Nummer in
+> TestFlight.
 
-> **Ein Fehlerbericht ohne Versionsnummer ist wertlos.** Die Nummer steht
-> unten rechts auf dem Bildschirm — im DOM, nicht im Canvas, also sichtbar
-> auch dann, wenn Phaser nicht startet.
-
-Zwei GitHub-Workflows laufen dabei: `ci.yml` (jeder Branch: `verify` +
-`release:check`) und `deploy.yml` (nur `main`: baut und veroeffentlicht auf
-GitHub Pages). Beide auf Node 24.
+Zwei GitHub-Workflows laufen dabei: `ci.yml` (jeder Branch: `verify`, Linux,
+ohne Swift) und `deploy.yml` (nur `main`: stellt `site/` zusammen und
+veroeffentlicht auf GitHub Pages). Beide auf Node 24.
 
 ### 7.4 Vor dem ersten Handgriff im Code lesen
 
@@ -708,7 +672,7 @@ GitHub Pages). Beide auf Node 24.
 | Warum so und nicht anders?  | `docs/DECISIONS.md`    |
 | Was kommt als naechstes?    | `docs/ROADMAP.md`      |
 
-Die neun Regeln stehen in `CLAUDE.md` im Repo-Wurzelverzeichnis und werden zu
+Die Regeln stehen in `CLAUDE.md` im Repo-Wurzelverzeichnis und werden zu
 jeder Claude-Code-Sitzung automatisch geladen.
 
 ---
@@ -716,7 +680,7 @@ jeder Claude-Code-Sitzung automatisch geladen.
 ## Teil 8 — Checkliste zum Abhaken
 
 ```
-[ ] Node 24, Git, VS Code installiert
+[ ] Node 24, Git, VS Code installiert (fuer die App zusaetzlich: Mac mit Xcode)
 [ ] PowerShell nach der Installation NEU geoeffnet (PATH!)
 [ ] Repo nach C:\Git\isiHunt geklont, Ordner in VS Code geoeffnet
 [ ] Claude-Code-Erweiterung installiert und angemeldet
@@ -726,8 +690,8 @@ jeder Claude-Code-Sitzung automatisch geladen.
 [ ] npm run setup:check meldet nichts Offenes
 [ ] npm run verify ist gruen
 [ ] gh auth login          (nur fuer PR-Arbeit)
-[ ] npm run dev laeuft, Handy erreicht die Netzwerkadresse
-[ ] npm run playtest -- --sim --watch ist gruen
+[ ] npm run verify:native ist gruen      (nur Mac)
+[ ] npm run ios:uitest ist gruen         (nur Mac)
 ```
 
 ---
@@ -743,6 +707,10 @@ jeder Claude-Code-Sitzung automatisch geladen.
   oder eine eigene bekommt, ist eine Entscheidung, keine Einstellung.
   Dieselbe Instanz ist einfacher; eine eigene braucht das volle
   Schema-Einspielen aus `supabase/` (Teil 4, letzter Absatz).
+- **Mac-Teil (Teil 1.6, 5.3, 5.4):** nicht auf einem frischen Mac durchgespielt;
+  die Angaben stammen aus `Package.swift`, dem Xcode-Projekt und den Skripten
+  unter `native/IsiHunt/scripts/`. Die genaue Xcode-Mindestversion ist
+  ungeprueft (nur: Swift 6 Tools-Version).
 - **Genaue Versionen der VS-Code-Erweiterungen:** bewusst nicht gepinnt —
   `code --install-extension` holt die aktuellen. Die Stichtagsstaende vom
   Hauptrechner stehen in Teil 2.6 nur als Beleg der Aufnahme.

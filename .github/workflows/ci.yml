@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   verify:
-    name: verify (Typecheck, Lint, Format, Gates, Tests, Build)
+    name: verify (Format, Spielstand-Version, Balance, SQL-Vertrag)
     runs-on: ubuntu-latest
 
     steps:
@@ -23,10 +23,7 @@ jobs:
           # werden kann (siehe Schritt "Versionssprung pruefen").
           fetch-depth: 2
 
-      # Node 24, nicht 20: `jsdom` (Testumgebung) verlangt
-      # ^22.22.2 || ^24.15.0 || >=26, sein `undici` mindestens 22.19. Unter
-      # Node 20 bricht der Testlauf mit "markAsUncloneable is not a function"
-      # ab - lokal lief dieselbe Suite gruen, weil dort Node 24 steht.
+      # Node 24 wie lokal (`engines` in package.json).
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -60,23 +57,8 @@ jobs:
       - name: Abhaengigkeiten installieren
         run: npm ci
 
-      - name: Browser fuer Release-Gates installieren
-        run: npx playwright install --with-deps chromium
-
-      # `npm run verify` als Ganzes, NICHT die Einzelschritte abgetippt.
-      #
-      # Vorher standen typecheck, lint, format:check, test und build hier
-      # einzeln. Die Liste veraltete still: `balance:inventory` und
-      # `scene:guards` kamen spaeter zur verify-Kette dazu und fehlten hier
-      # weiterhin - ein Commit mit Inline-Balancewerten oder einem
-      # ungeschuetzten Scene-Zugriff bekam eine gruene CI, waehrend derselbe
-      # Stand lokal am pre-push-Hook scheiterte (Audit 2026-08-23).
-      #
-      # Der Deploy-Workflow hat es von Anfang an richtig gemacht. Eine
-      # aufgezaehlte Liste veraltet, ein Aufruf der Gesamtkette nicht: Wer
-      # `verify` erweitert, erweitert damit automatisch auch die CI.
-      - name: Pruefen (dieselbe Kette wie pre-push und Deploy)
+      # Swift laeuft hier nicht: Linux-Runner ohne Xcode, und macOS-Runner
+      # sind bewusst ausgeschlossen (ADR-0050, E5). `swift test` faehrt der
+      # pre-push-Hook auf dem Mac.
+      - name: Pruefen (dieselbe Kette wie pre-push)
         run: npm run verify
-
-      - name: Release-Gates (Browser, Performance, iOS, SQL)
-        run: npm run release:check

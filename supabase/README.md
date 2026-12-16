@@ -50,6 +50,16 @@ Nachweis fuehrt deshalb `verify_account_deletion.sql` (read-only). Eingespielt
 und geprueft am 2026-12-11 (Eigentuemer `postgres`, `anon` gesperrt,
 `authenticated` frei).
 
+## Web-only-RPCs entfernen (Phase 2.74) — noch nicht eingespielt
+
+`phase_2_74_drop_web_only_rpcs.sql` entfernt `claim_cloud_profile`,
+`create_sync_code`, `redeem_sync_code`, `get_save`, `upsert_save` und
+`rename_best_score` — Funktionen, die nur die abgeschaltete Web-Version rief
+(ADR-0050). **Erst einspielen, wenn Pages nur noch `site/` ausliefert**
+(`npm run deploy:check` grün). Tabellen `saves`/`sync_codes`, Admin-Funktionen
+und die Edge-Funktion `boosted-run` bleiben. Der Strukturmarker bleibt bei
+**72**; die Kopplung an den Web-Client ist mit ADR-0050 weg.
+
 ## Reihenfolge
 
 **Der Zahlenteil im Dateinamen ist die Reihenfolge, nicht die
@@ -240,11 +250,11 @@ Nicht Teil der Reihenfolge, nur bei Bedarf und bewusst:
 
 | Gate                    | Hält gleich                                            |
 | ----------------------- | ------------------------------------------------------ |
-| `npm run save:version`  | `SAVE_VERSION` (TS) und `save_version()` (Postgres)    |
+| `npm run save:version`  | `saveVersion` (Swift) und `save_version()` (Postgres)  |
 | `npm run balance:check` | `balance-data.json` und der JSON-Block in `phase_2_14` |
 | `npm run sql:check`     | Verträge, Signaturen und Migrationsmarker              |
 
-Alle drei laufen in den Release-Gates mit. `supabase/verify_migration_state.sql`
+Alle drei laufen in `npm run verify` (pre-push und CI). `supabase/verify_migration_state.sql`
 ist nach dem Live-Lauf zusätzlich im SQL-Editor auszuführen und zusammen mit
 `verify_security_hardening.sql` als Abnahmebeleg zu sichern. Wer `balance-data.json` ändert, überträgt
 mit `npm run balance:sync` und legt die geänderte SQL-Datei in denselben Commit.

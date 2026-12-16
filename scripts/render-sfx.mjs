@@ -1,5 +1,6 @@
 /**
- * Rendert alle Soundeffekte von isiHunt nach public/assets/audio/.
+ * Rendert die Soundeffekte von isiHunt nach
+ * native/IsiHunt/IsiHunt/Resources/Audio/ (bis ADR-0050: public/assets/audio/).
  *
  * Die Effekte sind vollstaendig in diesem Skript synthetisiert - keine
  * Fremdquelle, keine Lizenzfrage (docs/SOUND_ASSETS.md). Das Skript ist die
@@ -18,7 +19,7 @@
  * sie aus Qwen3-TTS mit der Referenzstimme 6 (docs/SOUND_ASSETS.md, ADR-0045).
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -27,8 +28,8 @@ import { fileURLToPath } from 'node:url';
 // Handy-Lautsprecher ohnehin kaum etwas wieder.
 const SR = 44100;
 const OUT_RATE = 22050;
-const PEAK = 0.89; // -1 dBFS - Lautstaerke je Effekt regelt src/config/audio.ts
-const OUT = fileURLToPath(new URL('../public/assets/audio/', import.meta.url));
+const PEAK = 0.89; // -1 dBFS - Lautstaerke je Effekt regelt die App (AudioCatalog.swift)
+const OUT = fileURLToPath(new URL('../native/IsiHunt/IsiHunt/Resources/Audio/', import.meta.url));
 
 let seed = 12345;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
@@ -131,8 +132,16 @@ function encodeWav(x, rate) {
 }
 
 const written = [];
+const skipped = [];
 function save(name, x) {
   const file = join(OUT, `${name}.wav`);
+  // Die App buendelt jede Datei dieses Ordners. Klaenge, die nur das Web
+  // nutzte, wuerden sonst ungenutzt mitreisen; ein neuer Klang wird einmal
+  // von Hand angelegt (leere Datei genuegt) und dann hier ueberschrieben.
+  if (!existsSync(file)) {
+    skipped.push(name);
+    return;
+  }
   writeFileSync(file, encodeWav(tidy(downsample(x), OUT_RATE), OUT_RATE));
   written.push(file);
 }
@@ -596,4 +605,7 @@ render();
 for (const file of written) {
   const size = readFileSync(file).length;
   console.log(`${(size / 1024).toFixed(1).padStart(6)} KB  ${file.split(/[\\/]/).pop()}`);
+}
+if (skipped.length > 0) {
+  console.log(`Nicht in der App, uebersprungen: ${skipped.join(', ')}`);
 }

@@ -9,6 +9,26 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — admin tools in the app (2026-12-16)
+
+- Bring the web maintenance area to the native app: dashboard statistics, boosting and resetting a profile, and reward-code campaigns. Open it by tapping the version number in the settings three times while signed in; the server decides who is an admin.
+
+### Removed — web version retired (2026-12-16, ADR-0050)
+
+- Take the browser game offline: GitHub Pages now serves only the privacy policy, a notice that isiHunt continues as an iOS app, and a service worker that removes an installed web app and its caches from the device.
+- Delete the web code (TypeScript/Phaser/Vite), the Capacitor shell, Codemagic and all web-only tools (playtests, smoke, performance, readability, accessibility, test scope).
+- Freeze the Swift reference fixtures and delete their TypeScript generators.
+
+### Changed — web retirement, steps 1 to 9 (2026-12-16)
+
+- `npm run verify` now checks formatting, the save version (Swift against Postgres), the balance sync and the SQL contract; the pre-push hook also runs `swift test`. CI stays on Linux without Swift.
+- `npm run deploy:wait` checks `version.json` and the privacy page on Pages instead of the game bundle.
+- The sound renderer writes to the app's audio folder; the icon generator only writes the app icon.
+- Add migration `phase_2_74` that drops the RPCs only the web version called (not applied yet).
+
+- Keep the balance numbers in one file only: the Swift package resource `balance-data.json` is now the source for the app, the web game and the server sync; the web copy and the byte-compare test are gone (ADR-0050).
+- Serve the privacy policy from its own `site/` folder instead of the web game build: the deploy copies it next to the build, so the link in the native app keeps working once the web game is taken offline. The URL is unchanged.
+
 ### Changed — native online duel after the device test (2026-12-15)
 
 - A player who leaves an online duel during the round forfeits: in a two-player duel the remaining player wins at once ("Sieg durch Aufgabe"), with three or four players the leaver is placed last and no longer awaited. A short app switch or network gap does not count as leaving (ADR-0049).
@@ -17,6 +37,7 @@ using [Semantic Versioning](https://semver.org/).
 
 - Keep the opponent in the native room list after a rematch, even when the new duel channel reports only the local player first.
 - Stop the native app from crashing when the menu backdrop is shown again after a rematch.
+- Remove two Swift compiler warnings in the native online duel: the duel log is now passed as a `@Sendable` closure, and an unused fallback for the last world is gone (v0.1.452).
 
 ### Added — Swift port, phases 4c and 5 (2026-12-14)
 

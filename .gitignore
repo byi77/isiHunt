@@ -44,12 +44,7 @@ desktop.ini
 .env
 .env.local
 .env.*.local
-# .env.playtest bleibt versioniert: enthaelt bewusst nur leere Werte und wird
-# von `npm run playtest` gebraucht.
 
-# Screenshots der automatisierten Testlaeufe
-playtest-shots/
-smoke-screenshot.png
 
 # Asset-Rohdaten (Quelldateien bleiben lokal, exportierte Assets liegen in public/)
 /art-source/**/*.psd
@@ -58,6 +53,3 @@ smoke-screenshot.png
 
 # Lokaler Notizzettel. Was daraus Bestand hat, steht in TODO.md und ROADMAP.md.
 ideen.txt
-
-# Local rendering diagnostics
-render-matrix-report.json

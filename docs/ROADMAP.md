@@ -1,7 +1,33 @@
 # Roadmap — isiHunt
 
-**Stand:** 2026-12-15 · Produktstand siehe `package.json` · Die detaillierte und verbindliche Aufgabenreihenfolge
+**Stand:** 2026-12-16 · Produktstand siehe `package.json` · Die detaillierte und verbindliche Aufgabenreihenfolge
 steht in [`TODO.md`](../TODO.md). Diese Datei zeigt nur den Produktweg.
+
+### Web-Rückbau (ADR-0050, 2026-12-16)
+
+Das Web-Spiel ist abgeschaltet und aus dem Arbeitsstand gelöscht; die native
+App ist das einzige Spiel. Schritte laut `docs/WEB_AUSBAU_PLAN.md`, Abschnitt 3
+(Stand: im Arbeitsstand, noch nicht committet):
+
+- [x] Schritt 0: Entscheidungen E1–E6 (2026-12-16)
+- [x] Schritt 1: Rechtstexte unabhängig vom Spiel-Build (`site/`, 2026-12-16)
+- [x] Schritt 2: Versionsquelle bleibt `package.json` (E2, entfällt als Umbau)
+- [x] Schritt 3: Balance-Quelle ist die Swift-Ressource `balance-data.json`
+- [x] Schritt 4: Fixtures eingefroren, Generatoren gelöscht
+- [x] Schritt 5: `verify` ohne Web-Gates; `pre-push` fährt zusätzlich `swift test`; CI bleibt Linux (E5)
+- [x] Schritt 6: Capacitor und Codemagic entfernt
+- [x] Schritt 7: Pages liefert nur noch `site/` (Hinweisseite „jetzt als App“, Datenschutz, `sw.js`)
+- [x] Schritt 8: `src/`, Vite/Vitest/ESLint/TypeScript und Web-Skripte gelöscht
+- [ ] Schritt 9: Server aufräumen — Migration `supabase/phase_2_74_drop_web_only_rpcs.sql` liegt vor, **noch nicht eingespielt**
+- [x] Schritt 10: Doku nachziehen (diese Datei, `TODO.md`, ARCHITECTURE, CODE_STYLE, README, CONTRIBUTING, SETUP_NEUER_RECHNER; `CLAUDE.md`/`CHANGELOG.md` getrennt)
+- [x] Admin-Bildschirm in der App (E4) — Optionen, dreimal auf die Versionsnummer tippen; der Server prüft `is_admin`
+
+**Lesehinweis:** Alle Abschnitte unterhalb des Beta-Gates (ab „Erste Jagd und
+Weltziele“ bis „Gameplay-Performance-Fixes“) beschreiben den **Web-Stand** und
+bleiben als Historie stehen. Offene Haken, die nur Browser, Phaser, PWA, Safari
+oder Capacitor betreffen, sind mit ADR-0050 **entfallen** (einzeln mit
+„entfallen“ markiert); Haken zu Balance und Spielgefühl mit echten Spielern
+gelten für die App sinngemäß weiter.
 
 ### Umzug nach Swift (ADR-0043)
 
@@ -25,7 +51,7 @@ abgeschlossen sind und der Nutzer mit dem Spiel zufrieden ist. Bis dahin ist
 "isiHunt" der Codename der Entwicklung und bleibt ueberall unveraendert. Aufgaben im
 Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
 
-- [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App und App-Web, Konto loeschen mit Wegwerfkonto; gefundene Fehler beheben (N-13)
+- [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App (App-Web entfaellt mit ADR-0050), Konto loeschen mit Wegwerfkonto; gefundene Fehler beheben (N-13)
 - [ ] Welten, Balance und Levelspiel umbauen - Entscheidung zwischen fuenf Welten mit eigener Regel und Beute, zehn Welten mit eigener Regel oder einer Arena (N-16)
 - [ ] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen (N-17)
 - [ ] Gate: Nutzer ist mit dem Spiel an sich zufrieden
@@ -138,7 +164,7 @@ Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
 - [x] Kein sichtbarer Rahmen um das Spielfeld im Safari-Browser; Laufzeile als Verlauf, im Run leer.
 - [x] Menü mit drei Rangstufen: Gold für Jagd/Endlos, Rahmen für Tageslauf/Duell, Symbolleiste für den Rest.
 - [x] Ergebnis ohne doppelte Belohnungszeile; Talentkarten ohne überdeckten Text; Zurück-Zone in Weltfarbe.
-- [ ] Auf echtem iPhone prüfen: Streifen im Safari-Browser, leere Laufzeile im Run, Lesbarkeit der Symbolleiste.
+- [ ] _(entfallen, ADR-0050: Web)_ Auf echtem iPhone prüfen: Streifen im Safari-Browser, leere Laufzeile im Run, Lesbarkeit der Symbolleiste.
 - [ ] Offen: einheitliche Bildsprache (Logo, Planet, Schiff), Info-Seiten, Lichtkern-Oberfläche.
 
 - [x] Eigene Spielfeldkulisse mit strukturierten Weltennebeln, drei
@@ -177,10 +203,10 @@ Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
       Schiffsschatten, Glanz auf legendaeren Relikten, Glitch, Wischblenden,
       Pause-Unschaerfe, Sternenstaub auf der GPU.
 - [x] Kurzer Test auf dem Handy (2026-09-29): sah gut aus.
-- [ ] Bildrate auf echten Handys je Stufe messen und die Schwelle des
+- [ ] _(entfallen, ADR-0050: Phaser)_ Bildrate auf echten Handys je Stufe messen und die Schwelle des
       Bildraten-Waechters (`FRAME_GUARD.slowFrameMs`, vorlaeufig 25 ms)
       danach festlegen.
-- [ ] Voller Playtest ueber die Phase-3-Effekte (zweimal bewusst
+- [ ] _(entfallen, ADR-0050: Playtest)_ Voller Playtest ueber die Phase-3-Effekte (zweimal bewusst
       uebersprungen), Duell mit zwei Geraeten.
 - [ ] Im Bild noch nicht gesehen: Wischblende zum Ergebnis, Stufe MITTEL.
 - [ ] Lichtkern hat den knappsten Helligkeitskontrast der Relikte (1,34 bei
@@ -384,6 +410,10 @@ Level-100-Kurve, Coin-Economy und Zielgruppen-Abnahme festgelegt.
 
 ### M8 — Native App
 
+> **Abgelöst durch ADR-0043/0050.** Der Weg über Capacitor und Codemagic wurde
+> nicht gegangen; die App ist nativ in Swift, Capacitor und Codemagic sind
+> gelöscht. Der Abschnitt bleibt als Historie.
+
 Capacitor, Android-Test, iOS-Build/TestFlight und erst dann native Features
 wie Live Activities bei der Dynamic Island. Technischer Weg (Codemagic ohne
 eigenen Mac, App Store Connect API Signing) und Voraussetzungen-Checkliste
@@ -392,9 +422,10 @@ sind in `TODO.md` gelistet und blockieren M4.1/M6/M7 nicht.
 
 - [x] Capacitor-Huelle, `ios/`-Projekt, `codemagic.yaml`, App-Icon und
       Startbild; Updatepruefung und Service Worker in der App aus.
-- [ ] Apple-Mitgliedschaft, App-Eintrag, API-Key in Codemagic, erster
+      _(2026-12-16 mit ADR-0050 wieder entfernt.)_
+- [ ] _(entfallen: Codemagic; der TestFlight-Weg läuft über `npm run ios:testflight`, siehe Beta-Gate oben)_ Apple-Mitgliedschaft, App-Eintrag, API-Key in Codemagic, erster
       TestFlight-Build.
-- [ ] Geraetetest: Ton-Freischaltung, Safe Area, `localStorage`, Online-Duell.
+- [ ] _(entfallen: Web-Hülle; Gerätetest der App steht als N-13)_ Geraetetest: Ton-Freischaltung, Safe Area, `localStorage`, Online-Duell.
 
 ## Grundsätze
 
@@ -414,7 +445,7 @@ sind in `TODO.md` gelistet und blockieren M4.1/M6/M7 nicht.
 - [x] Transport-, Start- und Update-Zustaendigkeiten herausloesen, 3D-Materialarbeit nur bei Aenderungen ausfuehren.
 - [x] Browserchecks mit genau einer Hauptszene; Standardtests unter Node 26 stabilisieren.
 - [x] Reale Render-Matrix fuer zehn Welten, drei Effektstufen und 2D-Jagd/3D-Hangar bereitstellen.
-- [ ] Leistungsbudgets auf echten Mobilgeraeten abnehmen. Emulation und Software-WebGL ersetzen diese Messung nicht; `npm run performance:matrix -- --enforce` erzwingt die Budgets beim entsprechenden Messlauf.
+- [ ] _(entfallen, ADR-0050: Render-Matrix gelöscht)_ Leistungsbudgets auf echten Mobilgeraeten abnehmen. Emulation und Software-WebGL ersetzen diese Messung nicht; `npm run performance:matrix -- --enforce` erzwingt die Budgets beim entsprechenden Messlauf.
 
 ## Einheitliche Settings-Gestaltung (09.10.2026)
 
@@ -428,4 +459,4 @@ sind in `TODO.md` gelistet und blockieren M4.1/M6/M7 nicht.
 - [x] Statische Sterne in kleine gemeinsame Texturen und GPU-Puffer uebertragen; Positionen, Farben und Parallaxe erhalten.
 - [x] Schwere Kulissen-/Kameraeffekte bei automatischer Senkung schon im laufenden Run ersetzen.
 - [x] Regressionen fuer Timerfarbe, Kamerawackler, Motion-Wechsel und beide Senkungsstufen ins Release-Gate aufnehmen.
-- [ ] Bildrate und Game-Feel der Fixes auf dem betroffenen iPhone 16 als Home-Bildschirm-App bestaetigen.
+- [ ] _(entfallen, ADR-0050: Web-Home-Bildschirm-App)_ Bildrate und Game-Feel der Fixes auf dem betroffenen iPhone 16 als Home-Bildschirm-App bestaetigen.

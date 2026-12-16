@@ -2115,6 +2115,9 @@ Android entfaellt.
 Quelle der Balance-Werte. Das Swift-Paket liest eine Kopie als Ressource; ein
 Test vergleicht sie Byte fuer Byte mit dem Original, damit beide nie
 auseinanderlaufen.
+*(Abgeloest durch ADR-0050: Quelle ist seit 16.12.2026 die Swift-Ressource,
+die Web-Kopie und der Byte-Vergleich sind entfallen. Ebenso abgeloest: das
+Einfrieren statt Abschalten im Absatz davor.)*
 
 **Gleiches Verhalten belegen, nicht behaupten.** Die Swift-Regeln werden gegen
 Referenzdaten geprueft, die der TypeScript-Code selbst erzeugt (Fixtures aus
@@ -2340,3 +2343,67 @@ Match nicht in der Duell-Bestenliste, weil `record_duel_leaderboard_match`
 alle Ergebnisse verlangt. Rematch-Korrekturen aus demselben Test: Namen
 bestätigter Plätze überstehen den Presence-Vollabgleich im neuen Kanal, und
 die Menü-Kulisse baut sich bei erneuter Anzeige nicht doppelt auf.
+
+## ADR-0050 — Web-Version wird abgeschaltet, eine Quelle für die Zahlen (16.12.2026)
+
+Status: angenommen durch die Benutzerauswahl zu den Entscheidungen E1–E6 in
+`docs/WEB_AUSBAU_PLAN.md` (16.12.2026). Löst in ADR-0043 die Absätze
+„Die Web-Version wird eingefroren“ und „Eine Quelle für die Zahlen“ ab.
+
+**Kontext.** Die native App hat alle Funktionen der Web-Version übernommen
+(ADR-0043 bis ADR-0049). Der Ausbauplan `docs/WEB_AUSBAU_PLAN.md` listet,
+was danach noch am Web-Code hängt, und ordnet den Rückbau in einzeln
+auslieferbare Schritte.
+
+**Entscheidung.**
+- **Abschalten statt Einfrieren (E1).** Das Web-Spiel verschwindet am Ende
+  von GitHub Pages. Erst ab dann entfällt die Regel, dass sich
+  Server-Funktionen nur abwärtskompatibel ändern.
+- **Version bleibt in `package.json` (E2).** Hooks, Xcode-Build-Phase und
+  `testflight.sh` bleiben, wie sie sind.
+- **Referenzdaten einfrieren (E3).** Die Fixtures unter
+  `native/IsiHuntCore/Tests/IsiHuntCoreTests/Fixtures/` werden eigenständige
+  Testdaten, die Generatoren entfallen. „Gleiches Verhalten belegen“
+  (ADR-0043) gilt danach nur noch für den eingefrorenen Stand.
+- **Admin-Werkzeuge in Swift nachbauen (E4).** Dashboard, Boost und Reset
+  bekommen einen Bildschirm in der App (nur `is_admin`); die drei RPCs
+  bleiben auf dem Server.
+- **Swift-Prüfung nur in lokalen Hooks (E5).** Keine macOS-Runner in der CI.
+- **Jetzt, vor der Umbenennung (E6).**
+- **Rechtstexte getrennt vom Spiel-Build.** `site/` enthält die
+  Datenschutzseite; der Deploy legt sie neben den Build. Die App verlinkt
+  sie (Apple 5.1.1(i)), sie muss das Web-Spiel überleben.
+- **Eine Quelle für die Zahlen.** Die Balance-Werte stehen nur noch in
+  `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json`. Das
+  Web-Spiel, `balance:sync`/`balance:check` und die Mess-Skripte lesen dort.
+  Der Byte-Vergleich in `BalanceTests` entfällt, weil es keine zweite Kopie
+  mehr gibt, die auseinanderlaufen könnte.
+
+**Folgen.** Bis zum Löschen des Web-Codes importiert `src/config/balance.ts`
+eine Datei unter `native/` – ein Import „nach oben“ aus dem Web-Baum, bewusst
+befristet. Der Fixture-Generator schreibt das Tagesdatum in `save.json`
+(Tageslauf-Schlüssel und Seeds); wer vor dem Einfrieren vergleicht, blendet
+diese Felder aus.
+
+**Nachtrag (16.12.2026, Rückbau umgesetzt).** Schritte 3–10 des Plans sind im
+Repo: Web-Code, Capacitor-Hülle und Web-Werkzeuge gelöscht; `verify` prüft
+Format, Spielstand-Version (Swift gegen Postgres), Balance und SQL-Vertrag,
+`pre-push` zusätzlich `swift test`. Pages liefert nur noch `site/` aus; ein
+Abschalt-Service-Worker räumt installierte Web-Apps ab, weil die alte
+Offline-Shell das Spiel sonst cache-first weiter ausgeliefert hätte. Die
+Migration `phase_2_74` entfernt die Web-only-RPCs und wird erst nach
+bestätigter Abschaltung eingespielt. Offen: Bonusrunden aus Belohnungscodes
+laufen nur über die Edge-Funktion `boosted-run`, die die App noch nicht ruft
+(ADR-0049) — mit dem Web entfällt bis dahin jeder Weg, sie einzulösen.
+
+**Nachtrag (16.12.2026, Admin-Bildschirm, E4).** Die App bekommt die Wartung
+des Web: Statistik (`get_admin_dashboard`), Profil boosten/zurücksetzen
+(`admin_boost_user`, `admin_reset_user`) und Codekampagnen
+(`admin-reward-campaign`), mit denselben Aufrufen wie `CloudSystem.ts`.
+Zugang: in den Optionen dreimal auf die Versionsnummer tippen (nur
+angemeldet). **Keine PIN mehr** — die Web-PIN stand im Quelltext und schützte
+nichts, was der Server nicht ohnehin prüft. Die App kann `profiles.is_admin`
+nicht lesen (Phase 2.27 entzog `authenticated` die Rechte); deshalb ist der
+Dashboard-Aufruf selbst die Admin-Prüfung: „Wartungsrechte erforderlich“
+heißt kein Zugriff, ein Funkloch lässt die Frage offen. Weggelassen sind die
+reinen Browser-Werkzeuge des Web (Update prüfen, Layout-/Ton-Diagnose).

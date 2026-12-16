@@ -7,21 +7,6 @@ struct BalanceTests {
     static let fixture = Fixtures.config["balance"]
     let balance = Balance.shared
 
-    /// Repo-Wurzel aus dem Pfad dieser Datei: Tests/IsiHuntCoreTests -> native/IsiHuntCore -> Repo.
-    static let repoRoot = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent() // IsiHuntCoreTests
-        .deletingLastPathComponent() // Tests
-        .deletingLastPathComponent() // IsiHuntCore
-        .deletingLastPathComponent() // native
-        .deletingLastPathComponent()
-
-    @Test("Ressource ist Byte fuer Byte das Original aus src/config")
-    func resourceMatchesOriginal() throws {
-        let original = try Data(contentsOf: Self.repoRoot.appendingPathComponent("src/config/balance-data.json"))
-        let bundled = try #require(BalanceData.bundledResourceURL)
-        #expect(try Data(contentsOf: bundled) == original)
-    }
-
     @Test("Alle numerischen Exporte von balance.ts")
     func numericExports() {
         let b = balance

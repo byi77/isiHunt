@@ -7,14 +7,16 @@ Repository gearbeitet wird.
 
 ## Das Projekt in drei Saetzen
 
-isiHunt ist ein 2D-Arcade-Collector fuer den Handy-Browser. Der Spieler steuert
-eine Lichtgestalt und faengt Relikte verschiedener Seltenheit, bevor sie
+isiHunt ist ein 2D-Arcade-Collector fuer das iPhone. Der Spieler steuert eine
+Lichtgestalt und faengt Relikte verschiedener Seltenheit, bevor sie
 verblassen. Ein Run dauert 90 Sekunden; Level, Talente und Erfolge tragen den
 Langzeitfortschritt. Duelle laufen lokal gegen den Bot oder online in einer
 Lobby fuer zwei bis vier Geraete.
 
-**Stack:** TypeScript (strict) · Phaser 4 (nur WebGL) · Vite · Ziel: mobiler Browser,
-Hochformat.
+**Stack:** Swift · SwiftUI (Menues) · SpriteKit (Runde) · Supabase
+(`supabase-swift`). Die fruehere Web-Version (TypeScript/Phaser) ist seit
+**ADR-0050** abgeschaltet und geloescht; sie steht nur noch in der
+Git-Historie.
 
 ## Vor dem ersten Handgriff lesen
 
@@ -26,35 +28,31 @@ Hochformat.
 | Warum so und nicht anders?  | `docs/DECISIONS.md`    |
 | Was kommt als naechstes?    | `docs/ROADMAP.md`      |
 
-## Die elf Regeln
+## Die Regeln
 
-Vollstaendig begruendet in `docs/CODE_STYLE.md`. Kurzfassung:
+Begruendet in `docs/CODE_STYLE.md`. Kurzfassung:
 
-1. **Keine magischen Zahlen ausserhalb von `src/config/`.** Jeder
-   Balancing-Wert gehoert dorthin.
+1. **Keine magischen Zahlen ausserhalb der Config.** Balancing-Werte stehen in
+   `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` bzw.
+   `IsiHuntCore/Config/`, Darstellungswerte in
+   `native/IsiHunt/IsiHunt/Config/*Style.swift`.
 2. **Kommentare erklaeren _warum_, nie _was_.**
-3. **Importe zeigen nur nach unten:** `scenes → systems → config`. Nie zurueck.
-4. **Jeder `eventBus.onEvent` braucht ein `offEvent`** im `SHUTDOWN`-Handler.
-   Handler als Klassenfelder schreiben, damit die Referenz gleich bleibt.
-5. **Alles Bewegte rechnet mit `delta`.**
-6. **`systems/` kennt Phaser nicht.** Einzige Ausnahme ist `SpawnSystem`; was
-   es von dort nimmt, muss reine Datenstruktur oder reine Rechnung sein
-   (heute: `RandomDataGenerator`, `Geom.Rectangle`, `Math.Clamp`,
-   `Math.Linear`). Kein zweites Modul bekommt diese Ausnahme.
-7. **Nur Daten ueber den EventBus** — nie GameObjects oder Callbacks.
-8. **No-Guess-Vertrag: wir raten und schaetzen nicht.** Jede Aussage ueber den
+3. **`IsiHuntCore` kennt keine Darstellung.** Kein SwiftUI, kein SpriteKit im
+   Paket; die App haengt vom Paket ab, nie umgekehrt.
+4. **Alles Bewegte rechnet mit `delta`.**
+5. **No-Guess-Vertrag: wir raten und schaetzen nicht.** Jede Aussage ueber den
    Code steht auf einer gelesenen Datei, einem Werkzeugergebnis oder einer
    ausgeschriebenen Rechnung. Was nicht geprueft wurde, wird als ungeprueft
    benannt — nicht als wahrscheinlich verkauft.
-9. **Jeder Commit zieht die Version hoch, jeder Push liefert sie aus.** Die
-   Hooks erledigen das; nach dem Push wird der Deploy geprueft. Ein
-   Fehlerbericht ohne Versionsnummer ist wertlos.
-10. **Umfangreiche Arbeit an Sub-Agenten, kleine Änderungen direkt.** Lange
-    Ausgaben, viele Dateien, Testläufe und Suchen gehen an einen Agenten; eine
-    gezielte Änderung erledigt der Hauptagent selbst. Grund: Tokens sparen —
-    ein Agent kostet schon beim Start zehntausende Tokens.
-11. **Günstigere Modelle für einfache Aufgaben.** Nicht jede Aufgabe braucht
-    das stärkste Modell. Grund: Tokens und Kosten sparen.
+6. **Jeder Commit zieht die Version hoch.** Die Hooks erledigen das; nach dem
+   Push wird der Deploy geprueft. Ein Fehlerbericht ohne Versionsnummer ist
+   wertlos.
+7. **Umfangreiche Arbeit an Sub-Agenten, kleine Änderungen direkt.** Lange
+   Ausgaben, viele Dateien, Testläufe und Suchen gehen an einen Agenten; eine
+   gezielte Änderung erledigt der Hauptagent selbst. Grund: Tokens sparen —
+   ein Agent kostet schon beim Start zehntausende Tokens.
+8. **Günstigere Modelle für einfache Aufgaben.** Nicht jede Aufgabe braucht
+   das stärkste Modell. Grund: Tokens und Kosten sparen.
 
 ## Kein Code ohne Dokument
 
@@ -81,35 +79,35 @@ git config core.hooksPath .githooks
 auf dem Handy weiterhin v0.1.0 lief, waehrend lokal laengst korrigiert war —
 vier Fehlersuchrunden gegen einen Stand, den das Geraet nie geladen hatte.
 
-Die Kette muss ganz durchlaufen, und **jedes Glied kann reissen**:
+Die Versionsnummer steht in `package.json` (Entscheidung E2, ADR-0050). Der
+`pre-commit`-Hook zaehlt sie hoch; der Xcode-Build uebernimmt sie als
+Build-Nummer (`native/IsiHunt/scripts/stamp-build-version.sh`).
 
 ```
-Aenderung → commit (Version +1) → push → CI + Deploy → Pages → Handy
+Aenderung → commit (Version +1) → push → CI + Pages → TestFlight → iPhone
 ```
-
-Deshalb sichert jede Bruchstelle inzwischen sich selbst ab:
 
 | Bruchstelle                | Absicherung                                            |
 | -------------------------- | ------------------------------------------------------ |
 | Version nicht hochgezaehlt | `pre-commit` zaehlt hoch, `pre-push` und CI blockieren |
-| Kaputter Code gepusht      | `pre-push` faehrt `npm run verify`                     |
-| CI rot, Deploy trotzdem    | der Deploy faehrt `verify` selbst und bricht ab        |
-| `index.html` aus dem Cache | `no-cache`-Meta                                        |
-| Deploy kommt nicht an      | `npm run deploy:check` fragt den Server                |
+| Kaputter Code gepusht      | `pre-push` faehrt `npm run verify` und `swift test`    |
+| Deploy kommt nicht an      | `npm run deploy:wait` fragt den Server                 |
+| Alter Build auf dem iPhone | Build-Nummer = Version; in der App sichtbar            |
+
+**Pages liefert seit ADR-0050 nur noch `site/` aus:** die Datenschutzseite,
+die die App verlinkt (Apple 5.1.1(i)), einen Hinweis an der alten Spiel-URL
+und einen Service Worker, der installierte Web-Apps abraeumt. Dazu schreibt der
+Deploy `version.json`.
 
 **Pflicht nach jedem Push:**
 
 ```bash
-npm run deploy:wait     # wartet, bis die neue Version live ist
+npm run deploy:wait     # wartet, bis version.json die neue Version nennt
 ```
 
-Das Skript holt die `index.html` vom Server, folgt ihr zum gehashten Bundle und
-vergleicht die Version mit der lokalen — denselben Weg geht auch der Browser.
-Erst wenn das gruen ist, sind Rueckmeldungen vom Geraet verwertbar.
-
-> **Ein Fehlerbericht ohne Versionsnummer ist wertlos.** Die Nummer steht oben
-> rechts auf dem Bildschirm (im DOM, nicht im Canvas — sichtbar auch dann, wenn
-> Phaser nicht startet).
+Aufs iPhone kommt die App ueber `npm run ios:testflight` — ein eigener
+Schritt. Erst wenn dort ein Build mit der gemeldeten Nummer laeuft, sind
+Rueckmeldungen vom Geraet verwertbar.
 
 Bewusst uebergehen: `git commit --no-verify` bzw. `git push --no-verify`. Die
 CI-Pruefung laesst sich damit **nicht** umgehen.
@@ -117,51 +115,42 @@ CI-Pruefung laesst sich damit **nicht** umgehen.
 ## Befehle
 
 ```bash
-npm run dev
-```
-
-```bash
 npm run verify
 ```
 
-Typecheck, Lint, **Formatierung**, vier statische Gates, **Tests** und Build in
-der Reihenfolge, die auch die CI faehrt. Vor jedem Commit muss das gruen sein —
-`format:check` gehoert dazu, sein Fehlen hat schon eine rote CI erzeugt, obwohl
-lokal alles durchlief.
+Format, `save:version`, `balance:check`, `sql:check` — dieselbe Kette in
+`pre-push` und CI (Linux, ohne Swift):
 
-Die drei Gates decken ab, was Vitest nicht erreicht:
-`balance:inventory` haelt Balance-Zahlen aus dem produktiven Code heraus,
-`scene:guards` verhindert Oberflaechenzugriffe nach einem `await` ohne
-`this.scene.isActive()` (Scenes sind mangels Canvas nicht unit-testbar),
-`save:version` haelt `SAVE_VERSION` und die Postgres-Funktion
-`save_version()` auf derselben Zahl - eine Divergenz dort loest
-Client-Migrationen erneut aus und senkt dabei Level -, und
-`balance:check` prueft, ob `balance-data.json` und der JSON-Block in der
-Supabase-Migration dieselben Zahlen nennen. Nach einer Balance-Aenderung
-`npm run balance:sync` fahren und die SQL-Datei mit committen.
+- `save:version` haelt `GameConfig.saveVersion` (Swift) und die
+  Postgres-Funktion `save_version()` auf derselben Zahl — eine Divergenz dort
+  loest Client-Migrationen erneut aus und senkt dabei Level.
+- `balance:check` prueft, ob `balance-data.json` und der JSON-Block in der
+  Supabase-Migration dieselben Zahlen nennen. Die einzige Quelle liegt seit
+  ADR-0050 unter `native/IsiHuntCore/Sources/IsiHuntCore/Resources/`. Nach
+  einer Balance-Aenderung `npm run balance:sync` fahren und die SQL-Datei mit
+  committen.
+- `sql:check` prueft Vertraege, Signaturen und Migrationsmarker in
+  `supabase/`.
 
 ```bash
-npm run test          # einmalig
-npm run test:watch    # laeuft mit
+npm run verify:native   # swift test in native/IsiHuntCore (faehrt auch pre-push)
+npm run ios:uitest      # UI-Tests der App im Simulator
+npm run ios:testflight  # Build hochladen
+npm run sfx             # Soundeffekte neu rendern (nach Resources/Audio)
+npm run icons           # App-Icon neu erzeugen
 ```
 
-```bash
-npm run readability:check              # Kontrast Relikt/Kulisse je Welt
-npm run readability:check -- --update  # Basis neu messen (nur bewusst)
-```
-
-Nach jeder Aenderung an Effekten, Kulisse oder Weltfarben fahren - nicht Teil
-von `verify`, weil es einen Browser braucht (`docs/ARCHITECTURE.md`,
-"Phaser 4 und Effektstufen").
+Swift-Tests laufen nur lokal auf dem Mac — keine macOS-Runner in der CI
+(Entscheidung E5, ADR-0050).
 
 ### Die beiden Skills
 
 ```
 /start     Arbeitskopie einrichten - in zwei Laeufen mit Sitzungsneustart
            dazwischen: erst die globale Claude-Konfiguration, dann Hooks,
-           npm ci, Playwright-Browser, Erinnerungen, .env und verify
-/finish    Arbeitseinheit ausliefern - memory:save, verify, commit, push,
-           deploy:wait, Versionsnummer melden
+           npm ci, Erinnerungen und verify
+/finish    Arbeitseinheit ausliefern - memory:save, verify, swift test,
+           commit, push, deploy:wait, Versionsnummer melden
 ```
 
 Beide liegen versioniert unter `.claude/skills/` und sind nach dem Klonen
@@ -183,21 +172,27 @@ steht in `docs/ARCHITECTURE.md` 9.5/9.6.
 
 - **Code, Bezeichner, Commit-Typen:** Englisch (`ScoreSystem`, `feat(hud):`)
 - **Kommentare, Dokumentation, Commit-Beschreibungen, UI-Texte:** Deutsch
-- **Umlaute in Quelldateien vermeiden** (`ue`, `oe`, `ae`, `ss`) — die
-  Toolchain laeuft unter Windows und Linux gemischt. In Markdown sind Umlaute
-  in Ordnung.
+- **Umlaute in Quelldateien vermeiden** (`ue`, `oe`, `ae`, `ss`). In Markdown
+  sind Umlaute in Ordnung.
 
 ## Wo was liegt
 
 ```
-src/config/     Reine Daten: Balancing, Seltenheiten, Welten, Talente, Erfolge
-src/core/       EventBus
-src/entities/   Player, Collectible
-src/input/      InputController (Touch + Tastatur), DebugKeys
-src/scenes/     Boot, Menu, DuelSelect, OnlineDuel, Game, Hud, Result, Challenge
-src/systems/    Save, Progression, Score, Spawn, Challenge, NetworkDuel — Regeln ohne Darstellung
-src/types/      SaveData, RunStats, ProgressionResult
-src/ui/         theme, textures (prozedural), shipShapes, widgets
+native/IsiHuntCore/         Swift-Paket: Regeln ohne Darstellung
+  Sources/IsiHuntCore/      Config, Types, Systems, Account, Sync, Duel,
+                            Leaderboard, Admin, Random (Phaser-RNG bitgenau)
+  Sources/.../Resources/    balance-data.json - einzige Quelle der Zahlen
+  Tests/IsiHuntCoreTests/   swift-testing; Fixtures/ eingefroren (ADR-0050)
+native/IsiHunt/             Xcode-Projekt der App
+  IsiHunt/App, UI, Scenes,  SwiftUI-Seiten, SpriteKit-Runde, Eingabe
+  Entities, Input, Audio
+  IsiHunt/Backend/          Supabase-Zugang, Debug-Demo-Server
+  IsiHunt/Config/           Darstellungswerte (*Style.swift), LegalLinks
+  IsiHuntUITests/           UI-Tests (npm run ios:uitest)
+  scripts/                  Build-Nummer, Backend-Config, TestFlight, UI-Tests
+supabase/                   Migrationen (phase_2_*.sql), Edge-Funktionen
+site/                       Was Pages ausliefert (Datenschutz, Hinweis, sw.js)
+scripts/                    Node-Gates und Werkzeuge (verify, deploy, sfx ...)
 
 .claude/skills/ /start und /finish - reisen mit dem Klon
 .claude/memory/ Claude-Erinnerungen, per memory:save gepflegt
@@ -206,116 +201,40 @@ src/ui/         theme, textures (prozedural), shipShapes, widgets
 
 ## Wiederkehrende Fallen
 
-- **Debug-Tasten** existieren nur im Dev-Build (`DEBUG_ENABLED`). Nichts
-  einbauen, das im Production-Build davon abhaengt.
-- **Der Spielstand wird einmal pro Run geschrieben**, nicht bei jedem Fang.
-  Kein `localStorage`-Zugriff in der Frame-Schleife.
-- **`GameScene.input` ist Phasers Eingabe-Plugin.** Der eigene Controller
-  heisst deshalb `input_`.
-- **Neue Felder in `SaveData`** brauchen keine Migration (`reconcile()` fuellt
-  auf). Umbenennungen und Bedeutungswechsel schon.
-- **Texturen sind weiss und werden getintet.** Farbige Assets brechen das
-  Seltenheitssystem.
 - **Ein `error` in einer Supabase-Antwort heisst nicht "fachlich abgelehnt".**
-  Das SDK meldet auch Funkloecher als aufgeloeste Antwort mit gesetztem
-  `error` (`TypeError: Failed to fetch`). Wer daraufhin einen Outbox-Eintrag
+  Auch Funkloecher kommen als Fehler an. Wer daraufhin einen Outbox-Eintrag
   verwirft, verliert ihn genau dann, wenn er wiederholen muesste. Es
   entscheidet eine Allowlist der bekannten SQL-Meldungen; Unbekanntes gilt als
-  wiederholbar (`docs/ARCHITECTURE.md` 8.3).
+  wiederholbar (ADR-0047, `docs/ARCHITECTURE.md` 8.3).
 - **Serverseitige Aufraeumfristen und Client-Warteschlangen muessen
   zusammenpassen.** Eine Frist auf dem Server laesst einen offline erspielten
   Anspruch durch blossen Zeitablauf verfallen, wenn der Client unbefristete
   Nachlieferung verspricht. Deshalb begrenzt Phase 2.50 nach Anzahl statt nach
   Alter (ADR-0024).
+- **Neue Felder in `SaveData`** brauchen keine Migration (`reconcile` fuellt
+  auf). Umbenennungen und Bedeutungswechsel schon — dann
+  `GameConfig.saveVersion` und `save_version()` gemeinsam hochziehen.
+- **Migrationen werden von Hand eingespielt.** Eine neue `phase_2_*.sql` im
+  Repo ist noch nicht auf dem Server; `supabase/README.md` sagt je Phase, ob
+  und wann sie eingespielt wurde.
 
 ## Testen
 
-Auf einem echten Handy testen, nicht nur im Browser-Emulator. `npm run dev`
-gibt eine Netzwerk-Adresse aus; Handy und PC muessen im selben WLAN sein.
+Auf einem echten iPhone testen, nicht nur im Simulator.
 
-**Automatisiert:** Vitest deckt `ScoreSystem`, `ProgressionSystem`,
-`ChallengeSystem`, `ProgressSyncSystem`, `CloudSystem` und `NetworkDuelSystem`
-ab (`npm run test`, Details in `docs/ARCHITECTURE.md` 9.2). Neue Logik in
-`systems/` bekommt Tests.
+**Automatisiert:** `swift test` (`npm run verify:native`) deckt die Regeln in
+`IsiHuntCore` ab; `npm run ios:uitest` spielt Solo, Tageslauf, Endlos,
+Bot-Duell, Online-Duell (Demo-Bots) und alle Menueseiten im Simulator gegen
+die Demo-Server des Debug-Builds. Neue Logik in `IsiHuntCore` bekommt Tests.
 
 **Ein neuer Regressionstest wird einmal ohne seinen Fix gefahren.** Bleibt er
 dabei gruen, prueft er nicht, was sein Name behauptet — beim Reaudit vom
-2026-09-05 entstand so eine ganze Playtest-Suite, die wieder entfernt werden
+2026-09-05 entstand so eine ganze Testsuite, die wieder entfernt werden
 musste (`docs/ARCHITECTURE.md` 9.3, "Der fuenfte Fehlalarm").
 
-Scenes, Entities und Darstellung deckt der Browser-Playtest ab
-(`docs/ARCHITECTURE.md` 9.3/9.4):
-
-**Nicht jede Aenderung braucht jeden Test.** `npm run test:scope` liest die
-geaenderten Dateien und nennt die angemessene Stufe:
-
-| Stufe   | Dauer   | Wann                                               |
-| ------- | ------- | -------------------------------------------------- |
-| _keine_ | 0 Min   | Doku, Hooks, CI — `npm run verify` genuegt         |
-| klein   | ~2 Min  | sonstiger Quellcode                                |
-| mittel  | ~5 Min  | `ui/`, einzelne Scenes, Eingabe                    |
-| gross   | ~11 Min | `index.html`, `main.ts`, `viewport.ts`, Persistenz |
-| voll    | ~20 Min | `GameScene`, Balancing, Welten, Entities           |
-
-```bash
-npm run test:scope -- --run       # ermittelt die Stufe und faehrt sie
-```
-
-Ein Volltest bei einer Doku-Aenderung kostet 20 Minuten fuer nichts.
-
-```bash
-npm run playtest                  # alle sieben Suiten, ~20 Minuten
-npm run playtest -- --sim         # Runden simuliert, ~9 Minuten
-npm run playtest -- --only=nav    # screens|nav|controls|layout|ios|progress|modes
-npm run playtest -- --watch       # sichtbares Fenster statt headless
-npm run test:duel2g               # Online-Duell: Lobby, Talentphase, Run, Ergebnis
-npm run ios:check                 # iOS-Mindestversion aus dem Build
-```
-
-Was die Suiten abdecken:
-
-| Suite      | Prueft                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `screens`  | Jeder Menue-Bildschirm oeffnet ohne Konsolenfehler                                         |
-| `nav`      | Menuewege hin und zurueck, per echtem Klick auf den Knopf                                  |
-| `controls` | Ueberlappende, verrutschte oder zu kleine Knoepfe; Scrollen; Versionsnummer nicht verdeckt |
-| `layout`   | Canvas-Ueberstand ueber 19 Geraeteformate                                                  |
-| `ios`      | Dieselbe Seite in echtem WebKit statt in Chromium                                          |
-| `progress` | Levelaufstieg, Muenzen, Erfolge, Spielstand ueber ein Neuladen                             |
-| `modes`    | Solo in drei Welten, Tageslauf, Bot-Duell                                                  |
-
-**`--sim` waehrend der Arbeit, echter Lauf vor dem Ausliefern.** Mit `--sim`
-wird die 90-Sekunden-Runde nicht abgewartet, sondern gerechnet: `GameScene`
-haengt allein am `delta` (Regel 5), also laesst sich `update()` selbst takten —
-90 Sekunden Spielzeit in unter einer Sekunde. Kollision, Punkte, Fortschritt
-und Persistenz laufen dabei unveraendert durch. **Nicht** geprueft werden
-Rendering, Tweens und Bildrate, weil Phasers Loop solange schlaeft. Vor einem
-Release oder einem Audit deshalb ohne `--sim` fahren.
-
-Einmalig pro Arbeitskopie fuer die `ios`-Suite (echtes WebKit statt Chromium):
-
-```bash
-npx playwright install webkit
-```
+**Die Referenzdaten unter `Tests/IsiHuntCoreTests/Fixtures/` sind
+eingefroren** (ADR-0050). Sie stammen aus dem frueheren TypeScript-Code und
+lassen sich nicht mehr neu erzeugen; neue Faelle entstehen direkt in Swift.
 
 **Was auch das nicht ersetzt:** Touch-Eigenheiten echter Geraete, Game-Feel
 und Bildrate unter Last bleiben Handarbeit auf dem Geraet.
-
-Fallen beim Testschreiben:
-
-- **Kein Phaser-Import in `systems/`.** Er zieht die Canvas-Erkennung mit und
-  laesst die Datei ausserhalb des Browsers gar nicht erst laden.
-- **`SaveSystem` cached im Modul.** `localStorage.clear()` allein setzt nichts
-  zurueck — das Modul muss per `vi.resetModules()` neu geladen werden.
-- **Werkzeuge in Hooks im Hook pruefen, nicht in der Konsole.** Git startet
-  Hooks mit kleingeschriebenem Laufwerksbuchstaben; Vitest fand dadurch seinen
-  Runner nicht, obwohl dieselbe Suite in jeder Shell gruen lief
-  (`docs/ARCHITECTURE.md` 9.2).
-- **Spies auf `Storage.prototype` im `afterEach` zuruecksetzen**, nicht am
-  Testende. Faellt eine Assertion vorher um, bleibt der Spy stehen und
-  vergiftet jeden folgenden Test derselben Datei — die Folgefehler sehen dann
-  aus wie echte Regressionen an ganz anderer Stelle.
-- **`enqueue`-Funktionen, die selbst einen `flush()` starten**, machen
-  "zwei Eintraege in einem Durchlauf" untestbar: `flush()` fuehrt parallele
-  Auftraege zusammen. Wer die Schleife pruefen will, schreibt direkt in den
-  Speicher.

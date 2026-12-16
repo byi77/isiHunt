@@ -8,17 +8,14 @@
 
 ## Wie getestet?
 
-- [ ] Auf einem echten Handy gespielt (Modell: ______)
-- [ ] Am PC mit Tastatur getestet
-- [ ] Keine neuen Konsolenfehler
+- [ ] Auf einem echten iPhone gespielt (Modell: ______)
+- [ ] `npm run verify:native` (swift test) gruen
+- [ ] App-Build in Xcode ohne Warnungen
 
 ## Checkliste
 
-- [ ] `npm run typecheck` ohne Fehler
-- [ ] `npm run lint` ohne Fehler
-- [ ] `npm run build` erfolgreich
-- [ ] Neue Zahlen stehen in `src/config/`, nicht im Spielcode
-- [ ] Jeder neue `onEvent` hat ein `offEvent` im `SHUTDOWN`-Handler
+- [ ] `npm run verify` ohne Fehler
+- [ ] Neue Zahlen stehen in `native/IsiHuntCore/Sources/IsiHuntCore/Config/` bzw. `balance-data.json`, nicht im Spielcode
 - [ ] Bewegung rechnet mit `delta`
 - [ ] Betroffene Dokumentation im selben Commit aktualisiert
 - [ ] `CHANGELOG.md` ergaenzt (bei nutzbaren Aenderungen)

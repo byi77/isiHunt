@@ -1,9 +1,9 @@
 /**
- * Erzeugt die App-Icons fuer Manifest, iOS-Home-Bildschirm und Favicon.
+ * Erzeugt das Icon der iOS-App. Bis ADR-0050 entstanden hier auch Manifest-,
+ * Home-Bildschirm- und Favicon-Icons der Web-Version.
  *
- * Warum ein eigenes Skript statt fertiger Bilddateien: Das Spiel zeichnet auch
- * seine Spieltexturen prozedural (src/ui/textures.ts). Die Icons folgen
- * derselben Linie - dieselbe kompakte Schiffsform, dieselben Farben, und wer das Motiv
+ * Warum ein eigenes Skript statt fertiger Bilddateien: Die Web-Version
+ * zeichnete ihre Spieltexturen prozedural. Das Icon folgt derselben Linie - dieselbe kompakte Schiffsform, dieselben Farben, und wer das Motiv
  * aendert, aendert eine Zahl statt fuenf Bilddateien.
  *
  * Warum ein PNG-Encoder von Hand: Icons brauchen echte PNG-Dateien (iOS
@@ -20,9 +20,9 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const OUTPUT_DIR = join(ROOT_DIR, 'public');
+const OUTPUT_DIR = ROOT_DIR;
 
-/** Muss zu Palette.backdrop und Palette.gold in src/ui/theme.ts passen. */
+/** Farben der frueheren Web-Palette (backdrop, gold) - das Motiv blieb gleich. */
 const BACKDROP = [0x0b, 0x10, 0x20];
 const GOLD = [0xff, 0xd4, 0x79];
 const WHITE = [0xff, 0xff, 0xff];
@@ -38,23 +38,9 @@ const ENGINE = [0x55, 0xd9, 0xff];
 const SHIP_RADIUS_RATIO = 0.3;
 
 const ICONS = [
-  { file: 'icon-192.png', size: 192 },
-  { file: 'icon-512.png', size: 512 },
-  // iOS ignoriert das Manifest und liest apple-touch-icon; 180 px ist die
-  // Groesse, die aktuelle iPhones erwarten.
-  { file: 'apple-touch-icon.png', size: 180 },
-  { file: 'favicon.png', size: 64 },
-  // Icon der nativen App (ADR-0015). Ohne Alpha-Kanal: App Store Connect
+  // Icon der Swift-App (ADR-0043). Ohne Alpha-Kanal: App Store Connect
   // lehnt das 1024er Icon schon wegen eines vorhandenen Alpha-Kanals ab,
   // auch wenn jeder Bildpunkt deckend ist.
-  {
-    file: join(ROOT_DIR, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'),
-    size: 1024,
-    opaque: true,
-  },
-  // Dasselbe Motiv fuer die Swift-App (ADR-0043). Eigene Datei statt eines
-  // Verweises auf den Capacitor-Katalog: Die Swift-App soll ohne den
-  // Capacitor-Ordner bauen, und TestFlight prueft dieselbe Alpha-Regel.
   {
     file: join(
       ROOT_DIR,
@@ -64,12 +50,6 @@ const ICONS = [
     opaque: true,
   },
 ];
-
-// Startbild der nativen App. Das Capacitor-Template liefert dort sein eigenes
-// Logo; eine Flaeche in BACKDROP geht nahtlos in den ersten Phaser-Frame ueber.
-const SPLASH_DIR = join(ROOT_DIR, 'ios/App/App/Assets.xcassets/Splash.imageset');
-const SPLASH_SIZE = 2732;
-const SPLASHES = ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png'];
 
 // --- PNG-Kodierung ----------------------------------------------------------
 
@@ -243,16 +223,5 @@ for (const icon of ICONS) {
   writeFileSync(target, png);
   console.log(
     `${relative(ROOT_DIR, target).padEnd(22)} ${icon.size}x${icon.size}  ${png.length} Bytes`,
-  );
-}
-
-const splashPixels = new Uint8Array(SPLASH_SIZE * SPLASH_SIZE * 4);
-for (let i = 0; i < splashPixels.length; i += 4) splashPixels.set([...BACKDROP, 255], i);
-const splash = encodePng(SPLASH_SIZE, splashPixels, true);
-for (const file of SPLASHES) {
-  const target = join(SPLASH_DIR, file);
-  writeFileSync(target, splash);
-  console.log(
-    `${relative(ROOT_DIR, target).padEnd(22)} ${SPLASH_SIZE}x${SPLASH_SIZE}  ${splash.length} Bytes`,
   );
 }

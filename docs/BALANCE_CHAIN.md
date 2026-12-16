@@ -3,7 +3,7 @@
 **Stand:** 2026-08-28 · Client-/Live-Version siehe `package.json`/`version.json`
 
 Alle Zahlen, die Punkte, XP oder Coins erzeugen bzw. verbrauchen, beginnen in
-`src/config/balance-data.json`. Die Berechnung liegt in `src/config/balance.ts`.
+`native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json`. Die Berechnung liegt in `src/config/balance.ts`.
 
 Die Konfiguration arbeitet mit Referenz-Runs:
 

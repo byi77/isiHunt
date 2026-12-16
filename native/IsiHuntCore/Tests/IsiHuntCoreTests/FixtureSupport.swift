@@ -66,10 +66,14 @@ enum JSONValue: Decodable, Equatable, Sendable {
     var strings: [String] { array.map(\.string) }
 }
 
+/// Die Referenzdaten sind seit ADR-0050 eingefroren: Der TypeScript-Code, der
+/// sie erzeugte, wird mit dem Web geloescht. Die Generatoren
+/// (`native/IsiHuntCore/fixtures/*.fixtures.ts`) stehen zuletzt in Commit
+/// 24de5c0; die `*.fixtures.ts`-Verweise in den Tests zeigen dorthin.
 enum Fixtures {
     static func url(_ name: String) -> URL {
         guard let url = Bundle.module.url(forResource: name, withExtension: "json", subdirectory: "Fixtures") else {
-            fatalError("Fixture \(name).json fehlt - generate.fixtures.ts laufen lassen")
+            fatalError("Fixture \(name).json fehlt - eingefroren seit ADR-0050, aus Git wiederherstellen")
         }
         return url
     }

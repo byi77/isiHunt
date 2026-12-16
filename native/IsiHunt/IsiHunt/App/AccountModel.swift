@@ -575,6 +575,12 @@ final class AccountModel: ObservableObject {
         }
     }
 
+    /// Wartungsbereich (E4) ueber dieselbe Sitzung - `nil` ohne Server. Ob
+    /// das Konto Admin ist, entscheidet der Server bei jedem Aufruf.
+    func makeAdminService() -> AdminService? {
+        backend.map { AdminService(backend: $0) }
+    }
+
     func clearRewardStatus() {
         rewardStatus = nil
         rewardReceipt = nil

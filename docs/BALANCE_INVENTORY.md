@@ -1,6 +1,6 @@
 # Balance-Inventur
 
-**Stand:** 2026-08-28 · Quelle: `src/config/balance-data.json`; Version siehe
+**Stand:** 2026-08-28 · Quelle: `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json`; Version siehe
 `package.json`/`version.json`
 
 Dieses Dokument beantwortet für jede laufende Einnahme und Ausgabe drei

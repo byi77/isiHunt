@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-cache" />
+    <title>isiHunt</title>
+    <style>
+      body {
+        margin: 0;
+        background: #07131c;
+        color: #dfe6f2;
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      main {
+        max-width: 560px;
+        margin: 0 auto;
+        padding: 64px 20px;
+        text-align: center;
+      }
+      h1 {
+        font-size: 28px;
+        margin: 0 0 16px;
+      }
+      a {
+        color: #7ff0d0;
+      }
+      .klein {
+        color: #9aa3bd;
+        font-size: 14px;
+        margin-top: 48px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>isiHunt gibt es jetzt als App</h1>
+      <p>
+        Die Browser-Version wurde abgeschaltet. Das Spiel läuft weiter als iOS-App – mit demselben
+        Konto, demselben Fortschritt und denselben Bestenlisten.
+      </p>
+      <p class="klein"><a href="datenschutz.html">Datenschutzerklärung</a></p>
+    </main>
+    <script>
+      // Wer die Web-Version installiert hatte, haengt sonst am alten Service
+      // Worker. Die Seite selbst ruft ihn deshalb ebenfalls ab - doppelt zu
+      // sw.js, falls der Browser dessen Update noch nicht geholt hat.
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          for (const reg of regs) reg.unregister();
+        });
+      }
+      if ('caches' in window) {
+        caches.keys().then((keys) => keys.forEach((key) => caches.delete(key)));
+      }
+    </script>
+  </body>
+</html>

@@ -91,7 +91,7 @@ enum PageStyle {
     static let toggleDetailSize: Double = 12.5
     static let rowSpacing: Double = 12
 
-    // Versionsnummer (CLAUDE.md Regel 9) - dieselben Werte wie `#version`
+    // Versionsnummer (CLAUDE.md Regel 6) - dieselben Werte wie `#version`
     // in index.html: klein, graublau, halb durchsichtig. Lesbar fuer einen
     // Fehlerbericht, ohne neben den Knoepfen um Aufmerksamkeit zu werben.
     static let versionTextSize: Double = 11

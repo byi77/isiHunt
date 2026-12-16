@@ -56,6 +56,12 @@ enum AccountDemo: String, CaseIterable {
     /// der Code bleibt dazwischen gespeichert, der zweite Versuch traegt
     /// dieselbe Request-ID.
     case codeOffline
+    /// Wie `signedIn`, aber der Server kennt "nina" als Wartungsadmin
+    /// (E4): Statistik mit drei Profilen, Boost und Reset fuer den Alias
+    /// "nina" (sonst "Profil nicht gefunden"), Codekampagnen mit
+    /// erfundenen Codes. Alle anderen Vorfuehrungen lehnen die
+    /// Admin-Funktionen ab wie der Server ("Wartungsrechte erforderlich").
+    case admin
 
     static let argument = "-IsiHuntAccountDemo"
 
@@ -71,7 +77,7 @@ enum AccountDemo: String, CaseIterable {
         switch self {
         case .wrongPin, .offline, .nameTaken: (alias: "Nina", pin: "000000")
         case .signUp, .signIn, .signedIn, .upload, .adminDelete, .rename, .renameTaken, .renameOffline,
-             .codeOk, .codeInvalid, .codeUsed, .codeOffline: nil
+             .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin: nil
         }
     }
 
@@ -102,7 +108,7 @@ actor DebugAccountBackend: AccountBackend {
     init(demo: AccountDemo) {
         self.demo = demo
         let signedIn: Set<AccountDemo> = [.signedIn, .upload, .adminDelete, .rename, .renameTaken, .renameOffline,
-                                          .codeOk, .codeInvalid, .codeUsed, .codeOffline]
+                                          .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin]
         stored = signedIn.contains(demo)
             ? AccountSession(userId: "00000000-0000-4000-8000-000000000001", metadataAlias: "nina",
                              email: "nina@demo.invalid", expiresAt: Date().timeIntervalSince1970 + 3_600)
@@ -282,6 +288,10 @@ actor DebugAccountBackend: AccountBackend {
             server.playerName = name
             if let current = stored { stored = ProfileRules.renamedSession(current, name: name) }
             return .bool(true)
+        case AdminConfig.dashboardFunction, AdminConfig.boostFunction, AdminConfig.resetFunction:
+            await pause()
+            guard demo == .admin else { throw BackendFailure.rejected(AdminText.serverNotAdmin) }
+            return try adminAnswer(function, params: params)
         case "reset_talents":
             guard ProgressionSystem.resetTalents(in: &server) else {
                 throw BackendFailure.rejected("Keine investierten Talentpunkte")
@@ -289,6 +299,70 @@ actor DebugAccountBackend: AccountBackend {
             return try profileRow()
         default:
             throw BackendFailure.rejected("Demo kennt \(function) nicht")
+        }
+    }
+
+    // MARK: Wartung (E4)
+
+    private func adminAnswer(_ function: String, params: [String: RawJSON]) throws -> RawJSON {
+        if function == AdminConfig.dashboardFunction {
+            let users: [RawJSON] = [
+                Self.demoUser(name: server.playerName, level: server.level, runs: server.totalRuns,
+                              coins: server.coins, best: server.bestScore),
+                Self.demoUser(name: "Alex", level: 31, runs: 210, coins: 12_800, best: 42_150),
+                Self.demoUser(name: "Mo", level: 1, runs: 0, coins: 0, best: 0),
+            ]
+            return [
+                "profileCount": 3, "playedProfileCount": 2, "totalRuns": .number(Double(server.totalRuns + 210)),
+                "totalPlayTimeMs": 52_340_000, "totalCoinsEarned": 31_200, "totalCoinsHeld": 13_440,
+                "totalDailyRuns": 17, "totalXp": 412_000, "totalAchievements": 23,
+                "highestScore": 42_150, "users": .array(users),
+            ]
+        }
+        // Wie `admin_boost_user`/`admin_reset_user`: nur der Alias der
+        // Vorfuehrung ist bekannt.
+        guard let alias = Self.text(params["p_alias"]), alias == server.playerName.lowercased() else {
+            throw BackendFailure.rejected(AdminText.serverProfileMissing)
+        }
+        if function == AdminConfig.boostFunction {
+            server.level = AdminConfig.boostLevel
+            server.coins = AdminConfig.boostCoins
+        } else {
+            let name = server.playerName
+            server = SaveData()
+            server.playerName = name
+        }
+        return .bool(true)
+    }
+
+    private static func demoUser(name: String, level: Int, runs: Int, coins: Int, best: Int) -> RawJSON {
+        [
+            "playerName": .string(name), "level": .number(Double(level)), "totalRuns": .number(Double(runs)),
+            "totalPlayTimeMs": .number(Double(runs) * 95_000), "totalCoinsEarned": .number(Double(coins)),
+            "currentCoins": .number(Double(coins)), "totalDailyRuns": .number(Double(runs / 12)),
+            "totalXp": .number(Double(level) * 900), "bestScore": .number(Double(best)), "bestCombo": 12,
+            "achievementCount": .number(Double(level / 4)), "updatedAt": "2026-12-15T18:30:00.000Z",
+        ]
+    }
+
+    /// Wie die Edge-Funktion `admin-reward-campaign`: Ohne Admin-Rechte
+    /// scheitert schon das Anlegen (`invalid_campaign`).
+    private func campaignAnswer(_ body: [String: RawJSON]) -> FunctionResponse {
+        log("fn \(AdminConfig.campaignFunction) action=\(Self.text(body["action"]) ?? "?")")
+        guard demo == .admin else { return FunctionResponse(status: 400, body: ["error": "invalid_campaign"]) }
+        switch Self.text(body["action"]) {
+        case "createCampaign":
+            return FunctionResponse(status: 200, body: ["campaignId": .string(UUID().uuidString.lowercased())])
+        case "setStatus":
+            return FunctionResponse(status: 200, body: ["ok": true])
+        case "generateCodes":
+            let count = Self.int(body["count"])
+            let codes = (0..<count).map { _ in
+                RawJSON.string(String((0..<RewardCodeConfig.codeLength).map { _ in "0123456789".randomElement()! }))
+            }
+            return FunctionResponse(status: 200, body: ["codes": .array(codes)])
+        default:
+            return FunctionResponse(status: 400, body: ["error": "invalid_request"])
         }
     }
 
@@ -300,6 +374,7 @@ actor DebugAccountBackend: AccountBackend {
 
     func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
         await pause()
+        if name == AdminConfig.campaignFunction { return campaignAnswer(body) }
         let code = Self.text(body["code"]) ?? ""
         let requestId = Self.text(body["requestId"]) ?? ""
         // Nie den vollen Code ins Protokoll (`redactRewardCode`).

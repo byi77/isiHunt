@@ -1,6 +1,20 @@
 # Architektur — isiHunt
 
+> **Stand seit ADR-0050 (16.12.2026): Es gibt kein Web-Spiel mehr.** Das Spiel
+> ist die native iOS-App (`native/IsiHunt`, Regeln in `native/IsiHuntCore`);
+> `src/`, Vite, Phaser, Capacitor und die Browser-Playtests sind aus dem
+> Arbeitsstand gelöscht. Alle Abschnitte unten über Phaser, Scenes, EventBus,
+> `src/`-Systeme, Vitest, Playtests, `ios:check`, Service Worker und PWA
+> beschreiben den **abgelösten Web-Stand** und bleiben als Historie stehen
+> (Quelle für Details: `git show e1cca7a:<pfad>`; die native App hat die Regeln
+> 1:1 übernommen, ADR-0043). Heute gültig sind: Abschnitt 2 (Ordnerbaum), die
+> Prüfkette in 9.2, 9.4.1 (UI-Tests), 9.5/9.6 (Arbeitsumgebung), 8.x (Server,
+> Sync, Outbox), 9.7/9.8 (Server) sowie die Hinweise am Anfang der jeweiligen
+> Abschnitte. Alles Weitere zum Rückbau: `docs/WEB_AUSBAU_PLAN.md`.
+
 ## Gameplay-Performance-Fixes (10.10.2026)
+
+> Historie (Web-Stand): `performance:gameplay` und `release:check` existieren nicht mehr.
 
 Der HUD-Timer setzt seine Textfarbe nur bei einem Farbwechsel. Statische
 Sternpunkte der Run-Kulisse werden aus vier kleinen weissen Texturen in
@@ -353,8 +367,8 @@ Engine samt Canvas-Erkennung in eine reine Rechendatei zog.
 isiHunt/
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml              `npm run verify` bei jedem Push
-│   │   └── deploy.yml          Build → GitHub Pages bei Push auf main
+│   │   ├── ci.yml              Linux: Versionssprung (main) + `npm run verify`, kein Swift (ADR-0050, E5)
+│   │   └── deploy.yml          site/ + version.json → GitHub Pages bei Push auf main (kein Spiel-Build mehr)
 │   └── PULL_REQUEST_TEMPLATE.md
 ├── docs/
 │   ├── GAME_DESIGN.md          Was gebaut wird
@@ -364,8 +378,12 @@ isiHunt/
 │   ├── CODE_STYLE.md           Wie geschrieben wird
 │   └── DECISIONS.md            Warum so und nicht anders
 ├── native/
-│   ├── IsiHuntCore/            Swift-Paket: Regeln aus src/systems/, ohne Darstellung (ADR-0043)
+│   ├── IsiHuntCore/            Swift-Paket: die Spielregeln, ohne Darstellung (ADR-0043; urspruenglich
+│   │                           aus src/systems/ portiert, das Web ist seit ADR-0050 gelöscht);
+│   │                           Sources/IsiHuntCore/Resources/balance-data.json ist die einzige
+│   │                           Quelle der Balance-Zahlen, auch fuer den Server (ADR-0050)
 │   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems (u. a. EndlessSystem),
+│   │   │                       Admin (Wartung: Dashboard, Boost, Reset, Codekampagnen - ADR-0050, E4),
 │   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046),
 │   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047),
 │   │                       Leaderboard (Bestenlisten lesen, auch ohne Sitzung), Account/Profile + Rename
@@ -373,8 +391,9 @@ isiHunt/
 │   │                       Edge-Funktion, Ablage mit fester Request-ID), Duel (Online-Duell: RPCs, Lobby- und
 │   │                       Raumkanal mit Web-Nutzlasten, OnlineDuelSession als Ablauf, Transport als Protokoll;
 │   │                       ADR-0049)
-│   │   ├── Tests/              Swift Testing, Fixtures aus dem TS-Code
-│   │   └── fixtures/           *.fixtures.ts: erzeugen die Referenzdaten per Vitest
+│   │   └── Tests/              Swift Testing (`npm run verify:native`); Tests/IsiHuntCoreTests/Fixtures/
+│   │                           sind seit ADR-0050 eingefrorene Referenzdaten (ehemals aus dem TS-Code
+│   │                           erzeugt, die Generatoren sind geloescht), neue Faelle entstehen in Swift
 │   └── IsiHunt/                Native iOS-App (SpriteKit + SwiftUI), Run und Menues auf IsiHuntCore (ADR-0043, Phase 3)
 │       ├── IsiHunt.xcodeproj   Ziel IsiHunt, io.github.byi77.isihunt.native, haengt am lokalen Paket;
 │       │                       Ziel IsiHuntUITests; geteiltes Scheme IsiHunt mit Testaktion (9.4.1)
@@ -409,8 +428,9 @@ isiHunt/
 │           ├── Entities/       Figur, Relikt (Planet + Orbit + Monde), Hindernis (Mine), Vorwarnung;
 │           │                   ShipNode: OBJ-Modell per ModelIO in SK3DNode, Flamme, Spur
 │           ├── Input/          InputController: Finger → Richtungsvektor
-│           ├── Resources/      Planeten (webp), Flammenbilder, Schiffsmodelle (OBJ/MTL), Klaenge (wav) -
-│           │                   Kopien aus public/assets, landen flach im App-Bundle
+│           ├── Resources/      Planeten (webp), Flammenbilder, Schiffsmodelle (OBJ/MTL), Klaenge (wav);
+│           │                   urspruenglich Kopien aus dem geloeschten public/assets, heute die einzigen
+│           │                   Exemplare (render-sfx.mjs schreibt nach Resources/Audio)
 │           ├── Scenes/         GameScene (Update-Reihenfolge wie GameScene.ts; GameScene+Duel: Live-Stand, kein
 │           │                   Fortschritt im Online-Duell), RunSetup, RunFinisher, FrameClock,
 │           │                   DeepSeaBackdrop (Kulisse), RunEffects (Effekt-Pools, Wackeln, Vignette),
@@ -428,9 +448,10 @@ isiHunt/
 │                               Szene sichtbar ab und auf
 ├── prototypes/
 │   └── spritekit/              Kernrunde nativ in SpriteKit, Engine-Probe (ADR-0042)
-├── public/                     Statische Dateien, 1:1 nach dist/
-│   ├── manifest.webmanifest    PWA: "Zum Home-Bildschirm"
-│   └── icon-*.png              Erzeugt von scripts/generate-icons.mjs
+├── site/                       Das, was GitHub Pages ausliefert (ADR-0050): datenschutz.html (die App
+│   │                           verlinkt sie, Apple 5.1.1(i)), index.html (Hinweis "jetzt als App"
+│   │                           an der alten Spiel-URL), sw.js (raeumt eine installierte Web-App
+│   │                           vom Geraet ab); der Deploy legt version.json daneben
 ├── .githooks/
 │   ├── pre-commit              Zieht die Version hoch (CODE_STYLE.md 1.9)
 │   └── pre-push                Kein Push ohne Versionssprung
@@ -440,168 +461,35 @@ isiHunt/
 │   ├── memory/                 Claude-Erinnerungen, per memory:save gepflegt
 │   └── global/                 Was sonst nur in ~/.claude staende (9.6)
 ├── scripts/
-│   ├── generate-icons.mjs      Zeichnet die App-Icons fuer Web und native App (npm run icons)
-│   ├── render-sfx.mjs          Synthetisiert alle Klaenge nach public/assets/audio (ADR-0029)
+│   ├── generate-icons.mjs      Zeichnet das App-Icon (npm run icons)
+│   ├── render-sfx.mjs          Synthetisiert die Klaenge nach native/IsiHunt/IsiHunt/Resources/Audio,
+│   │                           nur schon vorhandene Dateien (npm run sfx, ADR-0029)
 │   ├── bump-version.mjs        Patch-Version +1, vom pre-commit-Hook gerufen
-│   ├── check-deploy.mjs        Liegt der lokale Stand wirklich live? (deploy:check)
-│   ├── smoke-test.mjs          Playwright gegen den Dev-Server (npm run smoke)
-│   ├── playtest.mjs            Sieben Test-Suiten im Browser (npm run playtest)
-│   ├── measure-worlds.mjs      Ertrag je Welt mit Bots messen (npm run balance:worlds)
-│   ├── check-ios-support.mjs   iOS-Mindestversion aus dem Build (npm run ios:check)
-│   ├── check-sql-contract.mjs  SQL-Verträge der Integrity-Migration (sql:check)
-│   ├── sync-balance-sql.mjs    JSON-Balance in die Supabase-Migration spiegeln
+│   ├── check-deploy.mjs        Liegen version.json und datenschutz.html auf Pages? (deploy:check/wait)
+│   ├── check-save-version.mjs  SAVE_VERSION (Swift-Konstante) == save_version() (Postgres) (save:version)
+│   ├── check-sql-contract.mjs  SQL-Vertraege der Integrity-Migration (sql:check)
+│   ├── sync-balance-sql.mjs    balance-data.json in die Supabase-Migration spiegeln (balance:sync/check)
 │   ├── setup-workstation.mjs   Arbeitskopie einrichten (npm run setup, /start)
 │   └── sync-memory.mjs         Claude-Erinnerungen Repo ↔ ~/.claude (memory:save)
-├── src/
-│   ├── config/                 Reine Daten, keine Logik
-│   │   ├── balance-data.json   Eine Quelle fuer Punkte, XP, Coins und Kosten
-│   │   ├── balance.ts          Ableitungen und Balance-Snapshot
-│   │   ├── endless.ts          Gates, Rundenbelohnungen und temporaere Talente
-│   │   ├── GameConfig.ts       Kompatibilitaets-Fassade fuer alte Imports
-│   │   ├── effectVisuals.ts    Visuelle Budgets: Hindernisse, Warnrand, Blenden
-│   │   ├── rarities.ts         Seltenheitsstufen
-│   │   ├── audio.ts            Klang je Ereignis: Datei, Lautstaerke, Summenbus
-│   │   ├── worlds.ts           Welten
-│   │   ├── worldStars.ts       Drei Sterne je Welt und Weltauftrag (ADR-0034)
-│   │   ├── talents.ts          Talente + Stat-Aufloesung
-│   │   ├── challenge.ts        Duell: Dauer, Spielernamen, Fairness-Regeln
-│   │   ├── backend.ts          Zugang zum Online-Dienst, Grenzwerte
-│   │   ├── achievements.ts     Erfolge als Praedikate
-│   │   ├── DebugConfig.ts      Tap-Schwelle, Ringpuffer-Groesse, Debug-Modus-Key
-│   │   └── Balance.test.ts     Regressionstests fuer Balancing-Konstanten
-│   ├── core/
-│   │   ├── EventBus.ts         Typisierter Event-Bus zwischen Scenes
-│   │   ├── display.ts          Vollbild- und Installationszustand des Browsers
-│   │   ├── deviceReport.ts     Geraete-/Browser-Kennwerte fuer den Wartungsbildschirm
-│   │   ├── layoutReport.ts     Misst sichere Raender und Canvas-Lage
-│   │   ├── orientation.ts      Hochformat erzwingen, Landscape-Fallback
-│   │   ├── platform.ts         Laeuft das Spiel in der nativen App? (ADR-0015)
-│   │   ├── updateCheck.ts      Liegt eine neuere Fassung bereit?
-│   │   └── viewport.ts         Haelt Phasers Canvas-Position aktuell
-│   ├── entities/               Spielobjekte
-│   │   ├── Player.ts
-│   │   ├── Collectible.ts
-│   │   └── Obstacle.ts         Bremsende und zeitbestrafende Hindernisse (Phase 5)
-│   ├── input/
-│   │   ├── InputController.ts  Touch + Tastatur vereinheitlicht
-│   │   └── DebugKeys.ts        Nur im Dev-Build
-│   ├── scenes/
-│   │   ├── SceneKey.ts         Scene-Namen zentral
-│   │   ├── BootScene.ts        Texturen erzeugen; entscheidet ueber
-│   │   │                       Menue oder Anmeldung (ADR-0026)
-│   │   ├── MenuScene.ts        Name, Welten, Start, Duell
-│   │   ├── ProfileScene.ts     Zentrales Profil: Name, Level, Statistik,
-│   │   │                       Login/Abgleichen/Abmelden (2026-08-18
-│   │   │                       zusammengefuehrt, war zuvor Teil von
-│   │   │                       AccountScene)
-│   │   ├── AccountScene.ts     Nur noch Login/Registrierung (Phase 2.6);
-│   │   │                       leitet bei bereits bestehender Sitzung zu
-│   │   │                       ProfileScene weiter. Pflichtstation beim
-│   │   │                       Start ohne Session (firstStart)
-│   │   ├── SettingsScene.ts    Ton, Haptik, Effektstufe; Profil-Knopf zeigt
-│   │   │                       auf ProfileScene
-│   │   ├── TalentScene.ts      Ehrliche Talentliste mit Rangkauf
-│   │   ├── ShopScene.ts        Laden: Formen, Farben und Auren gegen Muenzen
-│   │   ├── AchievementsScene.ts Erfolgsliste
-│   │   ├── CollectionScene.ts  Visuelles Album aus gespeicherten Reliktzahlen
-│   │   │                       und bereits freigeschalteten Welten
-│   │   ├── GameScene.ts        Die Simulation (Jagd, Endlos und Duell)
-│   │   ├── HudScene.ts         Anzeige waehrend des Runs
-│   │   ├── ChallengeScene.ts   Duell: Einfuehrung, Uebergabe, Ergebnis
-│   │   ├── DuelSelectScene.ts  Online-Duell oder VS Bot auswaehlen
-│   │   ├── OnlineDuelScene.ts  Bereitschaftslobby, Raum, Talentphase, Ergebnis
-│   │   ├── LeaderboardScene.ts Online-Bestenliste, Gesamtansicht + Weltfilter
-│   │   ├── SyncScene.ts        Legacy-Abgleich für anonyme Alt-Spielstände
-│   │   ├── AdminScene.ts       Wartung: Version, Neuladen, Reset (versteckt)
-│   │   ├── AdminPinScene.ts    PIN-Abfrage vor dem Wartungsbildschirm
-│   │   ├── AdminStatsScene.ts  Aggregierte Nutzungsstatistik (serverseitig geprueft)
-│   │   ├── AdminUsersScene.ts  Profilverwaltung im Wartungsbereich
-│   │   ├── RulerScene.ts       CSS-Pixel-Lineal über dem gesamten Viewport
-│   │   └── ResultScene.ts      Auswertung eines Solo-Runs
-│   ├── systems/                Regeln ohne Darstellung
-│   │   ├── SaveSystem.ts       localStorage, versioniert
-│   │   ├── SaveSystem.test.ts
-│   │   ├── SafeAreaSystem.ts   Safe-Area-Laufband (im Run leer)
-│   │   ├── SafeAreaSystem.test.ts
-│   │   ├── SoundSystem.ts      Audio-Fassade, Settings und Fallback
-│   │   ├── SoundSystem.test.ts
-│   │   ├── EffectsQualitySystem.ts Effektstufe sparsam/mittel/voll, Standard mittel (ADR-0040)
-│   │   ├── EffectsQualitySystem.test.ts
-│   │   ├── FrameRateMeter.ts   Bildratenanzeige im Run: fps, laengster Frame, Ruckler
-│   │   ├── FrameRateMeter.test.ts
-│   │   ├── audio/SoundModule.ts Provider-Vertrag und Prioritaetskette
-│   │   ├── audio/SampleBank.ts vorgerenderte Klaenge, Ereignis -> Datei (ADR-0029)
-│   │   ├── audio/SampleBank.test.ts
-│   │   ├── LevelUpPresentationSystem.ts reine Level-Up-Belohnungszusammenfassung
-│   │   ├── LevelUpPresentationSystem.test.ts
-│   │   ├── AuthSystem.ts       Alias/PIN-Anmeldung, Sitzungspflege (Phase 2.6)
-│   │   ├── AuthSystem.test.ts
-│   │   ├── AuthGate.ts         Darf hier gespielt werden? (ADR-0026) - eine
-│   │   │                       Antwort fuer BootScene und MenuScene
-│   │   ├── ProgressSyncSystem.ts Offline-Outbox fuer angemeldete Profile
-│   │   ├── ProgressSyncSystem.test.ts
-│   │   ├── SyncStatusSystem.ts Sichtbarer Sync-Status im Menue
-│   │   ├── uuid.ts             UUID v4 auch ohne sicheren Kontext (http im WLAN)
-│   │   ├── uuid.test.ts
-│   │   ├── SyncGateSystem.ts   Darf jetzt abgeglichen werden? (ohne Phaser)
-│   │   ├── SyncGateSystem.test.ts
-│   │   ├── ProgressionSystem.ts XP, Level, Talentpunkte, Erfolge
-│   │   ├── ProgressionSystem.test.ts
-│   │   ├── ScoreSystem.ts      Punkte + Combo eines Runs
-│   │   ├── ScoreSystem.test.ts
-│   │   ├── RunBonusSystem.ts   Abschlusspraemien aus der Ausbeute eines Runs
-│   │   ├── RunBonusSystem.test.ts
-│   │   ├── ChallengeSystem.ts  Duell-Zustand: Seed, Talent-Drafts, Punktstaende, Sieger
-│   │   ├── TalentAllocationSystem.ts  Wiederverwendbare Plus-/Minus-Rangrechnung
-│   │   ├── ChallengeSystem.test.ts
-│   │   ├── ChallengeSystem.botReward.test.ts Bot-Praemie je nach Anmeldestatus
-│   │   ├── CloudSystem.ts      Bestenliste und Spielstand ueber Supabase
-│   │   ├── CloudSystem.test.ts Backend nicht eingerichtet
-│   │   ├── CloudSystem.configured.test.ts  eingerichtet: Anmelde- und Netzfehler
-│   │   ├── CloudSystem.botMatch.test.ts  Wiederholung von start_bot_match
-│   │   ├── NetworkDuelSystem.ts Netzwerk-Duell: Lobby, Einladungen, Raum, Talentphase, Realtime
-│   │   ├── NetworkDuelSystem.test.ts
-│   │   ├── SpawnSystem.ts      Wann und wo etwas erscheint
-│   │   ├── SpawnSystem.test.ts
-│   │   ├── DebugSystem.ts      Ringpuffer, Report-Text, Screenshot, Share-Sheet (ADR-0016)
-│   │   └── DebugSystem.test.ts
-│   ├── types/
-│   │   └── index.ts            SaveData, RunStats, ChallengeState, ...
-│   ├── ui/
-│   │   ├── theme.ts            Farben, Schriftgroessen
-│   │   ├── format.ts           Gemeinsame Textformate (Spielzeit)
-│   │   ├── depth.ts            Zeichenreihenfolge aller Ebenen
-│   │   ├── textures.ts         Prozedurale Grafiken
-│   │   ├── shipShapes.ts       Die Zeichnungen aller Fluggestalten
-│   │   ├── shipAnimations.ts   Die Bewegungen der legendaeren Auren
-│   │   ├── hitDebug.ts         Trefferflaechen sichtbar machen (?hitboxes)
-│   │   ├── debugOverlay.ts     Schwebender Debug-Knopf ausserhalb des Canvas (ADR-0016)
-│   │   ├── textInput.ts        Echtes HTML-Eingabefeld ueber dem Canvas
-│   │   ├── talentDraft.ts      Temporaere Duell-Talentkarten mit Plus/Minus
-│   │   ├── sceneTransition.ts  Ein-/Ausblenden zwischen Scenes
-│   │   ├── effectsFx.ts        Leuchtshader und Lichtriss (Effektstufe)
-│   │   ├── FinalSecondsWarning.ts Roter Warnrand der Schlussphase
-│   │   ├── finalSecondsPulse.ts Takt des Warnrands, ohne Phaser pruefbar
-│   │   ├── achievementBadge.ts Erfolgsabzeichen: Emblem je Kategorie, Rangmarken
-│   │   ├── unlockShowcase.ts   Bilder der Freischaltkarten im Ergebnis
-│   │   ├── letterSpacingGuard.ts Emojis bei Buchstabenabstand heil lassen
-│   │   └── widgets.ts          Knoepfe, Balken, Hintergruende, Effekte, createStatusPage
-│   ├── env.d.ts                Typen der Umgebungsvariablen
-│   └── main.ts                 Phaser-Konfiguration
+│
+│   Geloescht mit ADR-0050 (Historie in Git): src/ (Phaser-Spiel), public/, index.html, vite/vitest/
+│   tsconfig/eslint-Konfiguration, ios/ (Capacitor), capacitor.config.ts, codemagic.yaml, .env.example,
+│   .env.playtest, native/IsiHuntCore/fixtures/ und die Web-Skripte (playtest, smoke, performance,
+│   readability, accessibility, test-scope, duel2g, render-matrix, p0-a, check-ios-support,
+│   check-scene-await-guards, check-balance-inventory, balance-report, measure-worlds, run-vitest,
+│   sw-template, generate-ship-previews). Den alten Baum zeigt
+│   `git show e1cca7a:docs/ARCHITECTURE.md`.
 ├── supabase/
 │   ├── README.md               Reihenfolge und Zweck aller Migrationen
 │   ├── schema.sql              Tabellen, Rechte und Zugriffsregeln
 │   └── phase_2_*.sql           Aufeinander aufbauende Migrationen (siehe README)
-├── ios/                        Natives Xcode-Projekt, generiert von Capacitor
-│                                (M8, geplant — siehe ADR-0015 in DECISIONS.md)
-├── index.html                  Mobile-Meta-Tags, Scroll-Sperre, PWA-Verweise
-├── vite.config.ts
-├── capacitor.config.ts         Native-App-Konfiguration (M8, ADR-0015)
-├── tsconfig.json
-└── eslint.config.js
+├── package.json                Nur Versionsquelle (E2) und Skripte; einzige Abhaengigkeit: prettier
 ```
 
-**Regel:** Ein Import darf nur nach _unten_ zeigen.
+**Historie (Web-Stand):** Ein Import durfte nur nach _unten_ zeigen. Die folgenden
+Absaetze beschreiben `src/` und gelten fuer den geloeschten Web-Code; in Swift
+trennt das Paket-/Ziel-Gefuege dasselbe (`IsiHuntCore` kennt weder SpriteKit
+noch SwiftUI, `IsiHunt` haengt am Paket).
 
 Die Ego-Asset-Schicht liegt in `src/ui/egoAssets.ts`. Sie kapselt 2D- und
 Aura-Provider sowie die neun 3D-Modelle. `src/ui/threeDShipPreview.ts` ist
@@ -1415,6 +1303,12 @@ Startknopf ab.
 
 ## 9.2 Tests
 
+> **Heute (seit ADR-0050):** Die Regeln pruefen die Swift-Tests in
+> `native/IsiHuntCore/Tests` (`npm run verify:native` = `swift test`). `npm run
+verify` ist reine Skript-/Formatpruefung (Tabelle unten). Alles ab dem ersten
+> Absatz bis zu "Statische Gates" beschreibt Vitest und `src/**/*.test.ts` — Web,
+> gelöscht, Historie. Die UI-Tests der App stehen in 9.4.1.
+
 **Vitest, `jsdom`, Testdatei neben der Quelldatei** (`ScoreSystem.test.ts` neben
 `ScoreSystem.ts`). Erfasst wird `src/**/*.test.ts`; gefahren wird `npm run test`.
 Die Einstellungen stehen in `vitest.config.ts` und erben Alias und `define` per
@@ -1475,22 +1369,28 @@ beruehrt** — das war die eigentliche Luecke hinter dem Befund.
 
 ### Statische Gates neben den Tests
 
-Manche Fehlerklassen liegen in `scenes/` und sind mit Vitest nicht erreichbar
-(Phaser braucht ein Canvas). Dafuer laufen Skript-Gates in `verify`:
+Manche Fehlerklassen liegen ausserhalb der Swift-Tests (Server-SQL, Zahlen,
+Formatierung). Dafuer laufen Skript-Gates in `npm run verify`:
 
-| Gate                        | Prueft                                              |
-| --------------------------- | --------------------------------------------------- |
-| `npm run balance:inventory` | Keine Inline-Coin/XP-Werte ausserhalb von `config/` |
-| `npm run scene:guards`      | Kein Oberflaechenzugriff nach `await` ohne Guard    |
-| `npm run save:version`      | `SAVE_VERSION` (TS) == `save_version()` (Postgres)  |
-| `npm run balance:check`     | `balance-data.json` == JSON-Block in `phase_2_14`   |
-| `npm run sql:check`         | SQL-Verträge der Integrity-Migration                |
+| Gate                    | Prueft                                                               |
+| ----------------------- | -------------------------------------------------------------------- |
+| `npm run format:check`  | Prettier ueber `scripts/`, `site/` und die Markdown-/JSON-Dateien    |
+| `npm run save:version`  | `SAVE_VERSION` (Swift-Konstante) == `save_version()` (Postgres)      |
+| `npm run balance:check` | `balance-data.json` (Swift-Ressource) == JSON-Block in der Migration |
+| `npm run sql:check`     | SQL-Vertraege der Integrity-Migration                                |
 
-Beide Workflows (`ci.yml`, `deploy.yml`) rufen `npm run verify` und danach die
-Release-Gates als Ganzes auf, statt die Schritte einzeln aufzuzaehlen. Die CI tat Letzteres bis zum
-2026-08-23 und war dadurch schwaecher als der lokale `pre-push`-Hook: Die
-beiden Gates kamen spaeter zur Kette dazu und fehlten in der Liste. Wer
-`verify` erweitert, erweitert damit jetzt automatisch auch die CI.
+Die Swift-Regeln prueft `npm run verify:native` (`swift test` in
+`native/IsiHuntCore`); der `pre-push`-Hook faehrt es nach `verify`, sofern
+`swift` vorhanden ist. Die CI (Linux) faehrt nur `npm run verify` — keine
+macOS-Runner (ADR-0050, E5). Der Deploy (`deploy.yml`) stellt nur `site/` plus
+`version.json` zusammen und fuehrt kein `verify` mehr aus. Wer `verify`
+erweitert, erweitert damit automatisch auch die CI.
+
+Mit ADR-0050 entfallen die Gates `balance:inventory` (keine Inline-Zahlen in
+`src/`) und `scene:guards` (kein Oberflaechenzugriff nach `await` ohne
+`isActive()`), ebenso Typecheck, Lint, Vitest und Build — ihr Gegenstand, der
+TypeScript-Code, existiert nicht mehr. Die folgenden Absaetze zu `scene:guards`
+und zur Aufteilung der `CloudSystem`-Tests beschreiben den Web-Stand.
 
 **`sql:check` prueft seit dem Audit vom 2026-09-05 auch Namenskonflikte.** In
 `sync_profile_cosmetics` hiess eine PL/pgSQL-Variable genauso wie die
@@ -1560,7 +1460,7 @@ braeuchte es einen echten Browser; die Grenze steht in Abschnitt 10. Ebenso
 offen bleibt der Determinismus-Test des Duells (Abschnitt 4.1) — geprueft ist
 der Duell-_Zustand_, nicht die Gleichheit der Spawn-Abfolge bei gleichem Seed.
 
-**`npm run smoke`** (`scripts/smoke-test.mjs`) startet einen echten Chromium
+**`npm run smoke`** (gelöscht, Web-Historie; `scripts/smoke-test.mjs`) startete einen echten Chromium
 per Playwright gegen einen laufenden `npm run dev`, laedt die Seite in einem
 mobilen Viewport (iPhone 13) und schlaegt fehl, wenn die Konsole Fehler zeigt.
 Das ist kein Ersatz fuer den Handytest — es sieht keine Touch-Eigenheiten
@@ -1570,6 +1470,12 @@ Test auffallen. Playwright ist deshalb eine `devDependency`, kein Teil des
 Production-Builds.
 
 ### 9.3 Automatisierter Playtest
+
+> **Historie.** Die Browser-Suiten (`playtest`, `smoke`, `performance:*`,
+> `test:duel2g`, `readability:check`, Playwright) sind seit ADR-0050 gelöscht;
+> ihre Entsprechung ist heute 9.4.1 (XCUITests im Simulator). Der Abschnitt
+> bleibt, weil seine Lehren (Fehlalarme, echte Klicks statt Scene-Start) auch
+> fuer UI-Tests gelten.
 
 **`npm run playtest`** (`scripts/playtest.mjs`) prueft in sieben Suiten die
 Kette, die Vitest nicht erreicht: Scene-Fluss, Navigation, Bedienelemente,
@@ -1781,6 +1687,10 @@ blockierten Cookies.
 
 ### 9.4 iOS: Engine und Mindestversion
 
+> **Historie.** `ios:check`, die WebKit-Suite und die Three.js-Grenze iOS 16.4
+> betrafen das Web-Bundle. Die Mindestversion der App steht im Xcode-Projekt
+> (`IPHONEOS_DEPLOYMENT_TARGET`), nicht mehr hier.
+
 Zwei getrennte Fragen, zwei getrennte Werkzeuge.
 
 **Laeuft es in Safaris Engine?** `npm run playtest -- --only=ios` faehrt
@@ -1906,6 +1816,10 @@ es Demo-Modi, aber noch keine Tests.
 
 ### Die Falle mit dem Laufwerksbuchstaben
 
+> Vitest ist gelöscht; die Lehre gilt weiter fuer jedes Werkzeug im Hook
+> (heute `npm run verify`, `swift test`). Der `pre-push`-Hook behaelt das
+> `cd "$(git rev-parse --show-toplevel)"`.
+
 Git startet Hooks unter Windows mit **kleingeschriebenem** Laufwerksbuchstaben
 (`c:\Git\isiHunt`), die Konsole dagegen mit grossem. Vitest legt Module unter
 `C:/...` im Cache ab und sucht den Test-Runner ueber `c:/...` — fuer Nodes
@@ -1923,10 +1837,11 @@ der Konsole.
 
 ### Node-Version
 
-`jsdom` verlangt Node `^22.22.2 || ^24.15.0 || >=26`. CI und Deploy liefen auf
+`jsdom` verlangte Node `^22.22.2 || ^24.15.0 || >=26`. CI und Deploy liefen auf
 Node 20 und brachen im Testschritt mit `markAsUncloneable is not a function`
-ab — lokal lief dieselbe Suite gruen, weil dort Node 24 steht. Beide Workflows
-fahren jetzt Node 24, `engines` in der `package.json` steht auf `>=22.22.2`.
+ab — lokal lief dieselbe Suite gruen, weil dort Node 24 steht. jsdom ist weg;
+geblieben ist `engines` in der `package.json` (`>=22.22.2`), und die CI faehrt
+Node 24.
 
 Dasselbe Muster wie eine Ebene hoeher: Ein Werkzeug laeuft dort gruen, wo man
 es startet, und faellt dort um, wo es tatsaechlich laufen muss.
@@ -1951,10 +1866,10 @@ dort stehen und nicht unter `~/.claude/skills/`.
 `/start` richtet den Rest ein, in **zwei Laeufen mit einem Sitzungsneustart
 dazwischen**:
 
-| Lauf | Befehl                 | Tut                                               |
-| ---- | ---------------------- | ------------------------------------------------- |
-| 1    | `npm run setup:global` | nur `~/.claude` fuellen, dann Abbruch mit Exit 2  |
-| 2    | `npm run setup`        | Hooks, `npm ci`, Playwright, Erinnerungen, `.env` |
+| Lauf | Befehl                 | Tut                                              |
+| ---- | ---------------------- | ------------------------------------------------ |
+| 1    | `npm run setup:global` | nur `~/.claude` fuellen, dann Abbruch mit Exit 2 |
+| 2    | `npm run setup`        | Hooks, `npm ci`, Erinnerungen                    |
 
 Der Grund ist die Reihenfolge, nicht die Bequemlichkeit: In
 `.claude/global/settings.json` steht `bypassPermissions`, und die globale
@@ -2107,7 +2022,7 @@ zur Funktionsdefinition, nicht zur Migration, die sie einmal eingefuehrt hat.
 
 ## 10. Grenzen der aktuellen Architektur
 
-Ehrlich benannt, damit sie nicht ueberrascht:
+Ehrlich benannt, damit sie nicht ueberrascht. **Stand Web:** Die Zeilen zu Object Pooling, Vitest/Playtest, Kollisions-O(n) und HUD-Layout beschreiben den geloeschten Phaser-Code (Historie); fuer die App gelten Bestenliste, Sync und die Geraeteabnahme (Touch, Game-Feel, Bildrate, Netzwechsel, 3-/4-Spieler).
 
 | Grenze                                              | Ab wann relevant                                    | Loesung                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2120,6 +2035,8 @@ Ehrlich benannt, damit sie nicht ueberrascht:
 | Sync ueberschreibt, statt zusammenzufuehren         | wenn auf beiden Geraeten regelmaessig gespielt wird | Feldweises Zusammenfuehren monotoner Werte                                                                                                                                                                                                                                                                                                  |
 
 ## Audit-Fixes vom 09.10.2026
+
+> Historie (Web-Stand): beschreibt Phaser-/Browser-Code, der mit ADR-0050 gelöscht wurde.
 
 BackendTransport kapselt Client und Zeitlimit fuer Cloud und Duell. RunStartSystem serialisiert vorbereitete Starts; RewardEffectRunSession haelt kontogebundene Request-IDs und bestaetigte Effekte bis zum tatsaechlichen Laufstart. RunUpdateSystem entscheidet den Ablauf vor der Kollision. BoundedJsonSystem begrenzt Diagnosearrays durch ganze Eintraege. Fortschrittsbelege bleiben bis zur Speichergrenze als einzelne Eintraege erhalten; fehlgeschlagene Schreibversuche bleiben in der Sitzung sichtbar und werden erneut gespeichert.
 

@@ -3,8 +3,8 @@
  *
  * ## Warum es dieses Gate gibt
  *
- * `SAVE_VERSION` (TypeScript) und `save_version()` (Postgres) beschreiben
- * dieselbe Zahl. Sie stand vier Mal von Hand in den SQL-Migrationen; eine
+ * `GameConfig.saveVersion` (Swift) und `save_version()` (Postgres) beschreiben
+ * dieselbe Zahl. Bis ADR-0050 stand sie auch als `SAVE_VERSION` im Web-Client. Sie stand vier Mal von Hand in den SQL-Migrationen; eine
  * spaetere Migration zog zwei Vorkommen auf 8 hoch, die anderen zwei blieben
  * bei 6 - und widersprachen ihr ab da, ohne sich je zu melden.
  *
@@ -35,13 +35,14 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sqlDir = join(root, 'supabase');
 
-const ts = readFileSync(join(root, 'src/config/GameConfig.ts'), 'utf8');
-const tsTreffer = ts.match(/export const SAVE_VERSION\s*=\s*(\d+)/);
-if (!tsTreffer) {
-  console.error('SAVE_VERSION in src/config/GameConfig.ts nicht gefunden.');
+const SWIFT_DATEI = 'native/IsiHuntCore/Sources/IsiHuntCore/Config/GameConfig.swift';
+const swift = readFileSync(join(root, SWIFT_DATEI), 'utf8');
+const swiftTreffer = swift.match(/public static let saveVersion\s*=\s*(\d+)/);
+if (!swiftTreffer) {
+  console.error(`saveVersion in ${SWIFT_DATEI} nicht gefunden.`);
   process.exit(1);
 }
-const tsVersion = Number(tsTreffer[1]);
+const swiftVersion = Number(swiftTreffer[1]);
 
 const dateien = readdirSync(sqlDir).filter((n) => n.endsWith('.sql'));
 
@@ -73,9 +74,9 @@ if (sqlVersion === null) {
   process.exit(1);
 }
 
-if (sqlVersion !== tsVersion) {
+if (sqlVersion !== swiftVersion) {
   console.error('\nSpielstand-Version laeuft auseinander:\n');
-  console.error(`  TypeScript  SAVE_VERSION      = ${tsVersion}   (src/config/GameConfig.ts)`);
+  console.error(`  Swift       saveVersion       = ${swiftVersion}   (${SWIFT_DATEI})`);
   console.error(`  Postgres    save_version()    = ${sqlVersion}   (supabase/${ankerDatei})`);
   console.error('\nEin zu niedriger Marker in der Datenbank loest Client-Migrationen erneut aus');
   console.error('und kann dabei Level senken. Beide Seiten muessen dieselbe Zahl nennen.\n');
@@ -106,4 +107,4 @@ if (hartkodiert.length > 0) {
   process.exit(1);
 }
 
-console.log(`Spielstand-Version OK: TypeScript und Postgres nennen beide ${tsVersion}.`);
+console.log(`Spielstand-Version OK: Swift und Postgres nennen beide ${swiftVersion}.`);

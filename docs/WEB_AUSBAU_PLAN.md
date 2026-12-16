@@ -70,21 +70,32 @@ Namens als String in `native/IsiHuntCore/Sources` und `native/IsiHunt/IsiHunt`.
 
 Jeder Schritt hält `verify` + Swift-Tests grün und ist allein umkehrbar.
 
-**Schritt 0 — Entscheidungen E1–E6 einholen** (unten).
+**Schritt 0 — Entscheidungen E1–E6 einholen** (unten). ✅ 2026-12-16
 
-**Schritt 1 — Rechtstexte unabhängig vom Spiel-Build ausliefern.**
+**Schritt 1 — Rechtstexte unabhängig vom Spiel-Build ausliefern.** ✅ 2026-12-16
+*Umgesetzt:* `public/datenschutz.html` → `site/datenschutz.html`; `deploy.yml`
+kopiert `site/` nach dem Build in `dist/` und bricht ab, wenn die Seite fehlt.
+Statt eines zweiten Pages-Workflows, weil eine Pages-Site nur ein Artefakt je
+Deploy kennt — zwei Workflows würden sich gegenseitig überschreiben. In
+Schritt 7 bleibt vom Deploy genau dieser Kopierschritt übrig.
 Neuer Pages-Workflow, der nur einen Ordner mit statischen Seiten hochlädt
 (z. B. `site/datenschutz.html`, später Impressum). URL bleibt gleich,
 `LegalLinks.swift` unverändert. Erst danach darf der Spiel-Build vom Pages-Deploy
 verschwinden. *Doku:* ARCHITECTURE (Deploy-Abschnitt), TODO (N-03ff. falls dort verlinkt).
 
-**Schritt 2 — Versionsquelle vom Web lösen.**
+**Schritt 2 — Versionsquelle vom Web lösen.** ⏭️ entfällt (E2: Variante A)
 Variante A (wenig Aufwand): `package.json` bleibt reine Versionsdatei, Hooks
 unverändert. Variante B: eigene Datei (z. B. `VERSION`), `bump-version.mjs`,
 `stamp-build-version.sh`, `testflight.sh`, Hooks, CI anpassen.
 *Doku:* CLAUDE.md „Versionierung und Deploy“, ARCHITECTURE 9.x.
 
-**Schritt 3 — Balance-Quelle nach Swift/neutral verschieben.**
+**Schritt 3 — Balance-Quelle nach Swift/neutral verschieben.** ✅ 2026-12-16
+*Umgesetzt (ADR-0050):* Quelle ist die Swift-Ressource; `src/config/balance-data.json`
+gelöscht; `balance.ts`, `sync-balance-sql.mjs`, `balance-report.mjs`,
+`readability-check.mjs`, `measure-worlds.mjs` lesen dort;
+`BalanceTests.resourceMatchesOriginal` entfernt. Geprüft: `verify`, `swift test`
+(461 Tests), Fixture-Generator (nur Datumsfelder in `save.json` abweichend).
+Ungeprüft: `readability-check`/`measure-worlds` (brauchen Browser).
 `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` (oder ein
 neutraler Ort wie `shared/balance-data.json`) wird Quelle;
 `sync-balance-sql.mjs` liest dort; `BalanceTests.resourceMatchesOriginal`
@@ -92,7 +103,12 @@ entfällt oder vergleicht gegen die neue Quelle; Leser in
 `readability-check.mjs`/`measure-worlds.mjs` werden mit dem Web gelöscht.
 *Doku:* ADR-0043-Nachtrag/neuer ADR („Eine Quelle für die Zahlen“), GAME_DESIGN-Verweis, CLAUDE.md-Gates.
 
-**Schritt 4 — Fixtures einfrieren.**
+**Schritt 4 — Fixtures einfrieren.** ✅ 2026-12-16
+*Umgesetzt:* Generatoren `native/IsiHuntCore/fixtures/` gelöscht (zuletzt in
+Commit `24de5c0`); die JSONs entsprachen beim letzten Lauf dem TS-Stand bis auf
+die Datumsfelder in `save.json`. `FixtureSupport.swift` nennt den Ursprung.
+*Hinweis aus Schritt 3:* Der Generator schreibt das Tagesdatum in `save.json`
+(Tageslauf-Schlüssel, Seeds) — beim Vergleich ausblenden.
 Die 12 JSONs unter `Tests/IsiHuntCoreTests/Fixtures/` sind ab jetzt
 Testdaten mit eigener Gültigkeit; Generatoren `native/IsiHuntCore/fixtures/`
 werden gelöscht (in Git-Historie nachlesbar). Neue Fälle entstehen in Swift.
@@ -100,21 +116,36 @@ Folge: „Gleiches Verhalten belegen“ (ADR-0043) gilt nur noch für den
 eingefrorenen Stand — bewusst im ADR festhalten. Vorher einmal neu erzeugen und
 diffen, damit der eingefrorene Stand dem letzten TS-Stand entspricht.
 
-**Schritt 5 — Swift-Prüfkette als neues `verify`.**
+**Schritt 5 — Swift-Prüfkette als neues `verify`.** ✅ 2026-12-16
+*Umgesetzt (E5):* `pre-push` fährt nach `verify` auch `swift test` (übersprungen
+ohne Swift); `save:version` vergleicht `GameConfig.saveVersion` (Swift) mit
+`save_version()` — Gegenprobe mit 8 statt 9 schlug an; `sql:check` ohne
+`backend.ts`; `npm run verify:native` für Hand und `/finish`.
 `swift test` für `native/IsiHuntCore` (+ ggf. `xcodebuild build`) in Hook/CI;
 `save:version` auf die Swift-Konstante umstellen; `balance:check` bleibt;
 `sql:check` von `backend.ts` lösen. CI braucht dafür einen macOS-Runner
 (Kosten/Minuten: **ungeprüft**, E5).
 
-**Schritt 6 — Capacitor/Codemagic entfernen.**
+**Schritt 6 — Capacitor/Codemagic entfernen.** ✅ 2026-12-16
+*Umgesetzt:* `ios/`, `capacitor.config.ts`, `codemagic.yaml`, `@capacitor/*`,
+`ios:sync`; `generate-icons.mjs` schreibt kein Capacitor-Icon/-Splash mehr.
 `capacitor.config.ts`, `ios/`, `codemagic.yaml`, `@capacitor/*`, `ios:sync`.
 Unabhängig von den anderen Schritten möglich (nur Web-Hülle).
 
-**Schritt 7 — Web-Spiel aus Pages nehmen** (Abschalten). Danach gilt die
+**Schritt 7 — Web-Spiel aus Pages nehmen** (Abschalten). ✅ im Repo 2026-12-16,
+live erst mit dem nächsten Push. *Umgesetzt:* `deploy.yml` lädt nur `site/`
+hoch (+ `version.json`); `site/index.html` Hinweisseite; `site/sw.js` räumt den
+alten Offline-Service-Worker samt Caches ab; `deploy:check` prüft
+`version.json` und `datenschutz.html`.
+*Vorher eingeschoben (E4):* Admin-Bildschirm in Swift. Danach gilt die
 Abwärtskompatibilitätsregel nicht mehr. Optional vorher eine Hinweisseite
 „Jetzt als App“ an derselben URL.
 
-**Schritt 8 — Web-Code löschen.**
+**Schritt 8 — Web-Code löschen.** ✅ 2026-12-16
+*Umgesetzt wie unten*; `render-sfx.mjs` schreibt jetzt nach
+`native/IsiHunt/IsiHunt/Resources/Audio/` und nur Dateien, die dort schon
+liegen (7 Web-only-Klänge übersprungen; Lauf byte-gleich). `.env.example`
+entfällt — die App liest `.env.production`.
 `src/`, `index.html`, `vite.config.ts`, `vitest.config.ts`, `tsconfig.json`,
 `eslint.config.js`, Web-Skripte unter `scripts/` (playtest, smoke,
 performance, readability, accessibility, check-deploy, test-scope,
@@ -125,12 +156,16 @@ jsdom aus `package.json`. **Behalten:** `sync-balance-sql.mjs`,
 `sync-memory.mjs`, `bump-version.mjs`, `render-sfx.mjs` (falls Sounds noch
 dort entstehen), `setup-workstation.mjs` (abgespeckt).
 
-**Schritt 9 — Server aufräumen** (neue Migration, nicht alte ändern):
+**Schritt 9 — Server aufräumen** (neue Migration, nicht alte ändern): ⏳ Datei
+`supabase/phase_2_74_drop_web_only_rpcs.sql` geschrieben, **nicht eingespielt**
+(erst nach bestätigter Abschaltung). Admin-RPCs bleiben (E4), Tabellen
+`saves`/`sync_codes` bleiben (eigene Entscheidung), `anon`-Policies weiter
+ungeprüft.
 Web-only-RPCs aus Abschnitt 2 entfernen, nachdem jeder einzeln gegen Swift
 geprüft ist; Strukturmarker frei machen; anonyme Policies prüfen. Daten in
 `saves`/`sync_codes` vorher sichern.
 
-**Schritt 10 — Skills und Doku nachziehen.**
+**Schritt 10 — Skills und Doku nachziehen.** ✅ 2026-12-16
 `/finish`: verify → commit → push → (Pages-Check nur noch für Rechtsseite)
 → Versionsnummer; `/start`: ohne Playwright/npm-Web-Teile.
 `CLAUDE.md` (Stack, Regeln 3/5/6 sind Phaser-spezifisch, Testen-Abschnitt,
@@ -143,7 +178,18 @@ wie die jeweilige Änderung — also pro Schritt den passenden Teil.
 
 ---
 
-## 4. Offene Entscheidungen für den Nutzer
+## 4. Entscheidungen (getroffen 2026-12-16)
+
+| Nr. | Entscheidung | Folge für den Plan |
+| --- | --- | --- |
+| E1 | **Abschalten** | Schritt 7 kommt; danach fällt die Server-Abwärtskompatibilität (Schritt 9) |
+| E2 | **`package.json` behalten** (Variante A) | Schritt 2 entfällt bis auf die Doku |
+| E3 | **Fixtures einfrieren** | Schritt 4 wie beschrieben, vorher neu erzeugen und diffen |
+| E4 | **Admin-Werkzeuge in Swift nachbauen** | neuer Schritt vor 7: Admin-Bildschirm in der App (nur `is_admin`); die drei RPCs bleiben in Schritt 9 erhalten |
+| E5 | **Nur lokale Hooks** | Schritt 5: `swift test` in `pre-push`; CI bleibt Linux (Version, SQL, `balance:check`) |
+| E6 | **Jetzt, vor der Umbenennung** | Reihenfolge wie Abschnitt 3 |
+
+Ursprüngliche Fragestellung:
 
 - **E1 — Abschalten oder nur Code löschen?** Web-Spiel auf Pages aus
   (Schritt 7) oder eingefroren weiterlaufen lassen? Bestimmt, ob die

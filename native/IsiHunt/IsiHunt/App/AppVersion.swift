@@ -1,6 +1,6 @@
 import Foundation
 
-/// Die Versionsnummer, wie sie ein Fehlerbericht braucht (CLAUDE.md Regel 9):
+/// Die Versionsnummer, wie sie ein Fehlerbericht braucht (CLAUDE.md Regel 6):
 /// `v<CFBundleShortVersionString> (<CFBundleVersion>)`.
 ///
 /// Die Build-Nummer ist die Repo-Version aus `package.json`. Die Build-Phase

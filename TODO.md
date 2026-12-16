@@ -1,11 +1,11 @@
 # TODO — Arbeitsplan und Produkt-Audit
 
-**Stand:** 2026-12-15 (Abschnitt „Native App: Beta-Gate“ neu; Phasen 0–6
-darunter im Stand vom 2026-09-24, ergänzt um Verweise)
+**Stand:** 2026-12-16 (Abschnitt „Web-Rückbau (ADR-0050)“ neu; Beta-Gate vom
+2026-12-15; Phasen 0–6 darunter im Stand vom 2026-09-24, ergänzt um Verweise)
 **Repository-/Live-Version:** siehe `package.json` und `version.json`; der
 ausgelieferte Stand wird erst nach einem Deploy als live bestätigt.
 **Verbindliche Arbeitsreihenfolge:** die Phasen und Prioritäten in dieser Datei
-**Produkt:** spielbarer mobiler Browser-Prototyp für die Testfamilie
+**Produkt:** native iOS-App für die Testfamilie (das Web-Spiel ist seit ADR-0050 abgeschaltet)
 
 Diese Datei ist der operative Leitstand für die nächste Entwicklungsrunde. Sie
 trennt bewusst zwischen:
@@ -32,6 +32,8 @@ trennt bewusst zwischen:
 ### Statusregeln
 
 - `[ ]` bedeutet: offen und aktiv eingeplant.
+- `[~]` bedeutet: entfallen, weil der Gegenstand mit dem Web-Rückbau
+  (ADR-0050) weggefallen ist. Die Zeile bleibt als Historie stehen.
 - `[x]` bedeutet: mit einem Beleg erledigt. Erledigte Punkte stehen nur im
   Abschlussarchiv, nicht zusätzlich als offene Aufgabe.
 - **Ungeprüft** bedeutet: Code und automatisierte Tests können grün sein, der
@@ -63,13 +65,36 @@ Für eine Geräte- oder Backendaufgabe zusätzlich:
 4. Fehler, die nur vermutet und nicht reproduziert wurden, werden als
    **unbestätigt** dokumentiert.
 
+## Web-Rückbau (ADR-0050, Stand 2026-12-16)
+
+Das Web-Spiel ist abgeschaltet; `src/`, Vite/Vitest/ESLint, Capacitor,
+Codemagic und alle Browser-Skripte sind gelöscht (im Arbeitsstand, noch nicht
+committet). GitHub Pages liefert nur noch `site/`. Plan und Entscheidungen
+E1–E6: `docs/WEB_AUSBAU_PLAN.md`.
+
+- [x] Schritte 0–8 des Plans umgesetzt (Rechtstexte in `site/`, eine
+  Balance-Quelle, Fixtures eingefroren, `verify` ohne Web-Gates,
+  Capacitor/Codemagic weg, Pages nur `site/`, Web-Code gelöscht)
+- [ ] **Schritt 9:** `supabase/phase_2_74_drop_web_only_rpcs.sql` einspielen und
+  mit `verify_migration_state.sql` belegen — liegt vor, **noch nicht eingespielt**
+- [ ] **Admin-Bildschirm in der App** (E4, nur `is_admin`) — in Arbeit
+- [ ] Schritt 10: restliche Doku (`CLAUDE.md`, `CHANGELOG.md`) nachziehen
+
+**Wie die Web-Phasen unten zu lesen sind:** Die Phasen 0–6 (P0-xx bis P6-xx)
+stammen aus der Web-Zeit. Alles, was nur Browser, Phaser, PWA, Playwright,
+Vite oder Capacitor betrifft, ist **entfallen** und wo einzeln erkannt mit `[~]`
+markiert; erledigte `[x]`-Punkte bleiben Historie. Punkte zu Server, Balance,
+Sync, Duell und Spielgefühl gelten für die App sinngemäß weiter und werden
+über die N-Punkte unten geführt. Die „Release-Befehle“ am Ende gelten mit
+Änderung: kein Frontend-Build mehr, `npm run verify` plus `npm run verify:native`.
+
 ## Native App: Beta-Gate (Stand 2026-12-15)
 
 Seit ADR-0043 ist die native iOS-App (`native/IsiHunt`, `native/IsiHuntCore`)
-der Hauptweg; das Web ist eingefroren. Phasen 1 bis 5 des Swift-Umzugs sind
-gebaut (`docs/ROADMAP.md`, „Umzug nach Swift“). Dieser Abschnitt ist ab jetzt
-die führende Stelle für alles bis zur ersten externen Beta; die Web-Phasen
-weiter unten gelten nur noch, wo sie hierher verweisen.
+der Hauptweg; das Web ist seit ADR-0050 abgeschaltet und gelöscht. Phasen 1 bis
+5 des Swift-Umzugs sind gebaut (`docs/ROADMAP.md`, „Umzug nach Swift“). Dieser
+Abschnitt ist ab jetzt die führende Stelle für alles bis zur ersten externen
+Beta; die Web-Phasen weiter unten gelten nur noch, wo sie hierher verweisen.
 
 **Verbindliche Entscheidung des Nutzers (2026-12-15):** Die TestFlight-Beta für
 Familie und Freunde startet **erst**, wenn
@@ -259,8 +284,9 @@ sicher Händler. Hängt an N-18 und N-03.
 - [ ] **Phasen 4c und 5 auf dem iPhone gegen Supabase abnehmen.**
 
 Bestenlisten, Umbenennen und Anmelden mit neuem Namen, Code einlösen,
-Online-Duell App–App und App–Web, Konto löschen mit Wegwerfkonto
-(ADR-0049: „auf dem Gerät gegen echten Server ungeprüft“).
+Online-Duell App–App, Konto löschen mit Wegwerfkonto
+(ADR-0049: „auf dem Gerät gegen echten Server ungeprüft“). Der Teil
+„App–Web“ entfällt mit dem Abschalten des Web-Spiels (ADR-0050).
 
 ### N-14 — App Store Connect und erster Upload
 
@@ -353,7 +379,7 @@ Recht und Steuern (mit Steuerberater bestätigen):
 
 | Bereich | Stand | Was noch fehlt |
 | --- | --- | --- |
-| Browser-Spiel, 90-Sekunden-Run, Touch, Pause, Persistenz | gebaut und ausgeliefert | echte Geräteabnahme der aktuellen Spielinhalte |
+| Browser-Spiel (abgeschaltet, ADR-0050), 90-Sekunden-Run, Touch, Pause, Persistenz | Web: entfallen; gilt als Historie der App-Regeln | Geräteabnahme läuft über die App (N-13) |
 | Profil, Alias-Login, Offline-Outbox, Zusammenführung | implementiert | iPhone-/iPad-End-to-End-Test mit Offline-Runs |
 | Weltraum-Thema, Welten, Hindernisse, Tageslauf, Bot-Duell | implementiert | Balancing mit Tester A und B |
 | Endlosmodus | 30-Sekunden-Runden, Gates, temporäre Talente und Supabase-RPC implementiert | Balance und längere Serien auf echten Geräten prüfen; siehe [Einbauplan](docs/ENDLOS_EINBAUPLAN.md) |
@@ -410,7 +436,7 @@ der späteren P1-/P5-Codearbeiten weiterhin Vorrang für den Produktbeleg.
 | **3 — Balance-Kette und Datenverträge** | P1 | Client, Tests und SQL dauerhaft synchron halten | erste Economy-Werte aus Phase 1 liegen vor | Änderungen an einer Stelle bleiben sicher |
 | **4 — Soziales Spiel** | P2 | Duell, Freunde, Rangliste und Ranked fair erweitern | Geräte-Duell und Datenschutz-Grundlage stabil | kontrollierter Wettbewerb |
 | **5 — Qualität und Betrieb** | P2 | Accessibility, Performance, Tests, PWA und Backend-Betrieb härten | Kernfeatures bewährt | weniger Regressions- und Betriebsrisiko |
-| **6 — Native App und Endgame** | P3 | Capacitor, TestFlight, Live Activity, Prestige | Web-Produkt und Zielgruppe entschieden | eigenständiger späterer Ausbau |
+| **6 — Native App und Endgame** | P3 | ~~Capacitor~~ (entfallen, ADR-0050), TestFlight, Live Activity, Prestige | Web-Produkt und Zielgruppe entschieden | eigenständiger späterer Ausbau |
 
 ## Abgeschlossener Audit gegen die gestrige TODO-Historie
 
@@ -1576,7 +1602,7 @@ bei neuen Migrationen im Header stehen.
 
 ## P5-10 — PWA-Offlinebetrieb und Updates gezielt entscheiden
 
-- [ ] **Service Worker nur bei einem belegten Bedarf einführen.**
+- [~] **Service Worker nur bei einem belegten Bedarf einführen.** — _entfallen (ADR-0050): kein Web-Spiel mehr; `site/sw.js` räumt nur noch eine alte installierte Web-App ab._
 
 Das Manifest macht die App installierbar, ersetzt aber keinen Service Worker.
 Zuerst P0-05 auswerten. Falls die Home-Bildschirm-App weiter alte Bundles lädt,
@@ -1711,8 +1737,8 @@ lizenzbelegt und `npm run verify` bleibt grün.
 
 ## P6-01 — Native-App-Voraussetzungen erst bei Web-Reife starten
 
-- [ ] **Capacitor, Codemagic, TestFlight und Android-Test nach dem Web-Gate
-  vorbereiten.**
+- [~] **Capacitor, Codemagic, TestFlight und Android-Test nach dem Web-Gate
+  vorbereiten.** — _entfallen (ADR-0050): Capacitor/Codemagic gelöscht, die native App läuft über `npm run ios:testflight` (N-14); Android ist nicht geplant._
 
 Die Apple-Mitgliedschaft war beim letzten Check abgelaufen. Bei Start dieser
 Phase zuerst Mitgliedschaft reaktivieren, dann Bundle-ID/App-Store-Eintrag,
@@ -1798,6 +1824,7 @@ Priorität, Abhängigkeit und Abnahme.
 | Öffentliche Bestenliste | **nicht freigegeben** | Familienkreis bleibt der aktuelle Scope; Datenschutz/Moderation ist ein Gate. |
 | TestFlight für Familie und Freunde | **entschieden 2026-12-15** | Erst nach Spielumbau (N-13, N-16, N-17), Zufriedenheit des Nutzers mit dem Spiel, Umbenennung und vollständigem Rechts-/Apple-Gate (N-01 bis N-12) und ausdrücklicher Freigabe des Nutzers. |
 | Dynamic Island im Web | **nicht möglich** | Native Live Activity erst in Phase 6. |
+| Web-Spiel abschalten und löschen | **entschieden 2026-12-16, ADR-0050** | Pages liefert nur `site/`; Server-Abwärtskompatibilität fällt erst mit dem Einspielen von Schritt 9. |
 | Boosts mit Leistungsänderung | **zurückgestellt** | Keine Vorteile, die Score-/Ranked-Vergleiche verfälschen. |
 | Service Worker | **nicht automatisch bauen** | Erst Update-/Offline-Bedarf auf echten Geräten belegen. |
 
@@ -1825,8 +1852,9 @@ Git-Historie.
 - **Belohnung:** Score-Popups, Combo, Coins, Level-Belohnungen, Talente,
   Reset, Shop und Achievement-Belohnungen sind umgesetzt.
 - **Balance-Kette:** `src/config/balance-data.json`,
-  `src/config/balance.ts`, `scripts/sync-balance-sql.mjs` und
-  `supabase/phase_2_14_balance_chain.sql` bilden die zentrale Ableitung.
+  `balance-data.json` (Swift-Ressource, ADR-0050; früher `src/config/balance.ts`),
+  `scripts/sync-balance-sql.mjs` und `supabase/phase_2_14_balance_chain.sql`
+  bilden die zentrale Ableitung.
   Die Gate- und Baseline-Aufgaben stehen in P3-01 bis P3-04.
 - **Phase 5:** Tageslauf, Bot-Duell, Weltmodifikatoren, Hindernisse und
   World-Info-Screen sind gebaut; echte Zielgruppen-Balance ist P0-04/P1-01.
@@ -1858,9 +1886,10 @@ Git-Historie.
 ```text
 npm run balance:sync
 npm run verify
+npm run verify:native      # Mac: swift test in native/IsiHuntCore
 git diff --check
 git push origin main
-npm run deploy:wait
+npm run deploy:wait        # prüft nur noch version.json und datenschutz.html
 ```
 
 Für eine SQL-Änderung zusätzlich den SQL-Editor- oder CLI-Schritt aus **P0-01**
@@ -1871,5 +1900,5 @@ npx supabase db query --linked --file supabase/phase_2_XX_neue_aenderung.sql
 npx supabase db query --linked --file supabase/verify_migration_state.sql
 ```
 
-Ein grüner Frontend-Build beweist nicht, dass die Supabase-Migration
+Ein grünes `verify` beweist nicht, dass die Supabase-Migration
 ausgeführt wurde.

@@ -411,8 +411,8 @@ requireText(verification, 'upsert_save', 'Live-Verifikation Save-CAS');
 requireText(verification, 'duel_rooms', 'Live-Verifikation Duell');
 requireText(migrationVerification, 'schema_version', 'Live-Verifikation Migrationsmarker');
 requireText(migrationVerification, 'schema_version = 72', 'Live-Verifikation Phase 2.72');
-const backendConfig = readFileSync(resolve(root, 'src/config/backend.ts'), 'utf8');
-requireText(backendConfig, 'BACKEND_SCHEMA_VERSION = 72', 'Debug-Report Schema-Erwartung');
+// Der Abgleich mit `BACKEND_SCHEMA_VERSION` des Web-Clients entfiel mit dem
+// Web-Code (ADR-0050); die App liest den Marker nicht.
 requireText(rewardCodeCoreMigration, 'reward_codes', 'Reward-Code-Katalog');
 requireText(rewardCodeCoreMigration, 'reward_redemptions', 'Reward-Einloesbelege');
 requireText(rewardCodeCoreMigration, 'reward_code_attempts', 'Reward-Rate-Limits');
@@ -518,8 +518,9 @@ requireText(endlessMultiplierMigration, 'schema_version = 72', 'Migrationsmarker
 /*
  * Phase 2.73: Konto loeschen (Apple 5.1.1(v)). Geprueft wird, was ein
  * Textvergleich leisten kann: Rechte, Admin-Schutz, die Loeschreihenfolge
- * vor den ON-DELETE-RESTRICT-Bezuegen und dass der Marker bei 72 bleibt -
- * er ist an `BACKEND_SCHEMA_VERSION` des eingefrorenen Web gekoppelt.
+ * vor den ON-DELETE-RESTRICT-Bezuegen und dass der Marker bei 72 bleibt.
+ * Die Kopplung an das Web ist seit ADR-0050 weg; eine neue Migration darf
+ * den Marker wieder hochziehen.
  * Ob PostgreSQL die Kaskade wirklich durchlaeuft, zeigt erst der Probelauf
  * gegen eine Datenbank (supabase/verify_account_deletion.sql).
  */

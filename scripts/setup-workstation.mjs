@@ -5,9 +5,8 @@
  *
  * Zwischen "Repo geklont" und "arbeitsfaehig" liegen acht Handgriffe, die sich
  * nirgends von selbst ergeben: Git-Hooks aktivieren, Abhaengigkeiten holen,
- * zwei Playwright-Browser nachinstallieren, die Claude-Erinnerungen
- * einspielen, die globale Claude-Konfiguration nach `~/.claude` legen, eine
- * `.env` anlegen. Wird einer vergessen, faellt das erst Stunden spaeter auf -
+ * die Claude-Erinnerungen einspielen, die globale Claude-Konfiguration nach
+ * `~/.claude` legen. Wird einer vergessen, faellt das erst Stunden spaeter auf -
  * meist als roter Test oder als Deploy, der auf dem Geraet nicht ankommt.
  *
  * Das Skript ist **wiederholbar**: Was schon sitzt, wird nicht angefasst.
@@ -133,7 +132,7 @@ for (const [programm, name, befehl] of werkzeuge) {
   }
 }
 
-// Node-Hauptversion pruefen: unter 22 laedt jsdom nicht, die Tests brechen ab.
+// Node-Hauptversion pruefen: `engines` in package.json verlangt 22.22.2 (Gates und Prettier).
 const nodeVersion = process.versions.node;
 const nodeHaupt = Number(nodeVersion.split('.')[0]);
 if (nodeHaupt < 22) {
@@ -242,7 +241,7 @@ if (hooksPfad === '.githooks') {
 }
 
 // --- 4. Abhaengigkeiten --------------------------------------------------
-const habenModule = existsSync(join(root, 'node_modules', 'phaser'));
+const habenModule = existsSync(join(root, 'node_modules', 'prettier'));
 if (habenModule) {
   melde('ok', 'Abhaengigkeiten installiert');
 } else if (NUR_PRUEFEN) {
@@ -253,36 +252,7 @@ if (habenModule) {
   else melde('fehlt', 'npm ci fehlgeschlagen');
 }
 
-// --- 5. Playwright-Browser -----------------------------------------------
-//
-// chromium fuer die meisten Suiten, webkit fuer die ios-Suite. Ohne webkit
-// bricht `npm run playtest -- --only=ios` ab.
-const browserHeim =
-  process.env.PLAYWRIGHT_BROWSERS_PATH ?? join(homedir(), 'AppData', 'Local', 'ms-playwright');
-
-for (const [name, praefix] of [
-  ['chromium', 'chromium-'],
-  ['webkit', 'webkit-'],
-]) {
-  let da = false;
-  try {
-    da = existsSync(browserHeim) && readdirSync(browserHeim).some((d) => d.startsWith(praefix));
-  } catch {
-    da = false;
-  }
-
-  if (da) {
-    melde('ok', `Playwright ${name} vorhanden`);
-  } else if (NUR_PRUEFEN) {
-    melde('fehlt', `Playwright ${name} fehlt`, `npx playwright install ${name}`);
-  } else {
-    console.log(`\nPlaywright ${name} installieren ...\n`);
-    if (fahre(`npx playwright install ${name}`)) melde('neu', `Playwright ${name} installiert`);
-    else melde('fehlt', `Playwright ${name} liess sich nicht installieren`);
-  }
-}
-
-// --- 6. Claude-Erinnerungen ----------------------------------------------
+// --- 5. Claude-Erinnerungen ----------------------------------------------
 if (!NUR_PRUEFEN) {
   const aus = ausgabe('node scripts/sync-memory.mjs --load');
   if (aus) {
@@ -295,28 +265,9 @@ if (!NUR_PRUEFEN) {
   melde(gleich?.includes('gleich') ? 'ok' : 'fehlt', 'Claude-Erinnerungen', gleich?.split('\n')[0]);
 }
 
-// --- 7. Umgebungsvariablen -----------------------------------------------
-//
-// Ohne .env laeuft das Spiel vollstaendig - nur Bestenliste und
-// Spielstand-Abgleich blenden sich aus. Die Vorlage wird angelegt, die Werte
-// traegt der Nutzer ein (der Skill fragt danach).
-const envPfad = join(root, '.env');
-const envVorlage = join(root, '.env.example');
-
-if (existsSync(envPfad)) {
-  const inhalt = readFileSync(envPfad, 'utf8');
-  const platzhalter = inhalt.includes('dein-projekt') || inhalt.includes('sb_publishable_...');
-  melde(
-    platzhalter ? 'fehlt' : 'ok',
-    '.env vorhanden',
-    platzhalter ? 'enthaelt noch Platzhalter - Werte eintragen' : undefined,
-  );
-} else if (NUR_PRUEFEN) {
-  melde('fehlt', '.env fehlt', 'aus .env.example anlegen');
-} else {
-  copyFileSync(envVorlage, envPfad);
-  melde('neu', '.env aus Vorlage angelegt', 'Werte muessen noch eingetragen werden');
-}
+// Bis ADR-0050 folgten hier Playwright-Browser und eine `.env` fuer das
+// Web-Spiel. Die App liest ihren Backend-Zugang aus der versionierten
+// `.env.production` (generate-backend-config.sh) und braucht beides nicht.
 
 // --- Bericht -------------------------------------------------------------
 bericht();

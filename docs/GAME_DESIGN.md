@@ -92,7 +92,7 @@ liegt nahe an einer guten menschlichen Runde, bleibt aber durch eine aktive
 Serie schlagbar. Vor dem Start bestaetigt der Spieler seinen temporaeren
 Talent-Build. Ein Sieg vergibt den zentral konfigurierten Bonus von XP und
 Coins; Niederlagen vergeben keinen Sonderbonus. Die konkreten Werte liegen in
-`src/config/balance-data.json` und werden nicht in der Scene dupliziert.
+`native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` und werden nicht in der Scene dupliziert.
 
 **Der Bonus wird nur versprochen, wenn er auch gehalten werden kann.** Bei
 einem angemeldeten Spieler bucht ihn der Server; er braucht dafuer eine
@@ -480,7 +480,7 @@ _Schutzfeld_ reduziert sowohl die Dauer eines Bremsfelds als auch den
 Zeitverlust eines Zeit-Hindernisses. _Spürsinn_ hebt ein Relikt höchstens um
 eine Seltenheitsstufe an und erzeugt keine direkte Orange-Garantie.
 
-Quelle: `src/config/balance-data.json`, aufgelöst in `src/config/talents.ts`.
+Quelle: `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json`, aufgelöst in `src/config/talents.ts`.
 Glückstreffer vervielfacht die Fangpunkte inklusive Serien-, Welt- und
 Punktebonus vor der Rundung, ohne XP oder Serie zu erhöhen.
 
@@ -597,7 +597,7 @@ fingen je Run rund 35 seltene oder bessere Relikte; die Auftraege fuer
 Glutnebel (8), Sonnenkrone (14) und Lichtkern (24) sind damit vermutlich zu
 leicht. Ob das auch fuer Menschen gilt, ist nicht gemessen.
 
-Quelle: `src/config/balance-data.json` unter `worldStars` (Metrik und Ziel),
+Quelle: `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` unter `worldStars` (Metrik und Ziel),
 Texte in `src/systems/WorldGoalSystem.ts`.
 
 ### 7.3a Sterne je Welt
@@ -642,7 +642,7 @@ wie schwer ★★ fuer echte Spieler ist, ist **nicht bekannt**.
 Endlos-Runden vergeben keine Sterne: Sie dauern 30 statt 90 Sekunden und
 laufen serverseitig ueber `submit_endless_round`.
 
-Quelle: `src/config/balance-data.json` (`worldStars`), `src/config/worldStars.ts`,
+Quelle: `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` (`worldStars`), `src/config/worldStars.ts`,
 serverseitig `supabase/phase_2_71_world_stars.sql`.
 
 ### 7.4 Erfolge
@@ -700,7 +700,7 @@ bildet. Deshalb dürfen die Bedingungen auch nur aus `collected` und
 `bestCombo` lesen: `missed` und der Multiplikator stehen im Ereignis nicht.
 
 Quelle: `src/systems/RunBonusSystem.ts`, Zahlen in
-`src/config/balance-data.json` unter `runBonus`.
+`native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` unter `runBonus`.
 
 ## 7.5 Einen Run verlassen
 

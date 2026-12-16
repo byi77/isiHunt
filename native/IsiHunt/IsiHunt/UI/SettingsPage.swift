@@ -22,6 +22,8 @@ struct SettingsPage: View {
     let onOpenProfile: () -> Void
     /// Im Web der Knopf "Code" im Kopf des Menues (`MenuView.ts`).
     let onOpenRewardCode: () -> Void
+    /// Wartungsbereich - dreimal auf die Versionsnummer (`AdminStyle`).
+    let onOpenAdmin: () -> Void
 
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: AccountModel
@@ -125,7 +127,7 @@ struct SettingsPage: View {
                                 .font(.system(size: PageStyle.cardMetaSize, design: .rounded))
                                 .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
                         }
-                        VersionLabel()
+                        VersionLabel(onMaintenance: onOpenAdmin)
                     }
                     .padding(.bottom, PageStyle.listBottomInset)
                 }

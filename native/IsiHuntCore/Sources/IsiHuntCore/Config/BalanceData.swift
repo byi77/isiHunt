@@ -1,6 +1,7 @@
 import Foundation
 
-/// Codable-Abbild von `src/config/balance-data.json`.
+/// Codable-Abbild von `Resources/balance-data.json` - der einzigen Quelle der
+/// Balance-Zahlen; Web-Client und `balance:sync` lesen dieselbe Datei.
 ///
 /// Die Datei bleibt die einzige Quelle der Balance-Zahlen (ADR-0043). Das Paket
 /// liest eine Byte-gleiche Kopie aus `Resources/` - ein Test vergleicht beide.

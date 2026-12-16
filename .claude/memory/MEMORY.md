@@ -1,5 +1,5 @@
 - [Doku nur auf Nachfrage](docs-nur-auf-nachfrage.md) — Markdown-Doku erst nach Task-Ende aktualisieren, vorher immer fragen
-- [Playtest immer mit --watch](playtest-immer-mit-watch.md) — isiHunt-Tests nie headless starten, der Nutzer will zusehen
+- [Tests immer sichtbar](playtest-immer-mit-watch.md) — isiHunt-Tests nie headless; heute UI-Tests im sichtbaren Simulator (Web-Playtest entfallen)
 - [Denken auf Deutsch](denken-auf-deutsch.md) — Denkbloecke auf Deutsch, nicht nur die Antworten
 - [Sound-Umbau](sound-umbau-planung.md) — Web ADR-0029; Countdown-Stimme seit 2026-12-11 Qwen-Klon Stimme 6 (ADR-0045); offen: iPhone-Abhoeren, Stil-D-Effekte
 - [Diagnose-Rueckbau Namensfeld](diagnose-rueckbau-namensfeld.md) — befristete Debug-Ausgabe in Profile/AccountScene nach der Messung entfernen

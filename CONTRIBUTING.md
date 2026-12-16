@@ -4,19 +4,20 @@
 
 ## Einrichten
 
-**Voraussetzung:** [Node.js](https://nodejs.org/) 22.22.2 oder neuer.
+isiHunt ist seit ADR-0050 nur noch die native iOS-App; das Web-Spiel ist
+geloescht.
+
+**Voraussetzung:** [Node.js](https://nodejs.org/) 22.22.2 oder neuer (fuer die
+Skripte und Hooks). Fuer die App zusaetzlich ein Mac mit Xcode.
 
 ```bash
-npm install
+npm ci
+git config core.hooksPath .githooks
 ```
 
-```bash
-npm run dev
-```
-
-Vite gibt eine Netzwerk-Adresse aus (`192.168.x.x:5173`). Diese im
-Handy-Browser oeffnen — Handy und PC im selben WLAN. Aenderungen sind sofort
-auf dem Geraet sichtbar.
+Die App oeffnet man ueber `native/IsiHunt/IsiHunt.xcodeproj` in Xcode und
+startet sie im Simulator oder auf einem angeschlossenen iPhone. Vollstaendige
+Anleitung fuer einen neuen Rechner: [SETUP_NEUER_RECHNER.md](SETUP_NEUER_RECHNER.md).
 
 ## Vor jedem Commit
 
@@ -24,11 +25,17 @@ auf dem Geraet sichtbar.
 npm run verify
 ```
 
-Bei Aenderungen am Online-Duell zusaetzlich den Zwei-Client-Playtest gegen den
-konfigurierten Supabase-Stand ausfuehren:
+Bei Aenderungen an `native/IsiHuntCore` zusaetzlich die Swift-Tests (Mac):
 
 ```bash
-npm run test:duel2g -- http://127.0.0.1:5173/
+npm run verify:native
+```
+
+Bei Aenderungen an Oberflaeche oder Ablauf der App zusaetzlich die UI-Tests im
+Simulator (Mac, rund 5 Minuten, gegen die Demo-Server des Debug-Builds):
+
+```bash
+npm run ios:uitest
 ```
 
 ## Branches
@@ -60,7 +67,8 @@ Beispiel: `feat/talent-screen`, `fix/combo-timer-reset`
 Codeaenderung. So laesst sich die Balancing-Geschichte separat nachlesen.
 
 **Bereiche:** `game`, `hud`, `menu`, `result`, `progression`, `spawn`,
-`score`, `save`, `input`, `ui`, `config`, `build`, `docs`
+`score`, `save`, `input`, `ui`, `config`, `build`, `docs`, `native`, `hooks`,
+`sql`
 
 **Beispiele:**
 
@@ -78,15 +86,16 @@ braucht, sind zwei Commits.
 
 1. Branch von `main` abzweigen
 2. Arbeiten, dabei **Doku im selben Commit** mitziehen
-3. Lokal `npm run verify` gruen bekommen (Typecheck, Lint, Format, Tests, Build)
-4. `npm run test:scope -- --run` — waehlt anhand der geaenderten Dateien
-   die passende Teststufe (keine / klein / mittel / gross / voll) und
-   fuehrt sie aus. Ein Volltest bei einer Doku-Aenderung ist Verschwendung.
-5. **Auf einem echten Handy testen** — nicht nur im Browser-Emulator.
-   Der Playtest deckt Ablauf und Layout ab, aber weder Touch-Eigenheiten
+3. Lokal `npm run verify` gruen bekommen (Format, Spielstand-Version,
+   Balance-Abgleich, SQL-Vertraege); bei Swift-Aenderungen zusaetzlich
+   `npm run verify:native` und, wo die App betroffen ist, `npm run ios:uitest`.
+   Doku-Aenderungen brauchen nur `verify`.
+4. **Auf einem echten iPhone testen** — nicht nur im Simulator.
+   Der UI-Test deckt Ablauf ab, aber weder Touch-Eigenheiten
    noch Game-Feel oder Bildrate unter Last.
-6. PR oeffnen, Vorlage ausfuellen
-7. CI muss gruen sein
+5. PR oeffnen, Vorlage ausfuellen
+6. CI muss gruen sein (Linux, nur `npm run verify`; `swift test` laeuft nur
+   lokal im `pre-push`-Hook, ADR-0050)
 
 ## Die Doku ist Teil des Codes
 
@@ -106,19 +115,22 @@ Doku und Code gehoeren in **denselben** Commit. Ein separater
 Vollstaendig in [docs/CODE_STYLE.md](docs/CODE_STYLE.md). Die wichtigsten
 Punkte:
 
-1. Keine magischen Zahlen ausserhalb von `src/config/`
+1. Keine magischen Zahlen ausserhalb der Config
+   (`native/IsiHuntCore/.../Config/`, `native/IsiHunt/IsiHunt/Config/`)
 2. Kommentare erklaeren _warum_, nie _was_
-3. Importe zeigen nur nach unten (`scenes → systems → config`)
-4. Jeder `onEvent` braucht ein `offEvent`
-5. Alles Bewegte rechnet mit `delta`
-6. Systeme kennen Phaser nicht
-7. Nur Daten ueber den EventBus
+3. Alles Bewegte rechnet mit `delta`
+4. `IsiHuntCore` kennt weder SpriteKit noch SwiftUI
+5. Jeder Commit zieht die Version hoch (macht der `pre-commit`-Hook)
+
+Die Regeln zu EventBus, `offEvent` und der Importrichtung
+`scenes → systems → config` galten fuer das geloeschte Web-Spiel und sind in
+`docs/CODE_STYLE.md` als abgeloest markiert.
 
 ## Fehler melden
 
 Beim Melden hilfreich:
 
-- Geraet und Browser
+- Geraet und iOS-Version
 - Was passiert ist, was passieren sollte
-- Konsolenausgabe, falls erreichbar
+- Versionsnummer der App (steht in der App und in TestFlight)
 - Bildschirmaufnahme bei allem Visuellen

@@ -3,9 +3,28 @@ import SwiftUI
 
 /// Versionsnummer, dezent und dauerhaft - unten in den Optionen und auf dem
 /// Konto-Bildschirm. Ein Fehlerbericht ohne sie ist wertlos (CLAUDE.md
-/// Regel 9); `textSelection`, damit sie sich ohne Abtippen weitergeben laesst.
+/// Regel 6); `textSelection`, damit sie sich ohne Abtippen weitergeben laesst.
+///
+/// In den Optionen oeffnet dreimaliges Tippen den Wartungsbereich - auffindbar
+/// fuer den, der davon weiss, unauffaellig fuer alle anderen (wie die
+/// Versions-Geste im Web). Auf dem Konto-Bildschirm gibt es das nicht: Ohne
+/// Anmeldung koennte der Server ohnehin niemanden als Admin erkennen.
 struct VersionLabel: View {
+    var onMaintenance: (() -> Void)?
+
     var body: some View {
+        if let onMaintenance {
+            // Die ganze Zeile zaehlt, nicht nur die Glyphen: Die Nummer ist
+            // winzig, getroffen werden soll sie mit dem Daumen.
+            label
+                .contentShape(Rectangle())
+                .onTapGesture(count: AdminStyle.versionTapCount, perform: onMaintenance)
+        } else {
+            label
+        }
+    }
+
+    private var label: some View {
         Text(AppVersion.label)
             .font(.system(size: PageStyle.versionTextSize, weight: .regular, design: .rounded))
             .monospacedDigit()

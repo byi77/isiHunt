@@ -46,6 +46,8 @@ enum MenuPage: Hashable {
     case talents, shop, collection, achievements, leaderboard, settings
     case endless, daily, duel
     case profile, rewardCode
+    /// Wartungsbereich (E4) - versteckt hinter der Versionsnummer.
+    case admin
 
     /// Nur der Shop zeigt Planet und Schiff - als Anprobe.
     var showsHero: Bool { self == .shop }
@@ -163,13 +165,15 @@ struct MenuView: View {
             LeaderboardPage(world: world, accent: accent, tint: tint, onBack: closePage)
         case .settings:
             SettingsPage(accent: accent, tint: tint, onBack: closePage, onOpenProfile: { open(.profile) },
-                         onOpenRewardCode: { open(.rewardCode) })
+                         onOpenRewardCode: { open(.rewardCode) }, onOpenAdmin: { open(.admin) })
         case .profile:
             ProfilePage(world: world, accent: accent, tint: tint, onBack: closePage,
                         onOpenCollection: { open(.collection) }, onOpenSettings: { open(.settings) },
                         onOpenRewardCode: { open(.rewardCode) })
         case .rewardCode:
             RewardCodePage(accent: accent, tint: tint, onBack: closePage)
+        case .admin:
+            AdminPage(accent: accent, tint: tint, onBack: closePage)
         case .endless:
             EndlessPage(accent: accent, tint: tint, onBack: closePage, record: model.endlessRecord)
         case .daily:

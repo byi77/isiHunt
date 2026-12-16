@@ -3,7 +3,7 @@ name: finish
 description: >
   Schliesst eine Arbeitseinheit an isiHunt vollstaendig ab: Memory sichern,
   Pruefkette fahren, committen, pushen und warten, bis die neue Version
-  tatsaechlich auf GitHub Pages ausgeliefert ist. Verwenden, wenn der Nutzer
+  tatsaechlich auf GitHub Pages (Rechtstexte) angekommen ist. Verwenden, wenn der Nutzer
   /finish schreibt oder sagt, dass eine Aenderung fertig ist und raus soll -
   etwa "das kann raus", "committe und deploye das", "fertig, ausliefern".
   Nicht verwenden fuer einen blossen Commit ohne Deploy.
@@ -25,12 +25,18 @@ fertig, wenn `deploy:wait` bestaetigt hat, dass die neue Version live ist. Ein
 `git push` allein ist kein Abschluss — die Kette
 
 ```
-Aenderung → commit (Version +1) → push → CI + Deploy → Pages → Handy
+Aenderung → commit (Version +1) → push → CI + Deploy → Pages
 ```
 
 kann an jedem Glied reissen, und keines meldet sich von selbst. Ein kompletter
 Testabend ging bereits verloren, weil auf dem Handy weiterhin v0.1.0 lief,
 waehrend lokal laengst korrigiert war (`docs/CODE_STYLE.md` 1.9).
+
+Seit ADR-0050 gibt es kein Web-Spiel mehr. Pages liefert nur noch `site/`
+aus (Datenschutzseite, die die App verlinkt). `deploy:wait` belegt, dass der
+Commit dort angekommen ist; aufs iPhone kommt die App weiter ueber
+`npm run ios:testflight` - das ist ein eigener Schritt und nicht Teil dieses
+Skills.
 
 ## Schritt 1 — Lage aufnehmen
 
@@ -69,8 +75,14 @@ eigenen. Die Erinnerung gehoert zu der Sitzung, in der sie entstanden ist.
 npm run verify
 ```
 
-Braucht mehrere Minuten (Typecheck, Lint, Format, vier Gates, Tests, Build) —
-Timeout auf mindestens **600000 ms** setzen.
+Format, Spielstand-Version, Balance und SQL-Vertrag - dauert Sekunden. Dazu
+die Swift-Tests, die auch der `pre-push`-Hook faehrt:
+
+```bash
+npm run verify:native
+```
+
+Timeout dafuer auf mindestens **600000 ms** setzen (ein kalter Build dauert).
 
 **Ist verify rot: hier abbrechen.** Nichts committen, nichts pushen. Die
 Fehlerausgabe zeigen, die Ursache benennen und den Nutzer entscheiden lassen.
@@ -79,13 +91,13 @@ der Sinn der Kette ist, dass kaputter Code nicht auf `main` landet.
 
 Beim Melden den Fehler einordnen, nicht nur die Ausgabe durchreichen:
 
-| Rot geworden bei    | Bedeutet meist                                                        |
-| ------------------- | --------------------------------------------------------------------- |
-| `format:check`      | `npm run format` vergessen — trivial, aber der Nutzer entscheidet     |
-| `balance:inventory` | eine Balance-Zahl steht im produktiven Code statt in `src/config/`    |
-| `scene:guards`      | Oberflaechenzugriff nach `await` ohne `this.scene.isActive()`         |
-| `save:version`      | `SAVE_VERSION` und die Postgres-Funktion `save_version()` divergieren |
-| `balance:check`     | nach einer Balance-Aenderung fehlt `npm run balance:sync`             |
+| Rot geworden bei | Bedeutet meist                                                    |
+| ---------------- | ----------------------------------------------------------------- |
+| `format:check`   | `npm run format` vergessen — trivial, aber der Nutzer entscheidet |
+| `save:version`   | `GameConfig.saveVersion` (Swift) und `save_version()` divergieren |
+| `balance:check`  | nach einer Balance-Aenderung fehlt `npm run balance:sync`         |
+| `sql:check`      | eine Migration verletzt einen SQL-Vertrag                         |
+| `verify:native`  | ein Swift-Test in `native/IsiHuntCore` ist rot                    |
 
 ## Schritt 4 — Commit
 
@@ -119,7 +131,7 @@ Dateien, die Memory aus Schritt 2:
 git add -A
 git commit -m "<typ>(<bereich>): <beschreibung>
 
-Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ```
 
 **Der `pre-commit`-Hook zaehlt die Patch-Version hoch** und legt
@@ -138,8 +150,8 @@ die CI blockiert ihn ohnehin.
 git push
 ```
 
-Der `pre-push`-Hook faehrt `npm run verify` ein zweites Mal. Das dauert und
-ist Absicht — Timeout grosszuegig setzen (**600000 ms**).
+Der `pre-push`-Hook faehrt `npm run verify` und `swift test` ein zweites
+Mal. Das ist Absicht — Timeout grosszuegig setzen (**600000 ms**).
 
 ## Schritt 6 — Auf die Auslieferung warten
 
@@ -147,8 +159,8 @@ ist Absicht — Timeout grosszuegig setzen (**600000 ms**).
 npm run deploy:wait
 ```
 
-Fragt den Server, welche Version dort liegt: holt die `index.html`, folgt ihr
-zum gehashten Bundle und vergleicht — denselben Weg geht auch der Browser.
+Fragt den Server, welche Version dort liegt: holt `version.json` (schreibt der
+Deploy) und prueft, dass `datenschutz.html` erreichbar ist.
 
 **Bis zu 40 Versuche im Abstand von 15 Sekunden, also maximal 10 Minuten.**
 Timeout deshalb auf **660000 ms** setzen, sonst bricht das Werkzeug ab,
@@ -178,10 +190,9 @@ Beispiel:
 > Live bestaetigt auf https://byi77.github.io/isiHunt/.
 > Memory unveraendert.
 
-Danach der Hinweis, dass Rueckmeldungen vom Geraet ab jetzt verwertbar sind,
-**wenn** die Nummer unten rechts auf dem Bildschirm mit der gemeldeten
-uebereinstimmt. Die Nummer steht im DOM, nicht im Canvas — sichtbar auch dann,
-wenn Phaser gar nicht startet.
+Rueckmeldungen vom iPhone sind erst verwertbar, wenn dort ein Build mit
+dieser Nummer laeuft (TestFlight, `npm run ios:testflight`) - die
+Build-Nummer kommt aus `package.json`.
 
 ## Was dieser Skill nicht tut
 
@@ -190,10 +201,10 @@ wenn Phaser gar nicht startet.
   Doku-Anpassung nahelegt (`GAME_DESIGN`, `ARCHITECTURE`, `DECISIONS`,
   `ROADMAP`, `ART_STYLE`, `CHANGELOG`), **im Abschlussbericht danach fragen** —
   nicht ungefragt mitcommitten.
-- **Keine Playtests.** `/finish` faehrt `verify`, nicht `playtest`. Wenn die
-  Aenderung nach `docs/ARCHITECTURE.md` 9.3/9.4 einen Browser-Playtest braucht,
-  im Bericht darauf hinweisen und `npm run test:scope -- --run` als naechsten
-  Schritt nennen. Playtests laufen bei diesem Nutzer immer mit `--watch`.
+- **Keine UI-Tests und kein TestFlight-Upload.** `/finish` faehrt `verify`
+  und `swift test`. Braucht die Aenderung UI-Tests im Simulator
+  (`npm run ios:uitest`) oder einen Build aufs Geraet, im Bericht darauf
+  hinweisen.
 - **Keine Reparaturversuche.** Rot heisst Stopp (Schritt 3).
 - **Kein `--no-verify`.** Weder beim Commit noch beim Push.
 - **Kein Branch-Wechsel, kein Merge, kein Rebase.**

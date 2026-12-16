@@ -2,13 +2,14 @@
 
 > Jage das Licht.
 
-Ein farbenfroher 2D-Arcade-Collector fuer den Handy-Browser. Du steuerst eine
+Ein farbenfroher 2D-Arcade-Collector fuer das iPhone. Du steuerst eine
 Lichtgestalt durch Fantasy-Welten und sammelst Relikte ein, bevor sie
 verblassen. Kurz spielbar fuer zwischendurch, mit Level-, Talent- und
 Achievement-System fuer alle, die dranbleiben.
 
-**Status:** spielbarer mobiler Browser-Stand; aktuelle Version steht in
-`package.json`/`version.json`. Siehe [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status:** native iOS-App (SpriteKit + SwiftUI). Das Web-Spiel ist seit
+ADR-0050 (16.12.2026) abgeschaltet und aus dem Arbeitsstand geloescht; aktuelle
+Version steht in `package.json`. Siehe [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ---
 
@@ -36,114 +37,55 @@ Details: [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)
 
 ## Spielen
 
-Fertig gebaut und ohne Installation:
-
-**[byi77.github.io/isiHunt](https://byi77.github.io/isiHunt/)**
-
-Auf dem Handy: _Teilen → Zum Home-Bildschirm_. Dann laeuft das Spiel im
-Vollbild ohne Adressleiste. Auf dem iPhone ist das der **einzige** Weg dorthin
-— Safari kennt dort keine Fullscreen-API (ADR-0009).
+Das Spiel ist eine App fuer das iPhone (iOS 17 oder neuer, so im Xcode-Projekt
+eingestellt) und laeuft ueber TestFlight. Unter
+[byi77.github.io/isiHunt](https://byi77.github.io/isiHunt/) liegt nur noch
+ein Hinweis „jetzt als App“ sowie die
+[Datenschutzerklaerung](https://byi77.github.io/isiHunt/datenschutz.html).
 
 ## Steuerung
 
-| Eingabe                     | Aktion                      |
-| --------------------------- | --------------------------- |
-| **Finger ziehen** (Handy)   | Die Figur laeuft zum Finger |
-| **WASD / Pfeiltasten** (PC) | Figur direkt steuern        |
+| Eingabe           | Aktion                      |
+| ----------------- | --------------------------- |
+| **Finger ziehen** | Die Figur laeuft zum Finger |
 
 Die Figur folgt dem Finger, klebt aber nicht daran — so verdeckt die Hand nie
 das Ziel.
-
-### Debug-Tasten (nur im Dev-Build)
-
-| Taste     | Wirkung                                                    |
-| --------- | ---------------------------------------------------------- |
-| `1` – `6` | Relikt der Seltenheit 1–6 sofort spawnen (`6` = legendaer) |
-| `L`       | +1 Charakterlevel                                          |
-| `K`       | +10 Sekunden Restzeit                                      |
-| `J`       | Run sofort beenden                                         |
-| `P`       | Pause an/aus                                               |
-| `0`       | Spielstand zuruecksetzen                                   |
-
-Diese Tasten existieren im Production-Build nicht (siehe `DEBUG_ENABLED` in
-`src/config/GameConfig.ts`). Die Tastatur wirkt nur, wenn das Spielfenster den
-Fokus hat — bei ausbleibender Reaktion einmal ins Bild klicken.
-
-Im Dev-Build liegt die Phaser-Instanz zusaetzlich als `window.isiHunt` in der
-Browser-Konsole (`isiHunt.scale`, `isiHunt.scene.getScene('Game')`).
 
 ---
 
 ## Loslegen
 
-**Voraussetzung:** [Node.js](https://nodejs.org/) 22.22.2 oder neuer.
+**Voraussetzung fuer die Skripte:** [Node.js](https://nodejs.org/) 22.22.2 oder
+neuer. **Fuer die App zusaetzlich:** ein Mac mit Xcode (Swift 6, siehe
+`native/IsiHuntCore/Package.swift`). Eine neue Arbeitskopie richtet
+[SETUP_NEUER_RECHNER.md](SETUP_NEUER_RECHNER.md) bzw. `/start` ein.
 
 ```bash
-npm install
+npm ci
+git config core.hooksPath .githooks
 ```
 
-```bash
-npm run dev
-```
+Die App oeffnet man ueber `native/IsiHunt/IsiHunt.xcodeproj` in Xcode; das
+Spielregel-Paket `native/IsiHuntCore` hat eigene Tests (`swift test`).
 
-Vite gibt zwei Adressen aus: `localhost` fuer den PC und eine
-Netzwerk-Adresse (`192.168.x.x:5173`). **Die Netzwerk-Adresse im Handy-Browser
-oeffnen** — Handy und PC muessen im selben Netz sein. Aenderungen am Code sind
-sofort auch auf dem Handy sichtbar.
+### Befehle
 
-### Weitere Befehle
+| Befehl                   | Zweck                                                                |
+| ------------------------ | -------------------------------------------------------------------- |
+| `npm run verify`         | Format, Spielstand-Version, Balance-Abgleich, SQL-Vertraege          |
+| `npm run verify:native`  | `swift test` in `native/IsiHuntCore` (Mac)                           |
+| `npm run ios:uitest`     | UI-Tests der App im Simulator (Mac)                                  |
+| `npm run ios:testflight` | Archiv bauen und nach App Store Connect hochladen (Mac)              |
+| `npm run deploy:wait`    | Wartet, bis die neue Version auf GitHub Pages (`version.json`) liegt |
+| `npm run balance:sync`   | Balance-Zahlen in die Supabase-Migration spiegeln                    |
+| `npm run sql:check`      | SQL-Signaturen und Migrationsvertraege pruefen                       |
+| `npm run icons`          | App-Icon neu zeichnen                                                |
+| `npm run sfx`            | Klaenge neu synthetisieren (nur vorhandene Dateien)                  |
+| `npm run format`         | Prettier ueber Skripte, `site/` und Markdown/JSON                    |
 
-| Befehl                  | Zweck                                                               |
-| ----------------------- | ------------------------------------------------------------------- |
-| `npm run dev`           | Dev-Server mit Hot Reload, im LAN erreichbar                        |
-| `npm run build`         | Typcheck + Production-Build nach `dist/`                            |
-| `npm run preview`       | Den Production-Build lokal testen                                   |
-| `npm run typecheck`     | Nur TypeScript pruefen                                              |
-| `npm run lint`          | ESLint                                                              |
-| `npm run format`        | Prettier ueber alle Quellen                                         |
-| `npm run icons`         | App-Icons neu zeichnen                                              |
-| `npm run test`          | Vitest ueber `systems/` und `config/`                               |
-| `npm run test:scope`    | Nennt die zur Aenderung passende Teststufe                          |
-| `npm run playtest`      | Browser-Playtest, sieben Suiten (~20 Min)                           |
-| `npm run test:duel2g`   | Zwei-Client-Online-Duell inkl. Talentphase gegen Supabase (~1 Min.) |
-| `npm run verify`        | Typecheck, Lint, Format, Gates, Tests und Build                     |
-| `npm run sql:check`     | SQL-Signaturen und Migrationsvertraege pruefen                      |
-| `npm run smoke`         | Kurzer Boot-Test gegen einen Dev-Server                             |
-| `npm run ios:check`     | iOS-Mindestversion aus dem Build ermitteln                          |
-| `npm run release:check` | Browser-, Performance-, iOS- und SQL-Gates                          |
-
-Der Playtest steuert das Spiel in einem echten Browser: Menuewege per Klick,
-ein kompletter Run per Tastatur, Layout ueber 19 Geraeteformate und ein Lauf
-in echtem WebKit. Einzelne Suiten ueber `--only=`, zusehen mit `--watch`:
-
-```bash
-npm run playtest -- --watch --only=nav
-```
-
-Fuer die `ios`-Suite einmalig `npx playwright install webkit`.
-
-### Online-Duell automatisch testen (DUELL2G)
-
-`npm run test:duel2g` oeffnet zwei isolierte Browser-Kontexte mit eigenen
-Supabase-Clients. Der Test nutzt fuer die reproduzierbare Integration den
-internen Raumcode-Einstieg, der im normalen Duell-Menue nicht angezeigt wird.
-Der Host erstellt den Raum, der Gast tritt bei; danach werden Lobby,
-Talentphase mit Bestaetigung auf beiden Clients, gemeinsamer Seed,
-Realtime-Live-Stand, Presence, Ergebnis-Polling und die persistenten
-Rundenergebnisse geprueft.
-Die 90-Sekunden-GameScene laeuft dabei mit echten 60-Hz-Deltas beschleunigt,
-damit der Test in Sekunden fertig ist. Bei transienten RPC-/Realtime-Fehlern
-wird der komplette Lauf bis zu zweimal mit einem frischen Raum wiederholt.
-
-```bash
-npm run test:duel2g
-npm run test:duel2g -- --runs=3
-npm run test:duel2g -- --watch
-```
-
-Der Test benoetigt die Werte in `.env` und einen ausgefuehrten Supabase-Stand
-inklusive der Duel2G-Migrationen. Er prueft Netzwerk- und Spiellogik, ersetzt
-aber keinen einzelnen echten Handytest fuer Touch, Safari/PWA und Mobilfunk.
+Auf einem echten iPhone testen: Der Simulator-Test deckt Ablauf ab, aber
+weder Touch-Eigenheiten noch Game-Feel oder Bildrate unter Last.
 
 ### Konto und Online-Funktionen
 
@@ -161,14 +103,15 @@ Zum Einrichten:
 1. Kostenloses Projekt auf [supabase.com](https://supabase.com) anlegen
 2. `supabase/schema.sql` im SQL-Editor ausfuehren (legt Tabellen, Rechte und
    Zugriffsregeln an; wiederholbar)
-3. `.env.example` nach `.env` kopieren und die beiden Werte aus
-   _Project Settings → API keys_ eintragen
+3. URL und `publishable`-Schluessel aus _Project Settings → API keys_ in
+   `.env.production` eintragen; der Xcode-Build uebernimmt sie in die
+   Info.plist (`native/IsiHunt/scripts/generate-backend-config.sh`)
 
 > Gebraucht wird ausschliesslich der **oeffentliche** Schluessel
 > (`publishable` bzw. `anon`). Der `secret`- oder `service_role`-Schluessel
 > umgeht saemtliche Zugriffsregeln und darf nie in den Client — siehe ADR-0012.
 
-**Die Bestenliste ist manipulierbar.** Das Spiel laeuft im Browser; ohne
+**Die Bestenliste ist manipulierbar.** Das Spiel laeuft auf dem Geraet des Spielers; ohne
 serverseitige Nachrechnung eines Runs laesst sich das nicht verhindern. Fuer
 ein Duell unter Bekannten unerheblich, fuer eine oeffentliche Rangliste nicht
 (ADR-0011).
@@ -177,14 +120,17 @@ ein Duell unter Bekannten unerheblich, fuer eine oeffentliche Rangliste nicht
 
 ## Technik
 
-|          |                                                                   |
-| -------- | ----------------------------------------------------------------- |
-| Sprache  | TypeScript (strict)                                               |
-| Engine   | [Phaser 4](https://phaser.io/) (nur WebGL)                        |
-| Build    | [Vite](https://vite.dev/)                                         |
-| Backend  | [Supabase](https://supabase.com/) — optional                      |
-| Ziel     | Mobile Browser (Hochformat), spaeter per Capacitor als App        |
-| Grafiken | Ueberwiegend prozedural; Planeten, Logo und CC0-Sprites als Datei |
+|          |                                                                           |
+| -------- | ------------------------------------------------------------------------- |
+| Sprache  | Swift                                                                     |
+| Engine   | SpriteKit (Run) und SwiftUI (Menues); Regeln im Swift-Paket `IsiHuntCore` |
+| Backend  | [Supabase](https://supabase.com/) (Konten, Bestenliste, Online-Duell)     |
+| Ziel     | iPhone (iOS 17+), Hochformat                                              |
+| Skripte  | Node (nur Werkzeuge; einzige Abhaengigkeit: Prettier)                     |
+| Grafiken | Planeten, Schiffsmodelle und Klaenge als Dateien, der Rest prozedural     |
+
+Das fruehere Web-Spiel (TypeScript, Phaser 4, Vite) steht nur noch in der
+Git-Historie und in den Historie-Abschnitten der Doku (ADR-0050).
 
 Warum dieser Stack: [docs/DECISIONS.md](docs/DECISIONS.md)
 Wie der Code aufgebaut ist: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
@@ -197,7 +143,7 @@ Wie der Code aufgebaut ist: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | ---------------------------------------------------- | ---------------------------------------------- |
 | [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md)           | Spielidee, Regeln, Balancing, Progression      |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)         | Ordnerstruktur, Scenes, Systeme, Datenfluss    |
-| [docs/ROADMAP.md](docs/ROADMAP.md)                   | Meilensteine M0–M6                             |
+| [docs/ROADMAP.md](docs/ROADMAP.md)                   | Meilensteine M0–M6 (Web) und Weg zur App       |
 | [docs/ART_STYLE.md](docs/ART_STYLE.md)               | Farbpalette, Formensprache, Asset-Regeln       |
 | [docs/CODE_STYLE.md](docs/CODE_STYLE.md)             | Namenskonventionen, Regeln, Definition of Done |
 | [docs/DECISIONS.md](docs/DECISIONS.md)               | Architekturentscheidungen mit Begruendung      |

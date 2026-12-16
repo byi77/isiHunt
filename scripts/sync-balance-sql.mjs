@@ -26,7 +26,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const NUR_PRUEFEN = process.argv.includes('--check');
-const dataPath = fileURLToPath(new URL('../src/config/balance-data.json', import.meta.url));
+const dataPath = fileURLToPath(
+  new URL('../native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json', import.meta.url),
+);
 const sqlDir = fileURLToPath(new URL('../supabase', import.meta.url));
 
 /**
@@ -88,7 +90,7 @@ if (nextSql === sql) {
   console.log(`Balance-SQL OK (${sqlDatei}): Client und Server nennen dieselben Zahlen.`);
 } else if (NUR_PRUEFEN) {
   console.error('\nBalance-Daten laufen auseinander:\n');
-  console.error('  src/config/balance-data.json');
+  console.error('  native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json');
   console.error(`  supabase/${sqlDatei}\n`);
   console.error('Der Server rechnet Talentkosten und Preise aus SEINER Kopie');
   console.error('(`balance_config()`), der Client aus der JSON. Eine Drift laesst den');

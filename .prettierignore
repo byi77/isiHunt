@@ -1,8 +1,6 @@
 # Erzeugte und fremde Verzeichnisse.
 dist/
 node_modules/
-public/
-ios/
 package-lock.json
 # Arbeitskopien paralleler Claude-Sitzungen (eigene Zweige).
 .claude/worktrees/
