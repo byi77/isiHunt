@@ -9,12 +9,11 @@ import SwiftUI
 /// Regeln, Texte und Auswertung liegen in `LeaderboardRules` (Core,
 /// getestet); hier bleibt nur die Darstellung.
 ///
-/// Abweichungen vom Web: Der Hintergrund wechselt beim Weltfilter nicht mit
+/// Abweichungen vom Web: Der Hintergrund wechselt beim Stufenfilter nicht mit
 /// (die Kulisse ist die eine Menue-Szene), und die Liste laesst sich zum
-/// Neuladen herunterziehen.
+/// Neuladen herunterziehen. Gefiltert wird weiter nach Welt-ID; der Spieler
+/// sieht sie als Stufe (Arena, N-16).
 struct LeaderboardPage: View {
-    /// Welt der Kulisse - ihr Planet steht auf der Leer- und Fehlerkarte.
-    let world: WorldDef
     let accent: Color
     let tint: UInt32
     let onBack: () -> Void
@@ -22,7 +21,7 @@ struct LeaderboardPage: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: AccountModel
     @State private var mode = LeaderboardMode.hunt
-    /// `nil` heisst: alle Welten zusammen - der Normalfall im Web.
+    /// `nil` heisst: alle Stufen zusammen - der Normalfall im Web.
     @State private var filter: String?
     /// `nil`, solange geladen wird.
     @State private var content: LeaderboardContent?
@@ -128,11 +127,11 @@ struct LeaderboardPage: View {
                 message(loadingText, color: Color(hex: PaletteHex.inkDim))
             }
         case .empty(let text)?:
-            StateCard(planet: WorldStyle.of(world.id).deep.planet, tint: tint) {
+            StateCard(planet: WorldStyle.arena.deep.planet, tint: tint) {
                 message(text, color: Color(hex: PaletteHex.inkDim))
             }
         case .failed(let failure)?:
-            StateCard(planet: WorldStyle.of(world.id).deep.planet, tint: tint) {
+            StateCard(planet: WorldStyle.arena.deep.planet, tint: tint) {
                 message(failure.text, color: Color(hex: PaletteHex.danger))
                 if failure.isRetryable {
                     AccentButton(title: LeaderboardText.retry, icon: "arrow.clockwise", accent: accent, tint: tint) {
@@ -163,10 +162,10 @@ struct LeaderboardPage: View {
     }
 }
 
-// MARK: Weltfilter
+// MARK: Stufenfilter
 
-/// Stern fuer "alle Welten", danach die Planeten - wie `buildWorldTabs`.
-/// Nur freigeschaltete Welten sind waehlbar; gesperrte stehen blass da,
+/// Stern fuer "alle Stufen", danach je Stufe eine Marke - wie `buildWorldTabs`.
+/// Nur freigeschaltete Stufen sind waehlbar; gesperrte stehen blass da,
 /// damit man sieht, was noch kommt.
 private struct WorldFilter: View {
     @Binding var filter: String?
@@ -189,7 +188,7 @@ private struct WorldFilter: View {
             .scrollIndicators(.hidden)
             .frame(height: LeaderboardStyle.filterHitSize + PageStyle.segmentInset * 2)
             .glassPanel(tint: tint, cornerRadius: (LeaderboardStyle.filterHitSize + PageStyle.segmentInset * 2) / 2)
-            Text(selected?.name ?? LeaderboardText.allWorlds)
+            Text(selected.map { ArenaStage.label(worldId: $0.id) } ?? LeaderboardText.allWorlds)
                 .font(.system(size: LeaderboardStyle.filterTitleSize, weight: .heavy, design: .rounded))
                 .kerning(PageStyle.cardMetaKern)
                 .foregroundStyle(selected.map { Color(hex: WorldStyle.of($0.id).deep.auroraA) } ?? Color(hex: PaletteHex.ink))
@@ -213,7 +212,7 @@ private struct WorldFilter: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())
-        .accessibilityLabel("Alle Welten")
+        .accessibilityLabel("Alle Stufen")
         .accessibilityAddTraits(active ? [.isSelected] : [])
     }
 
@@ -225,7 +224,7 @@ private struct WorldFilter: View {
         return Button {
             filter = world.id
         } label: {
-            PlanetIcon(planet: style.deep.planet, glow: style.deep.auroraA, size: size)
+            StageBadge(stage: ArenaStage.stage(of: world.id), color: style.deep.auroraA, size: size)
                 .opacity(open ? (active ? 1 : LeaderboardStyle.filterUnselectedAlpha) : LeaderboardStyle.filterLockedAlpha)
                 .saturation(open ? 1 : 0)
                 .frame(width: LeaderboardStyle.filterHitSize, height: LeaderboardStyle.filterHitSize)
@@ -233,7 +232,8 @@ private struct WorldFilter: View {
         }
         .buttonStyle(PressScale())
         .disabled(!open)
-        .accessibilityLabel(open ? world.name : "\(world.name), ab Level \(world.unlockLevel)")
+        .accessibilityLabel(open ? ArenaStage.name(worldId: world.id)
+            : "\(ArenaStage.name(worldId: world.id)), ab Level \(world.unlockLevel)")
         .accessibilityAddTraits(active ? [.isSelected] : [])
     }
 }
@@ -255,6 +255,27 @@ private struct PlanetIcon: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/// Stufe als Marke "S3" - ersetzt die Planeten, seit der Spieler Stufen
+/// statt Welten waehlt. Die Farbe bleibt die der Welt hinter der Stufe, so
+/// unterscheiden sich die Marken auch ohne Lesen.
+private struct StageBadge: View {
+    let stage: Int
+    let color: UInt32
+    let size: Double
+
+    var body: some View {
+        Text(ArenaStage.shortName(stage))
+            .font(.system(size: size * LeaderboardStyle.stageBadgeTextRatio, weight: .heavy, design: .rounded)
+                .monospacedDigit())
+            .foregroundStyle(Color(hex: PaletteHex.ink))
+            .lineLimit(1)
+            .frame(width: size, height: size)
+            .background(Circle().fill(Color(hex: color).opacity(LeaderboardStyle.stageBadgeFillAlpha)))
+            .overlay(Circle().stroke(Color(hex: color).opacity(LeaderboardStyle.stageBadgeStrokeAlpha),
+                                     lineWidth: LeaderboardStyle.stageBadgeStrokeWidth))
     }
 }
 
@@ -294,8 +315,9 @@ private struct LeaderboardRowView: View {
                 .minimumScaleFactor(MenuStyle.minTextScale)
                 .lineLimit(1)
             if let worldId = row.worldId {
-                let style = WorldStyle.of(worldId)
-                PlanetIcon(planet: style.deep.planet, glow: style.deep.auroraA, size: LeaderboardStyle.worldIconSize)
+                StageBadge(stage: ArenaStage.stage(of: worldId), color: WorldStyle.of(worldId).deep.auroraA,
+                           size: LeaderboardStyle.worldIconSize)
+                    .accessibilityLabel(ArenaStage.name(worldId: worldId))
             }
             VStack(alignment: .leading, spacing: MenuStyle.lineSpacing) {
                 Text(row.name)

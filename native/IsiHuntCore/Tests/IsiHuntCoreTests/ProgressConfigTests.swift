@@ -89,8 +89,10 @@ struct ProgressConfigTests {
         #expect(expected.count == Achievements.all.count)
         for (a, e) in zip(Achievements.all, expected) {
             #expect(a.id == e["id"].string)
-            #expect(a.name == e["name"].string, "\(a.id)")
-            #expect(a.description == e["description"].string, "\(a.id)")
+            #expect(a.name == ArenaRename.achievementText(id: a.id, e["name"].string), "\(a.id)")
+            let description = ArenaRename.travellerDescriptions[a.id]
+                ?? ArenaRename.achievementText(id: a.id, e["description"].string)
+            #expect(a.description == description, "\(a.id)")
             #expect(Double(a.rank) == e["rank"].double, "\(a.id)")
             #expect(Double(a.coinReward) == e["coinReward"].double, "\(a.id)")
         }

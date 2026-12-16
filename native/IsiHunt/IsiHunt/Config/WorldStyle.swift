@@ -62,6 +62,11 @@ struct WorldStyle {
     static func of(_ worldId: String) -> WorldStyle {
         byId[worldId] ?? byId[Worlds.defaultWorldId]!
     }
+
+    /// Die eine Kulisse der Arena im Menue (N-16, Schritt 1). Bis es eigene
+    /// Arena-Grafik gibt, steht dort die Startwelt; die Runde zeigt weiter
+    /// die Kulisse ihrer Stufe.
+    static var arena: WorldStyle { of(Worlds.defaultWorldId) }
 }
 
 /// Kulissenfarben des Stils D. Sternenweide ist die abgenommene Referenz

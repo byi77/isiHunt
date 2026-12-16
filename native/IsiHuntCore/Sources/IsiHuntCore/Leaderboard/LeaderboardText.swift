@@ -17,9 +17,9 @@ public enum LeaderboardText {
 
     // MARK: Kopf je Wertung
 
-    public static let allWorlds = "ALLE WELTEN"
-    public static let filterHintAll = "Welt antippen zum Filtern"
-    public static let filterHintFiltered = "Stern links antippen f\u{00FC}r alle Welten"
+    public static let allWorlds = "ALLE STUFEN"
+    public static let filterHintAll = "Stufe antippen zum Filtern"
+    public static let filterHintFiltered = "Stern links antippen f\u{00FC}r alle Stufen"
     public static let endlessTitle = "ENDLOS-WERTUNG"
     public static let endlessSubtitle = "Bestes Endergebnis einer Endlos-Serie"
     public static let duelTitle = "DUELL-WERTUNG"
@@ -37,7 +37,7 @@ public enum LeaderboardText {
     public static let emptyEndless = "Noch keine Endlos-Serie gewertet.\nStarte Endlos und sammle Punkte."
 
     public static func emptyHunt(filtered: Bool) -> String {
-        "Noch kein Eintrag in \(filtered ? "dieser Welt" : "den Welten").\nSpiel einen Run mit Namen und sei dabei."
+        "Noch kein Eintrag in \(filtered ? "dieser Stufe" : "den Stufen").\nSpiel einen Run mit Namen und sei dabei."
     }
 
     public static func pendingHunt(_ count: Int) -> String {

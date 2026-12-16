@@ -9,6 +9,21 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed — arena instead of worlds (2026-12-16, ADR-0052)
+
+- Replace the ten selectable worlds with one arena and a freely selectable stage 1–10, unlocked by level; each stage keeps the difficulty, rewards and obstacles of the world it continues internally.
+- Add a daily rule that is the same for every player: no special rule, inertia, short visibility, blinking or rare finds. Endless keeps the rule of its start day; duels derive it from the shared round seed.
+- Rename world texts to stages across menu, results, goals, achievements, leaderboard, collection, endless, profile and duel invitations.
+
+### Fixed — UI tests (2026-12-16)
+
+- The bonus-run UI test no longer mistakes the menu button for the settled result, and `uitest.sh` accepts a simulator UDID.
+
+### Changed — privacy page and web leftovers (2026-12-16)
+
+- The privacy page now describes the iOS app only and states what remains on the server from the former web version.
+- Migration 2.74 also removes `purge_expired_sync_codes`; `supabase/verify_anon_access.sql` lists what anonymous callers may access. The unused SpriteKit prototype is gone.
+
 ### Added — bonus runs and run effects in the app (2026-12-16, ADR-0051)
 
 - Bonus XP runs from reward codes can be played again: a button below HUNT in the main menu shows factor and remaining runs; the server settles XP and progress once, and the result page shows base and bonus XP.

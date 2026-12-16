@@ -33,7 +33,7 @@ struct DailyPage: View {
                         headline("TAGES-HERAUSFORDERUNG", "Jeden Tag ein fester Lauf f\u{00FC}r alle.",
                                  icon: "calendar")
                         RuleList(rules: rules, accent: accent, tint: tint)
-                        Text("Welt: \(world.name)")
+                        Text(ArenaStage.name(worldId: world.id))
                             .font(.system(size: PageStyle.cardBodySize, weight: .semibold, design: .rounded))
                             .foregroundStyle(accent)
                             .frame(maxWidth: .infinity)
@@ -127,7 +127,7 @@ struct DuelPage: View {
 
     private var opponentContent: some View {
         VStack(alignment: .leading, spacing: PageStyle.listSpacing) {
-            EyebrowText("W\u{00C4}HLE GEGNER \u{00B7} WELT: \(world.name.uppercased())", color: accent)
+            EyebrowText("W\u{00C4}HLE GEGNER \u{00B7} \(ArenaStage.label(worldId: world.id))", color: accent)
             opponentCard(title: OnlineDuelText.onlineCardTitle, detail: OnlineDuelText.onlineCardDetail,
                          action: OnlineDuelText.onlineCardAction, icon: "antenna.radiowaves.left.and.right",
                          enabled: true) {
@@ -195,6 +195,12 @@ struct DuelPage: View {
                         .font(.system(size: PageStyle.cardBodySize, weight: .regular, design: .rounded))
                         .foregroundStyle(Color(hex: PaletteHex.ink))
                         .fixedSize(horizontal: false, vertical: true)
+                    // Die Regel haengt am Seed des Duells, nicht am Tag - sie
+                    // steht schon fest, bevor der Spieler seine Talente waehlt.
+                    if let seed = model.challenge.getState()?.seed {
+                        EyebrowText(RuleText.round(ArenaRule.duel(seed: seed)), color: accent)
+                            .accessibilityIdentifier("duelRule")
+                    }
                     EyebrowText("DUELL-TALENTE \u{00B7} \(spent)/\(budget) PUNKTE \u{00B7} \(budget - spent) VERBLEIBEND",
                                 color: Color(hex: PaletteHex.gold))
                     ForEach(Talents.all, id: \.id) { talent in

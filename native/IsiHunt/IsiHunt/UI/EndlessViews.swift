@@ -70,7 +70,7 @@ struct EndlessPage: View {
         let shield = Int(Endless.seriesShieldMs / msPerSecond)
         let shrink = Int((Endless.seriesGraceShrinkPerRound * percent).rounded())
         return [
-            "Runden zu \(seconds) Sekunden. Start in \(firstWorld.name), alle zwei Runden eine neue Welt.",
+            "Runden zu \(seconds) Sekunden. Start auf \(ArenaStage.name(worldId: firstWorld.id)), alle zwei Runden eine Stufe h\u{00F6}her.",
             "Jede Runde hat ein Ziel f\u{00FC}r den Gesamtstand - erste H\u{00FC}rde \(GermanNumber.int(Int(Endless.totalGate(1)))) Punkte.",
             "Runde N z\u{00E4}hlt jeden Punkt N-fach - das Ziel w\u{00E4}chst mit.",
             "Deine Serie l\u{00E4}uft \u{00FC}ber den Checkpoint weiter, die ersten \(shield) Sekunden gesch\u{00FC}tzt.",
@@ -191,10 +191,10 @@ struct EndlessCheckpointView: View {
         }
     }
 
-    /// Was die naechste Runde bringt: Welt, Ziel und Punktefaktor.
+    /// Was die naechste Runde bringt: Stufe, Ziel und Punktefaktor.
     private var nextRoundRow: some View {
         HStack(spacing: ResultStyle.tileSpacing) {
-            RewardTile(icon: "globe.europe.africa.fill", label: "N\u{00C4}CHSTE WELT", value: nextWorld.name,
+            RewardTile(icon: "stairs", label: "N\u{00C4}CHSTE STUFE", value: ArenaStage.label(worldId: nextWorld.id),
                        color: Color(hex: WorldStyle.of(nextWorld.id).deep.auroraA))
             RewardTile(icon: "flag.fill", label: "N\u{00C4}CHSTES ZIEL",
                        value: GermanNumber.int(Int(Endless.totalGate(nextRound))),

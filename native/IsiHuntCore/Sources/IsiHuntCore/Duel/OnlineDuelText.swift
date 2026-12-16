@@ -29,8 +29,10 @@ public enum OnlineDuelText {
     public static let accept = "ANNEHMEN"
     public static let decline = "ABLEHNEN"
 
-    public static func invitationBody(inviter: String, worldName: String) -> String {
-        "\(inviter) fordert dich heraus.\nWelt: \(worldName)"
+    /// Nennt die Stufe statt des Weltnamens (Arena, N-16); die Einladung
+    /// traegt intern weiter die Welt-ID.
+    public static func invitationBody(inviter: String, worldId: String) -> String {
+        "\(inviter) fordert dich heraus.\n\(ArenaStage.name(worldId: worldId))"
     }
 
     public static var invitationValidity: String {

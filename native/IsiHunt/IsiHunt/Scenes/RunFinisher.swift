@@ -181,7 +181,7 @@ enum RunFinisher {
         // ResultScene.ts: einreihen, bevor irgendein Netzversuch startet.
         outbox.enqueueRun(stats: stats, progression: progression)
         return RunSummary(
-            worldName: setup.world.name, stats: stats, progression: progression, bestScore: save.bestScore,
+            worldName: ArenaStage.label(worldId: setup.world.id), stats: stats, progression: progression, bestScore: save.bestScore,
             levelProgress: ProgressionSystem.getLevelProgress(save), saved: saved, frameStats: frameStats
         )
     }
@@ -199,7 +199,7 @@ enum RunFinisher {
         let persisted = boost.service.savePendingFinish(account: boost.accountId, pending)
         if !persisted { print("[BoostedRun] Abschlussauftrag konnte nicht lokal gesichert werden") }
         return BoostedRunOutcome(
-            worldId: setup.world.id, worldName: setup.world.name, stats: stats, pending: pending,
+            worldId: setup.world.id, worldName: ArenaStage.label(worldId: setup.world.id), stats: stats, pending: pending,
             persisted: persisted, frameStats: frameStats)
     }
 
@@ -223,7 +223,7 @@ enum RunFinisher {
             &session, stats: stats, coinsGained: progression.coinsGained,
             carriedCombo: carry.combo, carriedHoldProgress: carry.holdProgress)
         var summary = RunSummary(
-            worldName: setup.world.name, stats: stats, progression: progression, bestScore: save.bestScore,
+            worldName: ArenaStage.label(worldId: setup.world.id), stats: stats, progression: progression, bestScore: save.bestScore,
             levelProgress: ProgressionSystem.getLevelProgress(save), saved: saved, frameStats: frameStats
         )
         summary.endless = session
@@ -250,7 +250,7 @@ enum RunFinisher {
         let saved = saveSystem.save(save)
         let round = ChallengeRound(score: stats.score, bestCombo: stats.bestCombo, totalCollected: stats.totalCollected)
         return ChallengeSummary(
-            kind: .daily, worldId: setup.world.id, worldName: setup.world.name,
+            kind: .daily, worldId: setup.world.id, worldName: ArenaStage.label(worldId: setup.world.id),
             entries: [.init(label: "Tageslauf", round: round)], winnerIndex: nil,
             dailyReward: completion.map { ($0.coinsGained, $0.reward.xp) }, botReward: nil,
             progression: progression, runXp: stats.xpGained, saved: saved
@@ -272,7 +272,7 @@ enum RunFinisher {
             ChallengeSummary.Entry(label: challenge.playerLabel(index), round: round)
         }
         return ChallengeSummary(
-            kind: .bot, worldId: setup.world.id, worldName: setup.world.name, entries: entries,
+            kind: .bot, worldId: setup.world.id, worldName: ArenaStage.label(worldId: setup.world.id), entries: entries,
             winnerIndex: challenge.winnerIndex(), dailyReward: nil, botReward: reward,
             progression: nil, runXp: 0, saved: !SaveSystem.shared.lastSaveFailed()
         )

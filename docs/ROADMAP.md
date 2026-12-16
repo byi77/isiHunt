@@ -52,7 +52,7 @@ abgeschlossen sind und der Nutzer mit dem Spiel zufrieden ist. Bis dahin ist
 Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
 
 - [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App (App-Web entfaellt mit ADR-0050), Konto loeschen mit Wegwerfkonto; gefundene Fehler beheben (N-13)
-- [ ] Welten, Balance und Levelspiel umbauen - Entscheidung zwischen fuenf Welten mit eigener Regel und Beute, zehn Welten mit eigener Regel oder einer Arena (N-16)
+- [ ] Welten, Balance und Levelspiel umbauen (N-16) - entschieden: Arena mit Stufen und Tagesregel (ADR-0052); Stufenwahl und Tagesregel fertig (2026-12-16), offen: Tagesauftraege, Tagesbestenliste, Aufraeumen
 - [x] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen (N-17, 2026-12-16, ADR-0051)
 - [ ] Gate: Nutzer ist mit dem Spiel an sich zufrieden
 - [ ] Pre-Beta: neuer Name - Markenrecherche, Bundle-ID vor dem ersten App-Store-Connect-Eintrag festlegen, Umbenennung umsetzen (N-01, N-02)

@@ -57,7 +57,7 @@ struct NextGoalGoldenTests {
         var kinds = Set<NextGoalKind>()
         for (index, entry) in part.cases.enumerated() {
             let goal = NextGoalSystem.getNextGoal(entry.save, shapes: part.shapes)
-            #expect(goal == entry.goal, "Fall \(index) Level \(entry.save.level)")
+            #expect(goal == ArenaRename.nextGoal(entry.goal), "Fall \(index) Level \(entry.save.level)")
             kinds.insert(goal.kind)
         }
         #expect(kinds.count == 5)

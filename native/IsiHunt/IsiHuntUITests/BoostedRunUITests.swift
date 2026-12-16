@@ -19,7 +19,9 @@ final class BoostedRunUITests: IsiHuntUITestCase {
         attachScreenshot(named: "Bonusknopf")
         offer.tap()
         // Die Ergebnisseite bucht und zeigt dann den Aufschlag des Servers.
-        expect("Bonus-XP", timeout: Self.runTimeout)
+        // Nicht auf "Bonus-XP" warten: Die Suche ignoriert Gross- und
+        // Kleinschreibung und traefe sofort den Menueknopf "BONUS-XP-RUN".
+        expect("XP-BONUS GEBUCHT", timeout: Self.runTimeout)
         expect("DEINE RUNDE")
         attachScreenshot(named: "Bonusrunde gebucht")
         tap("Zur\u{00FC}ck")

@@ -119,7 +119,7 @@ final class AppModel: ObservableObject {
         boosts.clearStatus()
         account?.boostNotice = nil
         save = SaveSystem.shared.load()
-        screen = .run(RunSetup.solo(worldId: worldId, save: save, boost: boost), id: UUID())
+        screen = .run(RunSetup.solo(worldId: worldId, dayKey: challenge.dailyKeyForToday(), save: save, boost: boost), id: UUID())
     }
 
     func showBoostedResult(_ outcome: BoostedRunOutcome) {
@@ -150,7 +150,10 @@ final class AppModel: ObservableObject {
 
     /// MenuScene.ts `endless`: immer ab Runde 1 in der ersten Welt.
     func startEndless() {
-        startEndlessRound(EndlessSystem.newSession(id: UUID().uuidString.lowercased()))
+        // Die Regel des Starttags gilt fuer die ganze Sitzung - auch ueber Mitternacht.
+        startEndlessRound(EndlessSystem.newSession(
+            id: UUID().uuidString.lowercased(),
+            rule: ArenaRule.daily(dayKey: challenge.dailyKeyForToday())))
     }
 
     func startEndlessRound(_ state: EndlessState) {

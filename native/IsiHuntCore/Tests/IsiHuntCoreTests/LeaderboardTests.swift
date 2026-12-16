@@ -193,9 +193,9 @@ struct LeaderboardRulesTests {
     @Test("Leerzustand je Wertung, mit und ohne wartende Laeufe")
     func emptyStates() {
         #expect(LeaderboardRules.content(.success(.hunt([])), filtered: false, pending: 0)
-            == .empty("Noch kein Eintrag in den Welten.\nSpiel einen Run mit Namen und sei dabei."))
+            == .empty("Noch kein Eintrag in den Stufen.\nSpiel einen Run mit Namen und sei dabei."))
         #expect(LeaderboardRules.content(.success(.hunt([])), filtered: true, pending: 0)
-            == .empty("Noch kein Eintrag in dieser Welt.\nSpiel einen Run mit Namen und sei dabei."))
+            == .empty("Noch kein Eintrag in dieser Stufe.\nSpiel einen Run mit Namen und sei dabei."))
         #expect(LeaderboardRules.content(.success(.hunt([])), filtered: false, pending: 2)
             == .empty(LeaderboardText.pendingHunt(2)))
         #expect(LeaderboardRules.content(.success(.endless([])), filtered: false, pending: 1)

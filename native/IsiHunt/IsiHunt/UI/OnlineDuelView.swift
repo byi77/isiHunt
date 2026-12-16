@@ -115,13 +115,28 @@ struct OnlineDuelView: View {
                     .foregroundStyle(Color(hex: PaletteHex.inkDim))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let roomRule {
+                EyebrowText(RuleText.round(roomRule), color: accent)
+                    .accessibilityIdentifier("duelRule")
+            }
             statusLine
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard(tint: tint)
     }
 
-    private var subtitle: String? {
+    /// Regel der naechsten Runde, sobald der Raum seinen Seed kennt. Alle
+    /// Teilnehmer lesen denselben Seed vom Server, also dieselbe Regel. Beim
+    /// Warten auf die Revanche fehlt die Zeile: Der neue Seed steht dann noch
+    /// nicht fest, und die alte Regel waere falsch.
+    private var roomRule: WorldModifier? {
+        guard !snapshot.roomCode.isEmpty, snapshot.phase == .roomLobby || snapshot.phase == .talentDraft,
+            let state = model.challenge.getState(), state.kind == .duelOnline
+        else { return nil }
+        return ArenaRule.duel(seed: state.seed)
+    }
+
+        private var subtitle: String? {
         switch snapshot.phase {
         case .idle, .browsing: OnlineDuelText.lobbySubtitle
         case .roomLobby: snapshot.isHost ? OnlineDuelText.hostSubtitle : OnlineDuelText.guestSubtitle
@@ -377,7 +392,7 @@ struct OnlineDuelView: View {
                     .foregroundStyle(Color(hex: PaletteHex.ink))
                     .accessibilityAddTraits(.isHeader)
                 Text(OnlineDuelText.invitationBody(inviter: invitation.inviterName,
-                                                   worldName: Worlds.get(invitation.worldId).name))
+                                                   worldId: invitation.worldId))
                     .font(.system(size: OnlineDuelStyle.invitationBodySize, weight: .semibold, design: .rounded))
                     .foregroundStyle(Color(hex: PaletteHex.ink))
                     .multilineTextAlignment(.center)
@@ -511,7 +526,7 @@ struct OnlineDuelResultView: View {
 
     var body: some View {
         ResultLayout(worldId: world.id) { _ in
-            ResultHeader(eyebrow: OnlineDuelText.resultEyebrow, worldName: world.name, accent: accent)
+            ResultHeader(eyebrow: OnlineDuelText.resultEyebrow, worldName: ArenaStage.label(worldId: world.id), accent: accent)
         } hero: { compact in
             VStack(spacing: ResultStyle.headerSpacing) {
                 verdictTitle(compact: compact)

@@ -160,8 +160,9 @@ ausbalanciert; der [Einbauplan](ENDLOS_EINBAUPLAN.md) nennt die offenen Messunge
 Nach jedem erreichten Gate waehlt der Spieler kostenlos einen temporaeren
 Talentrang aus drei Angeboten; nach jedem vierten Gate sind es zwei Wahlen.
 Dauerhafte Talente wirken hier nicht. Ausdauer ist ausgeschlossen, weil die
-Rundenlaenge fest bleibt. Alle zwei Runden folgt die naechste Welt. Die letzte
-Welt bleibt nach ihrer Ankunft aktiv. Hindernisse bremsen, ziehen in diesem
+Rundenlaenge fest bleibt. Start auf Stufe 1, alle zwei Runden folgt die
+naechste Stufe; Stufe 10 bleibt nach ihrer Ankunft aktiv. Die Tagesregel des
+Starttags gilt fuer die ganze Serie (7.3). Hindernisse bremsen, ziehen in diesem
 Modus aber weder Zeit noch Punkte ab.
 
 **Die Serie laeuft ueber den Checkpoint weiter.** Wer mit Serie 12 ein Gate
@@ -515,29 +516,60 @@ Die elf Talente umfassen 46 Ränge. Bei einem Talentpunkt alle zwei Level
 werden bis Level 100 insgesamt 49 Punkte verdient; die drei Punkte über dem
 Vollausbau bleiben als kleiner Endgame-Puffer ohne weitere Coin-Kosten.
 
-### 7.3 Welten
+### 7.3 Arena: Stufen und Tagesregel
 
-Seit Phase 3 sind die Raumzonen sichtbar umbenannt: Sternenweide, Eisring,
-Glutnebel, Nullsektor und Sonnenkrone. Die Welt-IDs bleiben fuer bestehende
-Spielstaende stabil.
+**Seit 2026-12-16 (ADR-0052):** Statt zehn wählbarer Welten gibt es eine
+**Arena** mit frei wählbarer **Stufe 1–10**. Jede Stufe wird mit dem Level
+freigeschaltet und behält Schwierigkeit, Faktoren, Beute und Hindernis der
+Welt, die sie intern weiterführt (die Welt-IDs bleiben für Server,
+Bestenlisten und Spielstände unverändert). Die **Eigenheit** einer Runde hängt
+nicht mehr an der Stufe, sondern an der **Tagesregel** (unten). Plan und
+Folgeschritte: `docs/ARENA_UMBAU_PLAN.md`.
 
-| Welt          | Ab Level | Herausforderung                        | Schwierigkeit | Punkte-Bonus | XP-Bonus | Beute\* |
-| ------------- | -------- | -------------------------------------- | ------------- | ------------ | -------- | ------- |
-| Sternenweide  | 1        | keine - die Lernzone                   | 1,00          | +0 %         | +0 %     | 0 %     |
-| Eisring       | 3        | Trägheit, bremsende Hindernisse        | 1,03          | +25 %        | +18 %    | 6 %     |
-| Glutnebel     | 6        | kürzere Fenster, bremsende Hindernisse | 1,06          | +35 %        | +22 %    | 8 %     |
-| Nullsektor    | 10       | Blinkeffekt, Zeitverlust-Hindernisse   | 1,09          | +40 %        | +25 %    | 12 %    |
-| Sonnenkrone   | 15       | seltene Planeten, Zeitverlust          | 1,12          | +45 %        | +26 %    | 20 %    |
-| Mondschmiede  | 22       | stärkere Trägheit, Zeitverlust         | 1,16          | +65 %        | +40 %    | 22 %    |
-| Kristallbruch | 30       | kurze Fenster, viele Hindernisse       | 1,28          | +85 %        | +55 %    | 25 %    |
-| Sturmgrenze   | 40       | Blinken, Trägheit, harte Hindernisse   | 1,42          | +95 %        | +58 %    | 28 %    |
-| Lichtkern     | 55       | seltene Planeten, viele Hindernisse    | 1,56          | +115 %       | +68 %    | 32 %    |
-| Horizonttor   | 75       | kürzeste Fenster, höchste Dichte       | 1,70          | +140 %       | +80 %    | 38 %    |
+| Stufe (intern)    | Ab Level | Hindernis   | Schwierigkeit | Punkte-Bonus | XP-Bonus | Beute\* |
+| ----------------- | -------- | ----------- | ------------- | ------------ | -------- | ------- |
+| 1 (Sternenweide)  | 1        | keins       | 1,00          | +0 %         | +0 %     | 0 %     |
+| 2 (Eisring)       | 3        | bremst      | 1,03          | +25 %        | +18 %    | 6 %     |
+| 3 (Glutnebel)     | 6        | bremst      | 1,06          | +35 %        | +22 %    | 8 %     |
+| 4 (Nullsektor)    | 10       | kostet Zeit | 1,09          | +40 %        | +25 %    | 12 %    |
+| 5 (Sonnenkrone)   | 15       | kostet Zeit | 1,12          | +45 %        | +26 %    | 2 %     |
+| 6 (Mondschmiede)  | 22       | kostet Zeit | 1,16          | +65 %        | +40 %    | 22 %    |
+| 7 (Kristallbruch) | 30       | kostet Zeit | 1,28          | +85 %        | +55 %    | 25 %    |
+| 8 (Sturmgrenze)   | 40       | kostet Zeit | 1,42          | +95 %        | +58 %    | 28 %    |
+| 9 (Lichtkern)     | 55       | kostet Zeit | 1,56          | +115 %       | +68 %    | 14 %    |
+| 10 (Horizonttor)  | 75       | kostet Zeit | 1,70          | +140 %       | +80 %    | 38 %    |
 
 \* Anteil der Relikte, die um eine Seltenheitsstufe aufgewertet werden
-(`lootPromotion`), bei Sonnenkrone und Lichtkern einschließlich der 18 % ihres
-Modifikators `rare_bonus`. Aus Grau wird Weiß, aus Episch Legendär; Legendär
-bleibt Legendär.
+(`lootPromotion` aus `balance-data.json`). Gilt am Tag die Regel „Seltene
+Funde“, kommen 18 % dazu (`worldRarePromotionChance`) — bis ADR-0052 hing das
+fest an Sonnenkrone und Lichtkern (damals 20 % und 32 %). Aus Grau wird Weiß,
+aus Episch Legendär; Legendär bleibt Legendär.
+
+#### Tagesregel
+
+Jeden Tag gilt für alle Spieler dieselbe Regel, ausgewählt aus fünf
+Eigenheiten: keine Besonderheit, Trägheit, kurze Sichtdauer, Blinken, Seltene
+Funde. Das Menü zeigt sie als „HEUTE: …“, Pause und Duell-Lobby als
+„REGEL: …“.
+
+| Modus                 | Welche Regel                                            |
+| --------------------- | ------------------------------------------------------- |
+| Jagd, Bonusrunde      | Regel des heutigen Tages                                |
+| Tageslauf             | Regel seines Tagesschlüssels                            |
+| Endlos                | Regel des Starttags, für die ganze Serie                |
+| Bot- und Online-Duell | aus dem gemeinsamen Seed der Runde, nicht aus dem Datum |
+
+Duelle leiten die Regel aus dem Seed ab, damit Host und Gäste über Mitternacht
+dieselbe Runde spielen. Die Auswahl ist eine feste Rechnung (FNV-1a über den
+Schlüssel, `ArenaRule.swift`) und auf allen Geräten gleich; die Reihenfolge der
+Regeln darf deshalb nicht umsortiert werden. Über 365 Tage ab 2026-12-16 kommt
+jede Regel 66- bis 79-mal vor. Der Server kennt die Eigenheiten nicht; seine
+Punkte-Obergrenze rechnet mit den gemeldeten Relikten und bleibt gültig.
+
+#### Geschichte der Welten (bis 2026-12-15)
+
+Die Abschnitte bis 7.3a beschreiben, wie die Stufen als Welten entstanden und
+gemessen wurden; Weltnamen meinen die heutigen Stufen 1–10.
 
 **Warum die Welten so viel mehr zahlen (2026-09-25).** Bis dahin lag der
 XP-Bonus bei höchstens +25 %. Eine Messung mit der echten Spielszene

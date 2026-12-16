@@ -77,7 +77,8 @@ struct AchievementProgressGoldenTests {
         #expect(Self.part.categoryLabels.count == AchievementCategory.allCases.count)
         for category in AchievementCategory.allCases {
             let expected = Self.part.categoryLabels[category.rawValue]
-            #expect(AchievementProgressSystem.achievementCategoryLabel(category) == expected?.label)
+            #expect(AchievementProgressSystem.achievementCategoryLabel(category)
+                == expected.map { ArenaRename.categoryLabel($0.label) })
             #expect(AchievementProgressSystem.achievementCategoryIcon(category) == expected?.icon)
         }
     }
@@ -92,9 +93,9 @@ struct AchievementProgressGoldenTests {
                 #expect(actual.category == expected.category, "Stand \(index) \(expected.id) category")
                 #expect(actual.current == expected.current, "Stand \(index) \(expected.id) current")
                 #expect(actual.target == expected.target, "Stand \(index) \(expected.id) target")
-                #expect(actual.unit == expected.unit, "Stand \(index) \(expected.id) unit")
+                #expect(actual.unit == ArenaRename.unit(expected.unit), "Stand \(index) \(expected.id) unit")
                 #expect(actual.trackable == expected.trackable, "Stand \(index) \(expected.id) trackable")
-                #expect(actual.label == expected.label, "Stand \(index) \(expected.id) label")
+                #expect(actual.label == ArenaRename.unit(expected.label), "Stand \(index) \(expected.id) label")
             }
             for (name, ids) in entry.filters {
                 let filter = try #require(AchievementFilter(rawValue: name))

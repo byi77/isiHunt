@@ -16,11 +16,12 @@ public enum EndlessSystem {
     private static let doubleTalentPicks = 2
 
     /// GameScene.ts `create`: eine frische Sitzung ohne Talente und ohne
-    /// verbrauchte Wiedergeburt.
-    public static func newSession(id: String) -> EndlessState {
+    /// verbrauchte Wiedergeburt. `rule` friert die Regel des Starttags fuer
+    /// die ganze Sitzung ein.
+    public static func newSession(id: String, rule: WorldModifier? = nil) -> EndlessState {
         EndlessState(
             sessionId: id, round: 1, totalScore: 0, totalXp: 0, totalCoins: 0,
-            rescueUsed: false, talents: TalentRanks()
+            rescueUsed: false, talents: TalentRanks(), rule: rule
         )
     }
 

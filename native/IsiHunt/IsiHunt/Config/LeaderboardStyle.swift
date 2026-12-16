@@ -5,7 +5,8 @@ import Foundation
 /// Glas, Schrift und Seitenkopf kommen aus `MenuStyle`/`PageStyle`; hier steht
 /// nur, was die Liste eigens braucht (CLAUDE.md Regel 1).
 enum LeaderboardStyle {
-    // Weltfilter (`buildWorldTabs` im Web: Stern fuer alle, dann die Planeten)
+    // Stufenfilter (`buildWorldTabs` im Web: Stern fuer alle, dann je Welt
+    // ein Planet; seit dem Arena-Umbau je Stufe eine Marke "S1" ... "S10")
     /// Volle Daumenflaeche je Punkt (ART_STYLE.md 8) - im Web wurden die
     /// kleinen Punkte erst nach Vergroesserung der Trefferflaeche treffbar.
     static let filterHitSize: Double = 44
@@ -18,6 +19,12 @@ enum LeaderboardStyle {
     static let filterStarSelectedSize: Double = 23
     static let filterTitleSize: Double = 16
     static let filterHintSize: Double = 11.5
+    /// Schrift der Stufenmarke im Verhaeltnis zu ihrem Durchmesser - "S10"
+    /// muss in den kleinen Kreis passen.
+    static let stageBadgeTextRatio: Double = 0.4
+    static let stageBadgeFillAlpha: Double = 0.22
+    static let stageBadgeStrokeAlpha: Double = 0.7
+    static let stageBadgeStrokeWidth: Double = 1.2
 
     // Zeilen
     static let rowSpacing: Double = 8

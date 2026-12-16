@@ -148,7 +148,9 @@ struct ConfigTests {
             #expect(w.scoreMultiplier == e["scoreMultiplier"].double)
             #expect(w.xpMultiplier == e["xpMultiplier"].double)
             #expect(w.lootPromotion == e["lootPromotion"].double)
-            #expect(Worlds.lootPromotion(w) == e["totalLootPromotion"].double)
+            // Die Referenzdaten stammen aus der Zeit, als die Eigenheit an der Welt hing -
+            // daher die fruehere Welt-Eigenheit explizit als Regel.
+            #expect(Worlds.lootPromotion(w, rule: w.modifier) == e["totalLootPromotion"].double)
         }
         #expect(Worlds.get("gibt-es-nicht").id == f["unknownFallback"].string)
         for (level, ids) in f["unlockedByLevel"].array.enumerated() {

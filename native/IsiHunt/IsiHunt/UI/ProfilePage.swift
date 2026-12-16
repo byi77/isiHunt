@@ -95,7 +95,7 @@ struct ProfilePage: View {
                 Text("Bestwert \(GermanNumber.int(save.bestScore)) \u{00B7} \(GermanNumber.int(save.coins)) Coins")
                     .font(.system(size: ProfileStyle.summarySize, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(Color(hex: PaletteHex.ink))
-                Text("Zuletzt: \(world.name) \u{00B7} \(account.syncStatus.label(outboxSaveFailed: account.outboxSaveFailed))")
+                Text("Zuletzt: \(ArenaStage.name(worldId: world.id)) \u{00B7} \(account.syncStatus.label(outboxSaveFailed: account.outboxSaveFailed))")
                     .font(.system(size: PageStyle.toggleDetailSize, design: .rounded))
                     .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
                     .fixedSize(horizontal: false, vertical: true)

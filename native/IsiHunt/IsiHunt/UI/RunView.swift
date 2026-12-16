@@ -100,6 +100,7 @@ struct RunView: View {
                     reason: reason,
                     talentLines: setup.activeTalentLines,
                     effects: setup.boost?.effects,
+                    rule: setup.rule,
                     mode: setup.mode,
                     tint: setup.style.deep.bottom,
                     onResume: { controller.scene?.resume() },
@@ -176,6 +177,8 @@ struct PauseOverlay: View {
     let talentLines: [ActiveTalentLine]
     /// Laufeffekte vom Server - sie stecken in den Werten, sind aber kein Talent.
     let effects: IsiHuntCore.RunEffects?
+    /// Regel der Runde - wer pausiert, soll nachlesen koennen, was gerade gilt.
+    let rule: WorldModifier
     let mode: RunMode
     /// Weltfarbe der laufenden Runde fuer das Glas.
     let tint: UInt32
@@ -213,6 +216,8 @@ struct PauseOverlay: View {
                             .font(.system(size: PageStyle.cardBodySize, design: .rounded))
                             .foregroundStyle(Color(hex: PaletteHex.inkDim))
                     }
+                    ResultPill(text: RuleText.round(rule), icon: "sparkles", color: Color(hex: PaletteHex.gold))
+                        .accessibilityIdentifier("pauseRule")
                     if let effects {
                         ResultPill(text: BoostedRunText.effectsLine(effects), icon: "bolt.fill",
                                    color: Color(hex: PaletteHex.gold), glowing: true)

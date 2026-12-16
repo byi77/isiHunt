@@ -19,6 +19,12 @@ ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 PROJECT="$ROOT/native/IsiHunt/IsiHunt.xcodeproj"
 OUT="${TMPDIR:-/tmp}/isihunt-uitest"
 DEVICE="${ISIHUNT_SIM:-iPhone 17}"
+# Gleiche Namen gibt es je iOS-Version mehrfach; eine UDID ist dann die
+# einzige eindeutige Wahl und braucht `id=` statt `name=`.
+case "$DEVICE" in
+    ????????-????-????-????-????????????) DESTINATION="platform=iOS Simulator,id=$DEVICE" ;;
+    *) DESTINATION="platform=iOS Simulator,name=$DEVICE" ;;
+esac
 
 # Die Kommandozeilenwerkzeuge allein haben weder xcodebuild noch simctl.
 if [ -z "${DEVELOPER_DIR:-}" ] && [ -d /Applications/Xcode.app ]; then
@@ -38,7 +44,7 @@ xcodebuild test \
     -project "$PROJECT" \
     -scheme IsiHunt \
     -configuration Debug \
-    -destination "platform=iOS Simulator,name=$DEVICE" \
+    -destination "$DESTINATION" \
     -resultBundlePath "$OUT/result.xcresult" \
     $ONLY \
     | grep -E "Test (Case|Suite)|error:|failed|passed|\*\* TEST" || true

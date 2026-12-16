@@ -2454,5 +2454,65 @@ vergleicht dafür einen Fingerabdruck des Ergebnisses (Zeilen 150–157).
 **Folgen.** Bleibt eine Bonusrunde durch einen Absturz mitten im Lauf
 aktiv, weist der Server neue Bonusstarts bis zu seiner Frist (4 Minuten)
 mit `conflict` ab. Die gestartete Runde lokal abzulegen, wäre ein weiterer
-Schritt. Ungeprüft: UI-Tests (der Simulator stürzt beim Rundenstart im
-Audio ab, auch ohne diese Änderung) und der Ablauf gegen den echten Server.
+Schritt. Ungeprüft: der Ablauf gegen den echten Server.
+
+**Nachtrag (16.12.2026, UI-Tests).** Nach einem Neustart des Macs trat der
+Audio-Absturz im Simulator nicht mehr auf; die komplette UI-Testreihe lief
+sichtbar grün, darunter `BoostedRunUITests` (Bonusrunde bis zur Buchung,
+Solo-Jagd mit Laufeffekt). Dabei fiel ein Testfehler auf: Die Suche nach
+„Bonus-XP“ ignoriert Groß- und Kleinschreibung und traf schon den Menüknopf
+„BONUS-XP-RUN“ — der Test wartet jetzt auf „XP-BONUS GEBUCHT“.
+
+## ADR-0052 — Arena mit Stufen und Tagesregel statt Welten (16.12.2026)
+
+Status: angenommen; Schritte 1 und 2 umgesetzt, 3–5 offen
+(`docs/ARENA_UMBAU_PLAN.md`). Löst N-16 mit Variante C.
+
+**Kontext.** Die zehn Welten unterschieden sich nur durch Faktoren, vier
+wiederholte Eigenheiten und zwei Hindernistypen (Befund in `TODO.md`, N-16);
+ADR-0034 hielt selbst fest, dass sie inhaltlich gleich blieben. Eine Recherche
+zu vergleichbaren Spielen (Plan, Abschnitt 7) ergab drei Muster, die isiHunt
+fehlten: eine tägliche Spur zwischen Runde und Langzeitfortschritt, eine
+selbst gewählte Schwierigkeit mit Lohn (Hades, „Hitze“) und eine Regel, die
+für alle am selben Tag gleich ist (Spelunky, Slay the Spire).
+
+**Entscheidung.**
+
+1. **Eine Arena, Stufe 1–10 frei wählbar.** Die Welt-IDs bleiben intern als
+   Stufen bestehen, mit unveränderten Werten (`ArenaStage.swift`). Der Server
+   prüft Welt-IDs an über einem Dutzend Stellen (Fortschritt, Plausibilität,
+   Endlos mit fester ID-Liste, Duellräume, Bonusrunden); so bleiben alle
+   gültig, und ältere App-Builds laufen weiter. Keine Migration,
+   `lastWorldId` bedeutet „zuletzt gespielte Stufe“.
+2. **Tagesregel.** Die Eigenheit (keine, Trägheit, kurze Sichtdauer, Blinken,
+   Seltene Funde) kommt aus einer Regel statt aus der Stufe:
+   `ArenaRule.order[fnv1a32(utf8(schlüssel)) % 5]`. Schlüssel ist der
+   Tagesschlüssel; im Tageslauf dessen eigener, in Endlos der Starttag, in
+   Duellen der gemeinsame Seed der Runde.
+
+**Warum FNV-1a statt Swift `Hasher`.** `Hasher` ist pro Prozess zufällig;
+die Regel muss auf allen Geräten und über Neustarts gleich sein. Die
+Reihenfolge der Regeln ist Teil der Rechnung und darf nicht umsortiert werden
+— ein Test schreibt Beispielwerte fest.
+
+**Warum Duelle über den Seed.** Eine Regel nach Datum ließe Host und Gast über
+Mitternacht verschiedene Runden spielen. Den Seed erzeugt der Server und gibt
+ihn allen Teilnehmern (`phase_2_38`).
+
+**Warum die Plausibilität hält.** `max_plausible_score` (`phase_2_67`)
+rechnet mit den gemeldeten Relikten je Seltenheit und dem Punktefaktor der
+Welt; eine andere Seltenheitsverteilung ist darin enthalten. Der Server kennt
+keine Eigenheiten (Textsuche über `supabase/*.sql`).
+
+**Folgen.**
+
+- „Seltene Funde“ hängt jetzt an der Regel des Tages, nicht mehr an
+  Sonnenkrone und Lichtkern; deren feste Beute sinkt auf ihren
+  `lootPromotion`-Wert (2 % und 14 %), an Tagen mit „Seltene Funde“ gilt er
+  für jede Stufe +18 %.
+- Die eingefrorenen Fixtures nennen noch Weltnamen und setzen die Eigenheit
+  je Welt voraus; die Tests übersetzen die Texte bzw. übergeben die frühere
+  Eigenheit ausdrücklich (`ArenaRename`, `Worlds.lootPromotion(_:rule:)`).
+- Einladungen nennen die Regel nicht: `list_duel_invitations` liefert keinen
+  Seed. Lobby und Talentphase des Raums zeigen sie.
+- Sterne je Stufe bleiben, bis Schritt 3 sie durch Tagesaufträge ersetzt.

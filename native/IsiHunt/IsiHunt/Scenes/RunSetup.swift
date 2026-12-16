@@ -23,6 +23,9 @@ enum RunMode {
 struct RunSetup {
     let mode: RunMode
     let world: WorldDef
+    /// Eigenheit der Runde (`ArenaRule`) - fuer alle Spieler gleich, nicht
+    /// mehr an die Stufe gebunden.
+    let rule: WorldModifier
     let style: WorldStyle
     /// `resolveStats(...)` - Solo und Tageslauf nutzen den dauerhaften
     /// Talentbaum, Endlos die Talente der Sitzung, das Bot-Duell den
@@ -64,13 +67,16 @@ struct RunSetup {
 
     /// GameScene.ts `applyRewardEffects`: Effekte wirken auf die Werte aus
     /// dem Talentbaum.
-    static func solo(worldId: String, save: SaveData, boost: RunBoost? = nil) -> RunSetup {
+    /// `dayKey`: Tagesschluessel des Starts - Jagd und Bonusrunde spielen
+    /// die Regel des Tages.
+    static func solo(worldId: String, dayKey: String, save: SaveData, boost: RunBoost? = nil) -> RunSetup {
         let world = Worlds.get(worldId)
         let stats = Talents.resolveStats(save.talents).applying(boost?.effects)
         let style = WorldStyle.of(world.id)
         var setup = RunSetup(
             mode: .solo,
             world: world,
+            rule: ArenaRule.daily(dayKey: dayKey),
             style: style,
             stats: stats,
             totalMs: stats.runDurationMs,
@@ -101,6 +107,7 @@ struct RunSetup {
         return RunSetup(
             mode: .endless(state),
             world: world,
+            rule: ArenaRule.endless(state),
             style: style,
             stats: stats,
             totalMs: Endless.roundMs,
@@ -113,7 +120,7 @@ struct RunSetup {
             lifetimeFactor: Endless.lifetimeScale(state.round),
             pausesSimulation: true,
             obstaclesOnlyBrake: true,
-            hudCaption: "RUNDE \(state.round) \u{00B7} \(world.name.uppercased()) \u{00B7} ZIEL \(gate)",
+            hudCaption: "RUNDE \(state.round) \u{00B7} \(ArenaStage.label(worldId: world.id)) \u{00B7} ZIEL \(gate)",
             scoreOffset: state.totalScore
         )
     }
@@ -127,6 +134,7 @@ struct RunSetup {
         return RunSetup(
             mode: .daily(key: key),
             world: world,
+            rule: ArenaRule.daily(dayKey: key),
             style: style,
             stats: stats,
             totalMs: stats.runDurationMs,
@@ -156,6 +164,7 @@ struct RunSetup {
         return RunSetup(
             mode: .bot(challenge),
             world: world,
+            rule: ArenaRule.duel(seed: state.seed),
             style: style,
             stats: stats,
             totalMs: stats.runDurationMs,
@@ -187,6 +196,7 @@ struct RunSetup {
         var setup = RunSetup(
             mode: .online(session),
             world: world,
+            rule: ArenaRule.duel(seed: state.seed),
             style: style,
             stats: stats,
             totalMs: stats.runDurationMs,
@@ -254,19 +264,19 @@ struct RunSetup {
         SpawnSystem(
             rng: seed.map { RandomDataGenerator(seeds: [$0]) } ?? RandomDataGenerator(),
             bounds: playfield,
-            modifier: world.modifier,
+            modifier: rule,
             obstacleMode: world.obstacleMode,
             difficultyScale: difficultyScale,
             synchronizedPositions: seed != nil,
-            // Die Weltbeute kommt zum Spuersinn dazu; `rare_bonus` addiert
-            // SpawnSystem selbst.
+            // Die Weltbeute der Stufe kommt zum Spuersinn dazu; `rare_bonus`
+            // der Regel addiert SpawnSystem selbst.
             rarityPromotionChance: stats.rarityPromotionChance + world.lootPromotion
         )
     }
 
-    /// GameScene.ts `setWorldInertia`-Aufruf: nur Traegheitswelten bremsen die Lenkung.
+    /// GameScene.ts `setWorldInertia`-Aufruf: nur die Regel Traegheit bremst die Lenkung.
     var inertiaFactor: Double {
-        world.modifier == .inertia ? GameConfig.worldInertiaFactor : 1
+        rule == .inertia ? GameConfig.worldInertiaFactor : 1
     }
 
     /// Port von `activeTalentLines` (GameScene.ts) fuer die Pausenliste.

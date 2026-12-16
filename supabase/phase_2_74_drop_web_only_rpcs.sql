@@ -14,6 +14,10 @@
 -- verlangen. `claim_cloud_profile` hat die App bewusst nicht uebernommen
 -- (AccountFlow.swift).
 --
+-- `purge_expired_sync_codes` (schema.sql) rief ebenfalls nur der Web-Client
+-- "gelegentlich mit auf"; sie war fuer anon freigegeben und loescht nur
+-- abgelaufene Codes. Ohne `create_sync_code` entstehen keine neuen mehr.
+--
 -- Bewusst NICHT entfernt:
 -- - Die Tabellen `saves` und `sync_codes` samt Daten. Ob sie weg koennen,
 --   ist eine eigene Entscheidung; `delete_own_account` raeumt `saves` weiter.
@@ -45,7 +49,8 @@ begin
         'redeem_sync_code',
         'get_save',
         'upsert_save',
-        'rename_best_score'
+        'rename_best_score',
+        'purge_expired_sync_codes'
       )
   loop
     execute format('drop function %s', ziel);

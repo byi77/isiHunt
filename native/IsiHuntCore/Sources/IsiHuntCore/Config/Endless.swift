@@ -113,11 +113,16 @@ public struct EndlessState: Codable, Sendable, Equatable {
     /// Weisse Teilstufe der mitgenommenen Serie.
     public var carriedHoldProgress: Double?
     public var talents: TalentRanks
+    /// Regel des Starttags (`ArenaRule.endless`). Optional, weil aeltere
+    /// Zustaende (eingefrorene Referenzdaten) das Feld nicht kennen. Der
+    /// Zustand lebt nur im Speicher von Runde zu Runde - er wird weder im
+    /// Spielstand gespeichert noch an den Server geschickt.
+    public var rule: WorldModifier?
 
     public init(
         sessionId: String, round: Int, totalScore: Int, totalXp: Int, totalCoins: Int,
         rescueUsed: Bool? = nil, carriedCombo: Int? = nil, carriedHoldProgress: Double? = nil,
-        talents: TalentRanks
+        talents: TalentRanks, rule: WorldModifier? = nil
     ) {
         self.sessionId = sessionId
         self.round = round
@@ -128,5 +133,6 @@ public struct EndlessState: Codable, Sendable, Equatable {
         self.carriedCombo = carriedCombo
         self.carriedHoldProgress = carriedHoldProgress
         self.talents = talents
+        self.rule = rule
     }
 }

@@ -307,6 +307,11 @@ Vorbedingung: N-01 bis N-14 erledigt.
 - [ ] **Entscheiden, ob die Welten bleiben, und ihnen einen echten Mehrwert
   geben; Balance und Levelanreiz darauf abstimmen.**
 
+**Entschieden 2026-12-16: Variante C, Arena mit Stufen und Tagesregel
+(ADR-0052, `docs/ARENA_UMBAU_PLAN.md`).** Schritte 1 (Stufenwahl) und 2
+(Tagesregel) umgesetzt; offen: Tagesaufträge statt Sterne, Tagesbestenliste,
+Aufräumen.
+
 Befund vom 2026-12-15 (Code gelesen, nicht gespielt):
 
 - Spawn-Takt (620 ms), Seltenheitsgewichte (34/28/20/11/5,5/1,5),

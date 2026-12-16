@@ -384,6 +384,8 @@ isiHunt/
 │   │                           Sources/IsiHuntCore/Resources/balance-data.json ist die einzige
 │   │                           Quelle der Balance-Zahlen, auch fuer den Server (ADR-0050)
 │   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems (u. a. EndlessSystem),
+│   │   │                       Config/ArenaStage (Stufe 1-10 = Welt-ID) und Config/ArenaRule (Tagesregel per
+│   │   │                       FNV-1a ueber Tag oder Duell-Seed) - ADR-0052,
 │   │   │                       Admin (Wartung: Dashboard, Boost, Reset, Codekampagnen - ADR-0050, E4),
 │   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046),
 │   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047),
@@ -449,8 +451,6 @@ isiHunt/
 │                               an Stage, Welt und Schiff haengt: Wertet SwiftUI `SpriteView` bei jeder
 │                               Neuzeichnung des Menues mit aus (Sync-Status, Tastendruck), blendet es die
 │                               Szene sichtbar ab und auf
-├── prototypes/
-│   └── spritekit/              Kernrunde nativ in SpriteKit, Engine-Probe (ADR-0042)
 ├── site/                       Das, was GitHub Pages ausliefert (ADR-0050): datenschutz.html (die App
 │   │                           verlinkt sie, Apple 5.1.1(i)), index.html (Hinweis "jetzt als App"
 │   │                           an der alten Spiel-URL), sw.js (raeumt eine installierte Web-App

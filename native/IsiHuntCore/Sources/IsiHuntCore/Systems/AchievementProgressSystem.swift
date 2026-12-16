@@ -122,7 +122,7 @@ public enum AchievementProgressSystem {
         case .combo: "KOMBO"
         case .collection: "SAMMLUNG"
         case .score: "PUNKTE"
-        case .worlds: "WELTEN"
+        case .worlds: "STUFEN"
         case .playtime: "SPIELZEIT"
         case .talents: "TALENTE"
         case .daily: "TAGESZIEL"
@@ -231,7 +231,7 @@ public enum AchievementProgressSystem {
             return Raw(
                 current: Double(Worlds.unlocked(level: save.level).count),
                 target: numberSuffix(id, fallback: defaultWorldTravellerTarget),
-                unit: "Welten",
+                unit: "Stufen",
                 trackable: true
             )
         }

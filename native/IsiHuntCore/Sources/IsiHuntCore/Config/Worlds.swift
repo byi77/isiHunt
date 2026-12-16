@@ -22,6 +22,10 @@ public struct WorldDef: Sendable, Equatable {
     public let name: String
     /// Charakterlevel, ab dem die Welt spielbar ist.
     public let unlockLevel: Int
+    /// Fruehere Eigenheit der Welt. Seit Schritt 2 des Arena-Umbaus bestimmt
+    /// `ArenaRule` die Eigenheit einer Runde; der Wert bleibt, weil die
+    /// eingefrorenen Referenzdaten (`Fixtures/config.json`) ihn pruefen und
+    /// Tests damit das Altverhalten explizit nachstellen.
     public let modifier: WorldModifier
     public let obstacleMode: ObstacleMode
     /// Skaliert die Hindernis-Chance (nur mit Hindernissen) und kuerzt ueber
@@ -31,7 +35,8 @@ public struct WorldDef: Sendable, Equatable {
     public let scoreMultiplier: Double
     /// XP wachsen flacher als Punkte, damit das Endgame nicht davonrast.
     public let xpMultiplier: Double
-    /// Chance, ein Relikt um eine Stufe anzuheben - zusaetzlich zu `rare_bonus`.
+    /// Chance, ein Relikt um eine Stufe anzuheben - zusaetzlich zur Regel
+    /// `rare_bonus`, falls sie in der Runde gilt.
     public let lootPromotion: Double
 }
 
@@ -77,9 +82,11 @@ public enum Worlds {
         all.first { $0.id == id } ?? all[0]
     }
 
-    /// Gesamte Aufwertungschance, wie der Spieler sie erlebt - inklusive `rare_bonus`.
-    public static func lootPromotion(_ world: WorldDef) -> Double {
-        world.lootPromotion + (world.modifier == .rareBonus ? GameConfig.worldRarePromotionChance : 0)
+    /// Gesamte Aufwertungschance, wie der Spieler sie erlebt. `rare_bonus`
+    /// zaehlt nach der Regel der Runde (`ArenaRule`), nicht nach der Welt -
+    /// die Weltbeute bleibt an der Stufe.
+    public static func lootPromotion(_ world: WorldDef, rule: WorldModifier) -> Double {
+        world.lootPromotion + (rule == .rareBonus ? GameConfig.worldRarePromotionChance : 0)
     }
 
     public static func unlocked(level: Int) -> [WorldDef] {

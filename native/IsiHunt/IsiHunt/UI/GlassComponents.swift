@@ -514,15 +514,54 @@ struct GlassConfirmation: View {
 
 // MARK: Texte, die mehrere Seiten teilen
 
-enum WorldText {
-    /// Eigenheit einer Welt in einem Wort - Menue und Sammlung.
-    static func feature(_ modifier: WorldModifier) -> String {
-        switch modifier {
-        case .none: "Keine Hindernisse"
+/// Regel einer Runde (`ArenaRule`) - Menue, Pause, Duell.
+enum RuleText {
+    /// Name in wenigen Worten. Frueher hiess `.none` "Keine Hindernisse",
+    /// weil nur die Startwelt ohne Eigenheit war und dort auch keine
+    /// Hindernisse standen; als Tagesregel sagt das nichts mehr ueber die Stufe.
+    static func name(_ rule: WorldModifier) -> String {
+        switch rule {
+        case .none: "Keine Besonderheit"
         case .inertia: "Tr\u{00E4}gheit"
         case .shortLived: "Kurze Fangzeit"
         case .blink: "Relikte blinken"
         case .rareBonus: "Seltene Funde"
+        }
+    }
+
+    /// Ein Satz, wie die Regel in der Runde wirkt (`SpawnSystem`,
+    /// `RunSetup.inertiaFactor`). Ohne Zahlen, damit der Text bei einer
+    /// Balance-Aenderung nicht luegt.
+    static func detail(_ rule: WorldModifier) -> String {
+        switch rule {
+        case .none: "Die Runde l\u{00E4}uft ohne Zusatzregel."
+        case .inertia: "Du lenkst tr\u{00E4}ger, Relikte treiben schneller."
+        case .shortLived: "Relikte verblassen schneller."
+        case .blink: "Relikte blinken und sind zeitweise kaum zu sehen."
+        case .rareBonus: "Mehr seltene Relikte, aber sie verblassen schneller."
+        }
+    }
+
+    /// "HEUTE: SELTENE FUNDE" - Menue.
+    static func today(_ rule: WorldModifier) -> String {
+        "HEUTE: \(name(rule).uppercased())"
+    }
+
+    /// "REGEL: BLINKEN" - Pause und Duell, wo die Regel nicht am Tag haengt.
+    static func round(_ rule: WorldModifier) -> String {
+        "REGEL: \(name(rule).uppercased())"
+    }
+}
+
+enum WorldText {
+
+    /// Hindernis einer Stufe in wenigen Worten - so, wie es in der Runde
+    /// wirkt (`GameScene+Rules`: Bremse verlangsamt, Strafe kostet Zeit).
+    static func obstacle(_ mode: ObstacleMode) -> String {
+        switch mode {
+        case .none: "Keine Hindernisse"
+        case .brake: "Hindernisse bremsen"
+        case .penalty: "Hindernisse kosten Zeit"
         }
     }
 

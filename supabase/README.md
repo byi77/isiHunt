@@ -53,8 +53,8 @@ und geprueft am 2026-12-11 (Eigentuemer `postgres`, `anon` gesperrt,
 ## Web-only-RPCs entfernen (Phase 2.74) — noch nicht eingespielt
 
 `phase_2_74_drop_web_only_rpcs.sql` entfernt `claim_cloud_profile`,
-`create_sync_code`, `redeem_sync_code`, `get_save`, `upsert_save` und
-`rename_best_score` — Funktionen, die nur die abgeschaltete Web-Version rief
+`create_sync_code`, `redeem_sync_code`, `get_save`, `upsert_save`,
+`rename_best_score` und `purge_expired_sync_codes` — Funktionen, die nur die abgeschaltete Web-Version rief
 (ADR-0050). **Erst einspielen, wenn Pages nur noch `site/` ausliefert**
 (`npm run deploy:check` grün). Tabellen `saves`/`sync_codes`, Admin-Funktionen
 und die Edge-Funktion `boosted-run` bleiben. Der Strukturmarker bleibt bei

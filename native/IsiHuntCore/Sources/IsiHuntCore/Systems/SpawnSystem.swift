@@ -128,6 +128,7 @@ public final class SpawnSystem {
 
     private let rng: SpawnRandomSource
     private let bounds: PlayfieldRect
+    /// Regel der Runde (`ArenaRule`), nicht die fruehere Eigenheit der Welt.
     private let modifier: WorldModifier
     private let obstacleMode: ObstacleMode
     private let difficultyScale: Double

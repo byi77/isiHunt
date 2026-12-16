@@ -204,8 +204,8 @@ struct ResultLayout<Header: View, Hero: View, Cards: View, Actions: View>: View 
     }
 }
 
-/// "RUN BEENDET" klein in der Weltfarbe, darunter der Weltname mit Schein -
-/// wie der Weltname im Hauptmenue.
+/// "RUN BEENDET" klein in der Weltfarbe, darunter die Stufe mit Schein -
+/// wie die Stufe im Hauptmenue.
 struct ResultHeader: View {
     let eyebrow: String
     let worldName: String
@@ -394,11 +394,13 @@ struct UnlocksCard: View {
                     }
                 }
                 if !worldIds.isEmpty {
-                    EyebrowText("NEUE WELT", color: accent)
+                    EyebrowText("NEUE STUFE", color: accent)
                     ForEach(worldIds, id: \.self) { id in
+                        // Hindernis statt Eigenheit: Die Eigenheit ist seit
+                        // Schritt 2 die Tagesregel, nicht Teil der Stufe.
                         let world = Worlds.get(id)
-                        row(icon: "globe.europe.africa.fill", color: Color(hex: WorldStyle.of(id).deep.auroraA),
-                            title: world.name, detail: WorldText.feature(world.modifier))
+                        row(icon: "lock.open.fill", color: Color(hex: WorldStyle.of(id).deep.auroraA),
+                            title: ArenaStage.name(worldId: id), detail: WorldText.obstacle(world.obstacleMode))
                     }
                 }
             }

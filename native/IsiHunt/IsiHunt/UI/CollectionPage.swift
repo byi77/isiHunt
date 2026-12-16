@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Sammlung nach dem Vorbild `CollectionScene.ts`: Relikte je Seltenheit und
-/// Welten mit Sternen. Dazu ein dritter Reiter fuer die Kosmetik aus
+/// Stufen mit Sternen (frueher Welten; Arena-Umbau N-16). Dazu ein dritter Reiter fuer die Kosmetik aus
 /// `CosmeticCollectionSystem` - im Web steht diese Uebersicht im Hangar
 /// ("Meine Sammlung"), hier gehoert sie zur Sammlung.
 struct CollectionPage: View {
@@ -23,7 +23,7 @@ struct CollectionPage: View {
             EmptyView()
         } content: {
             VStack(spacing: PageStyle.listSpacing) {
-                GlassSegments(options: [(Tab.relics, "Relikte"), (.worlds, "Welten"), (.cosmetics, "Kosmetik")],
+                GlassSegments(options: [(Tab.relics, "Relikte"), (.worlds, "Stufen"), (.cosmetics, "Kosmetik")],
                               selection: $tab, accent: accent, tint: tint)
                 Text(summary)
                     .font(.system(size: MenuStyle.worldDetailSize, weight: .medium, design: .rounded).monospacedDigit())
@@ -53,7 +53,7 @@ struct CollectionPage: View {
         case .worlds:
             let open = Worlds.all.filter { $0.unlockLevel <= save.level }.count
             let stars = Worlds.all.reduce(0) { $0 + WorldStars.count(unlockedAchievements: save.unlockedAchievements, worldId: $1.id) }
-            return "\(open) von \(Worlds.all.count) Welten \u{00B7} \(stars) von \(Worlds.all.count * WorldStars.starsPerWorld) \u{2605}"
+            return "\(open) von \(Worlds.all.count) Stufen \u{00B7} \(stars) von \(Worlds.all.count * WorldStars.starsPerWorld) \u{2605}"
         case .cosmetics:
             let summaries = CosmeticCollectionSystem.allSummaries(save)
             let owned = summaries.reduce(0) { $0 + $1.owned }
@@ -98,7 +98,10 @@ struct CollectionPage: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: Welten
+    // MARK: Stufen
+
+    // Die Planetenbilder bleiben vorerst als Erkennungszeichen; Schritt 5
+    // des Arena-Umbaus raeumt sie ab.
 
     private func worldCard(_ world: WorldDef) -> some View {
         let open = world.unlockLevel <= save.level
@@ -106,13 +109,16 @@ struct CollectionPage: View {
         let (scoreBonus, xpBonus) = WorldText.bonusPercent(world)
         let style = WorldStyle.of(world.id)
         let bonus = scoreBonus == 0 && xpBonus == 0 ? "Basisbelohnung" : "+\(scoreBonus)% Punkte \u{00B7} +\(xpBonus)% XP"
+        // Die Eigenheit gehoert seit Schritt 2 zur Tagesregel; an der Stufe
+        // steht nur, was die Stufe wirklich festlegt - das Hindernis.
+        let detail = open ? WorldText.obstacle(world.obstacleMode) : "Ab Level \(world.unlockLevel)"
         return HStack(spacing: MenuStyle.goalSpacing) {
             PlanetThumbnail(image: style.deep.planet, glow: style.deep.auroraA, open: open)
             VStack(alignment: .leading, spacing: MenuStyle.lineSpacing) {
-                Text(world.name)
+                Text(ArenaStage.name(worldId: world.id))
                     .font(.system(size: PageStyle.cardTitleSize, weight: .bold, design: .rounded))
                     .foregroundStyle(Color(hex: PaletteHex.ink))
-                Text(open ? WorldText.feature(world.modifier) : "Ab Level \(world.unlockLevel)")
+                Text(detail)
                     .font(.system(size: PageStyle.cardBodySize, design: .rounded))
                     .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.subtitleAlpha))
                 HStack(spacing: MenuStyle.chipStackSpacing) {
@@ -135,7 +141,7 @@ struct CollectionPage: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(world.name), \(open ? WorldText.feature(world.modifier) : "ab Level \(world.unlockLevel)"), \(stars) von \(WorldStars.starsPerWorld) Sternen, \(bonus)")
+        .accessibilityLabel("\(ArenaStage.name(worldId: world.id)), \(detail), \(stars) von \(WorldStars.starsPerWorld) Sternen, \(bonus)")
     }
 
     // MARK: Kosmetik

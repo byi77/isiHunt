@@ -53,7 +53,9 @@ public enum Achievements {
     /// Die drei Sterne einer Welt als Erfolge. Der Rang steigt mit Stern und
     /// Welt (`rankOffset`), damit spaete Welten mehr zahlen.
     private static func worldStarAchievements(_ def: WorldStarDef) -> [AchievementDef] {
-        let worldName = Worlds.all.first { $0.id == def.worldId }?.name ?? def.worldId
+        // Die Sterne haengen weiter an der Welt-ID, der Spieler kennt sie
+        // aber nur als Stufe (Arena, N-16).
+        let worldName = ArenaStage.name(worldId: def.worldId)
         let descriptions = [
             "\(worldName): Erreiche \(formatGerman(def.scores.0)) Punkte in einer Jagd.",
             "\(worldName): Erreiche \(formatGerman(def.scores.1)) Punkte in einer Jagd.",
@@ -129,10 +131,10 @@ public enum Achievements {
         make("talents_5", "Erste Spezialisierung", "Kaufe insgesamt 5 Talentr\u{00E4}nge.", 1) { save, _ in totalTalentRanks(save) >= 5 },
         make("talents_15", "Lichtformung", "Kaufe insgesamt 15 Talentr\u{00E4}nge.", 2) { save, _ in totalTalentRanks(save) >= 15 },
         make("talents_30", "Voll entfaltet", "Kaufe insgesamt 30 Talentr\u{00E4}nge.", 3) { save, _ in totalTalentRanks(save) >= 30 },
-        make("world_traveller", "Weltenwanderer", "Schalte drei Welten frei.", 1) { save, _ in save.level >= 6 },
-        make("world_traveller_5", "Sternenreisender", "Schalte f\u{00FC}nf Welten frei.", 2) { save, _ in save.level >= 15 },
-        make("world_traveller_8", "Raumbezwinger", "Schalte acht Welten frei.", 3) { save, _ in save.level >= 40 },
-        make("world_traveller_10", "Jenseits des Horizonts", "Schalte alle zehn Welten frei.", 4) { save, _ in save.level >= 75 },
+        make("world_traveller", "Weltenwanderer", "Schalte Stufe 3 frei.", 1) { save, _ in save.level >= 6 },
+        make("world_traveller_5", "Sternenreisender", "Schalte Stufe 5 frei.", 2) { save, _ in save.level >= 15 },
+        make("world_traveller_8", "Raumbezwinger", "Schalte Stufe 8 frei.", 3) { save, _ in save.level >= 40 },
+        make("world_traveller_10", "Jenseits des Horizonts", "Schalte Stufe 10 frei.", 4) { save, _ in save.level >= 75 },
     ] + WorldStars.all.flatMap { worldStarAchievements($0) }
 
     public static let byId: [String: AchievementDef] = Dictionary(

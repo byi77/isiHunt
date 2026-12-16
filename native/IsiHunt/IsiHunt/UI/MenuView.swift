@@ -54,8 +54,8 @@ enum MenuPage: Hashable {
 }
 
 /// Hauptmenue im Stil D (Phase 3, ADR-0043/0044) nach dem Vorbild
-/// `src/ui/MenuView.ts`: Profil, Weltwahl mit Planet und Schiff, naechstes
-/// Ziel, Jagd. Sync und Online-Teile des Webs fehlen bewusst. Die untere
+/// `src/ui/MenuView.ts`: Profil, Arena mit Stufenwahl, Planet und Schiff,
+/// naechstes Ziel, Jagd. Sync und Online-Teile des Webs fehlen bewusst. Die untere
 /// Leiste oeffnet die Unterseiten; Endlos, Tageslauf und Duell (gegen den
 /// Bot) oeffnen ihre Vorschalt-Seite.
 ///
@@ -71,23 +71,28 @@ struct MenuView: View {
     @StateObject private var stage = MenuStage()
     /// Login-Bonus (MenuScene.ts `showLoginBonusPopup`).
     @StateObject private var bonusFeedback = FeedbackModel()
-    @State private var selectedWorldId: String?
+    /// Im Menue gewaehlte Stufe; `nil`, solange der Spieler nichts gewaehlt hat.
+    @State private var selectedStage: Int?
     @State private var huntGlow = false
     @State private var page: MenuPage?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var save: SaveData { model.save }
-    private var unlocked: [WorldDef] { Worlds.unlocked(level: save.level) }
+    private var highestStage: Int { ArenaStage.highestUnlocked(level: save.level) }
 
-    /// Zuletzt gespielte Welt vorauswaehlen - wie `GameScene.ts`, das ohne
-    /// Angabe `save.lastWorldId` nimmt. Gesperrte Welten nie.
-    private var world: WorldDef {
-        if let selectedWorldId, let match = unlocked.first(where: { $0.id == selectedWorldId }) { return match }
-        if let last = unlocked.first(where: { $0.id == save.lastWorldId }) { return last }
-        return unlocked.first ?? Worlds.get(Worlds.defaultWorldId)
+    /// Zuletzt gespielte Stufe vorauswaehlen - `save.lastWorldId` haelt seit
+    /// dem Arena-Umbau die Stufe als Welt-ID, damit Spielstand und Server
+    /// unveraendert bleiben. Gesperrte Stufen nie: Sank das Level (etwa
+    /// durch eine Migration), faellt die Wahl auf die hoechste offene.
+    private var currentStage: Int {
+        min(selectedStage ?? ArenaStage.stage(of: save.lastWorldId), highestStage)
     }
 
-    private var style: WorldStyle { WorldStyle.of(world.id) }
+    /// Welt hinter der Stufe - sie traegt Regeln und Server-Kennung der Runde.
+    private var world: WorldDef { ArenaStage.world(currentStage) }
+
+    /// Das Menue zeigt eine feste Arena statt wechselnder Planeten.
+    private var style: WorldStyle { WorldStyle.arena }
     private var accent: Color { Color(hex: style.deep.auroraA) }
 
     var body: some View {
@@ -166,7 +171,7 @@ struct MenuView: View {
         case .achievements:
             AchievementsPage(accent: accent, tint: tint, onBack: closePage)
         case .leaderboard:
-            LeaderboardPage(world: world, accent: accent, tint: tint, onBack: closePage)
+            LeaderboardPage(accent: accent, tint: tint, onBack: closePage)
         case .settings:
             SettingsPage(accent: accent, tint: tint, onBack: closePage, onOpenProfile: { open(.profile) },
                          onOpenRewardCode: { open(.rewardCode) }, onOpenAdmin: { open(.admin) })
@@ -190,7 +195,7 @@ struct MenuView: View {
     // MARK: Kulisse
 
     private var stageLayer: some View {
-        MenuStageLayer(stage: stage, worldId: world.id, look: ShipLook.of(save: save, worldStyle: style))
+        MenuStageLayer(stage: stage, worldId: Worlds.defaultWorldId, look: ShipLook.of(save: save, worldStyle: style))
     }
 
     // MARK: Aufbau
@@ -299,83 +304,109 @@ struct MenuView: View {
         }
     }
 
-    // MARK: Weltwahl
+    // MARK: Arena mit Stufenwahl
 
-    private var worldIndex: Int { unlocked.firstIndex(where: { $0.id == world.id }) ?? 0 }
-
+    /// Wechselt die Stufe, nie ueber die hoechste freigeschaltete hinaus. Die
+    /// Kulisse bleibt stehen - die Arena ist dieselbe, nur die Stufe waechst.
     private func step(_ direction: Int) {
-        let target = worldIndex + direction
-        guard unlocked.indices.contains(target) else { return }
-        let next = unlocked[target]
-        selectedWorldId = next.id
-        let nextStyle = WorldStyle.of(next.id)
-        stage.scene?.show(world: nextStyle, look: ShipLook.of(save: save, worldStyle: nextStyle))
+        let target = currentStage + direction
+        guard target >= 1, target <= highestStage else { return }
+        selectedStage = target
     }
 
     /// Freier Bereich fuer Planet und Schiff - gezeichnet wird in der Szene.
     private var hero: some View {
         Color.clear
             .frame(maxWidth: .infinity, minHeight: MenuStyle.minHeroHeight, maxHeight: .infinity)
-            .contentShape(Rectangle())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { stage.layoutHero($0) }
-            .overlay(alignment: .leading) {
-                ArrowButton(systemName: "chevron.left", enabled: worldIndex > 0, tint: style.deep.bottom) { step(-1) }
-                    .accessibilityLabel("Vorherige Welt")
-            }
-            .overlay(alignment: .trailing) {
-                ArrowButton(systemName: "chevron.right", enabled: worldIndex < unlocked.count - 1,
-                            tint: style.deep.bottom) { step(1) }
-                    .accessibilityLabel("N\u{00E4}chste Welt")
-            }
-            .gesture(
-                DragGesture(minimumDistance: MenuStyle.swipeThreshold / 2)
-                    .onEnded { value in
-                        let dx = Double(value.translation.width)
-                        if dx <= -MenuStyle.swipeThreshold { step(1) } else if dx >= MenuStyle.swipeThreshold { step(-1) }
-                    }
-            )
     }
 
     private func worldInfo(compact: Bool) -> some View {
         let stars = WorldStars.count(unlockedAchievements: save.unlockedAchievements, worldId: world.id)
+        let nextLocked = ArenaStage.nextLocked(level: save.level)
+        let atTop = currentStage >= highestStage
         return VStack(spacing: MenuStyle.chipStackSpacing) {
+            Text("ARENA")
+                .font(.system(size: MenuStyle.eyebrowSize, weight: .bold, design: .rounded))
+                .kerning(MenuStyle.eyebrowKern)
+                .foregroundStyle(accent)
+                .accessibilityAddTraits(.isHeader)
             HStack(spacing: MenuStyle.innerSpacing) {
-                Text(world.name)
-                    .font(.system(size: compact ? MenuStyle.compactWorldNameSize : MenuStyle.worldNameSize,
-                                  weight: .heavy, design: .rounded))
-                    .foregroundStyle(Color(hex: PaletteHex.ink))
-                    .shadow(color: accent.opacity(MenuStyle.worldNameGlowAlpha), radius: MenuStyle.worldNameGlowRadius)
-                StarRow(count: stars)
+                ArrowButton(systemName: "minus", enabled: currentStage > 1, tint: style.deep.bottom) { step(-1) }
+                    .accessibilityLabel("Stufe senken")
+                    .accessibilityIdentifier("stageDown")
+                HStack(spacing: MenuStyle.innerSpacing) {
+                    Text(ArenaStage.label(currentStage))
+                        .font(.system(size: compact ? MenuStyle.compactWorldNameSize : MenuStyle.worldNameSize,
+                                      weight: .heavy, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Color(hex: PaletteHex.ink))
+                        .shadow(color: accent.opacity(MenuStyle.worldNameGlowAlpha), radius: MenuStyle.worldNameGlowRadius)
+                    StarRow(count: stars)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(ArenaStage.name(currentStage)), \(stars) von \(WorldStars.starsPerWorld) Sternen")
+                .accessibilityIdentifier("stageLabel")
+                ArrowButton(systemName: "plus", enabled: !atTop, tint: style.deep.bottom) { step(1) }
+                    .accessibilityLabel(atTop && nextLocked != nil ? "Stufe erh\u{00F6}hen, gesperrt" : "Stufe erh\u{00F6}hen")
+                    .accessibilityIdentifier("stageUp")
             }
-            .id(world.id)
-            .transition(.opacity)
             Text(worldSubtitle)
                 .font(.system(size: MenuStyle.worldDetailSize, weight: .medium, design: .rounded))
                 .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.subtitleAlpha))
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(MenuStyle.worldDetailLines)
                 .minimumScaleFactor(MenuStyle.minTextScale)
-            PageDots(selected: world.id, level: save.level, accent: accent)
+                .accessibilityIdentifier("stageSubtitle")
+            todayRuleLine
+            // Nur am oberen Ende sichtbar: Dort fragt der Spieler, warum es
+            // nicht weitergeht.
+            if atTop, let nextLocked {
+                HStack(spacing: MenuStyle.lineSpacing) {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: MenuStyle.lockIconSize, weight: .bold))
+                    Text("\(ArenaStage.name(nextLocked)) ab Level \(ArenaStage.unlockLevel(nextLocked))")
+                        .font(.system(size: MenuStyle.worldDetailSize, weight: .semibold, design: .rounded))
+                }
+                .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("stageLockHint")
+            }
         }
-        .animation(.easeOut(duration: MenuStyle.worldChangeSec), value: world.id)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(world.name), \(stars) von \(WorldStars.starsPerWorld) Sternen. \(worldSubtitle)")
+        .animation(.easeOut(duration: MenuStyle.worldChangeSec), value: currentStage)
     }
 
-    /// Wie `MenuView.ts worldSelection`: Eigenheit, Bonus und - falls die
-    /// naechste Welt noch zu ist - deren Freischaltlevel.
+    /// Bonus und Hindernis der gewaehlten Stufe. Die Eigenheit steht seit
+    /// Schritt 2 des Arena-Umbaus nicht mehr hier, sondern als Tagesregel
+    /// darunter - sie gilt fuer jede Stufe gleich.
     private var worldSubtitle: String {
-        let feature = WorldText.feature(world.modifier)
         let (scoreBonus, xpBonus) = WorldText.bonusPercent(world)
-        let allIndex = Worlds.all.firstIndex(where: { $0.id == world.id }) ?? 0
-        if Worlds.all.indices.contains(allIndex + 1), Worlds.all[allIndex + 1].unlockLevel > save.level {
-            let locked = Worlds.all[allIndex + 1]
-            let bonus = scoreBonus != 0 ? "+\(scoreBonus) % Punkte \u{00B7} " : ""
-            return "\(feature) \u{00B7} \(bonus)N\u{00E4}chste: \(locked.name) ab Level \(locked.unlockLevel)"
+        let bonus = scoreBonus == 0 && xpBonus == 0
+            ? "Basisbeute" : "Punkte +\(scoreBonus) % \u{00B7} XP +\(xpBonus) %"
+        return [bonus, WorldText.obstacle(world.obstacleMode)].joined(separator: " \u{00B7} ")
+    }
+
+    /// Regel des Tages - derselbe Tagesschluessel wie Tageslauf und Jagd
+    /// (`AppModel.startRun`), damit Anzeige und Runde uebereinstimmen.
+    private var todayRule: WorldModifier {
+        ArenaRule.daily(dayKey: model.challenge.dailyKeyForToday())
+    }
+
+    private var todayRuleLine: some View {
+        VStack(spacing: MenuStyle.tightSpacing) {
+            Text(RuleText.today(todayRule))
+                .font(.system(size: MenuStyle.eyebrowSize, weight: .bold, design: .rounded))
+                .kerning(MenuStyle.eyebrowKern)
+                .foregroundStyle(accent)
+            Text(RuleText.detail(todayRule))
+                .font(.system(size: MenuStyle.worldDetailSize, weight: .medium, design: .rounded))
+                .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.subtitleAlpha))
+                .multilineTextAlignment(.center)
+                .lineLimit(MenuStyle.worldDetailLines)
+                .minimumScaleFactor(MenuStyle.minTextScale)
         }
-        if scoreBonus == 0, xpBonus == 0 {
-            return "Welt \(allIndex + 1)/\(Worlds.all.count) \u{00B7} \(feature) \u{00B7} Basisbeute"
-        }
-        return "Welt \(allIndex + 1)/\(Worlds.all.count) \u{00B7} \(feature) \u{00B7} Punkte +\(scoreBonus) % \u{00B7} XP +\(xpBonus) %"
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("todayRule")
     }
 
     // MARK: Naechstes Ziel
@@ -567,29 +598,6 @@ private struct ArrowButton: View {
         .buttonStyle(PressScale())
         .opacity(enabled ? 1 : MenuStyle.disabledAlpha)
         .disabled(!enabled)
-    }
-}
-
-/// Seitenpunkte aller Welten: freigeschaltete hell, gesperrte schwach - so
-/// sieht man, wie viel noch kommt.
-private struct PageDots: View {
-    let selected: String
-    let level: Int
-    let accent: Color
-
-    var body: some View {
-        HStack(spacing: MenuStyle.pageDotSpacing) {
-            ForEach(Worlds.all, id: \.id) { world in
-                let isSelected = world.id == selected
-                let open = world.unlockLevel <= level
-                Capsule()
-                    .fill(isSelected ? accent : .white.opacity(open ? MenuStyle.unlockedDotAlpha : MenuStyle.lockedDotAlpha))
-                    .frame(width: isSelected ? MenuStyle.pageDotSelectedWidth : MenuStyle.pageDotSize,
-                           height: MenuStyle.pageDotSize)
-                    .shadow(color: isSelected ? accent.opacity(MenuStyle.accentGlowAlpha) : .clear, radius: MenuStyle.smallGlowRadius)
-            }
-        }
-        .animation(.spring(duration: MenuStyle.worldChangeSec), value: selected)
     }
 }
 

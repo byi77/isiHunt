@@ -65,8 +65,11 @@ public enum NextGoalSystem {
     }
 
     private static func nextWorldTarget(_ save: SaveData) -> (name: String, level: Int, missingLevels: Int)? {
-        guard let world = Worlds.all.first(where: { $0.unlockLevel > save.level }) else { return nil }
-        return (world.name, world.unlockLevel, Swift.max(0, world.unlockLevel - save.level))
+        // Der Spieler waehlt Stufen, keine Welten (Arena, N-16) - das Ziel
+        // nennt deshalb die Stufennummer statt des Weltnamens.
+        guard let stage = ArenaStage.nextLocked(level: save.level) else { return nil }
+        let level = ArenaStage.unlockLevel(stage)
+        return (ArenaStage.name(stage), level, Swift.max(0, level - save.level))
     }
 
     private static func nextShopTarget(
@@ -116,7 +119,7 @@ public enum NextGoalSystem {
             return NextGoal(
                 kind: .world,
                 title: "Noch \(world.missingLevels) Level bis \(world.name)",
-                detail: "Spiele weiter, um Level \(world.level) zu erreichen und die Welt zu oeffnen.",
+                detail: "Spiele weiter, um Level \(world.level) zu erreichen und die Stufe zu oeffnen.",
                 current: save.level,
                 target: world.level
             )

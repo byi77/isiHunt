@@ -107,20 +107,17 @@ enum MenuStyle {
     static let titleGlowRadius: Double = 16
     static let titleGlowAlpha: Double = 0.55
 
-    // Weltwahl
+    // Arena mit Stufenwahl
     static let arrowSize: Double = 46
     static let arrowIconSize: Double = 17
     static let worldNameSize: Double = 26
     static let compactWorldNameSize: Double = 22
     static let starSize: Double = 15
     static let worldDetailSize: Double = 13
-    static let pageDotSize: Double = 6
-    static let pageDotSelectedWidth: Double = 20
-    static let pageDotSpacing: Double = 7
-    static let lockedDotAlpha: Double = 0.22
-    static let unlockedDotAlpha: Double = 0.5
-    /// Wischen ab dieser Strecke wechselt die Welt.
-    static let swipeThreshold: Double = 40
+    /// Eigenheit, Bonus und Hindernis passen auf schmalen Geraeten nicht in
+    /// eine Zeile; abgeschnitten waere schlimmer als zwei Zeilen.
+    static let worldDetailLines = 2
+    static let lockIconSize: Double = 11
     static let minHeroHeight: Double = 150
 
     // Naechstes Ziel
