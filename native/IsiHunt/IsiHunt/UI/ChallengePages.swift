@@ -342,6 +342,8 @@ struct ChallengeResultView: View {
             }
             if let progression = summary.progression {
                 progressCard(progression)
+                DailyMissionsDoneCard(ids: progression.unlockedAchievementIds, worldId: summary.worldId,
+                                      unlocked: model.save.unlockedAchievements, tint: tint)
             }
             if !summary.saved { UnsavedNote() }
         } actions: {

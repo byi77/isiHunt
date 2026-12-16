@@ -47,7 +47,9 @@ struct ResultView: View {
             if let bonus = stats.bonus, !bonus.entries.isEmpty {
                 bonusCard(bonus)
             }
-            UnlocksCard(achievementIds: progression.unlockedAchievementIds,
+            DailyMissionsDoneCard(ids: progression.unlockedAchievementIds, worldId: stats.worldId,
+                                  unlocked: model.save.unlockedAchievements, tint: tint)
+            UnlocksCard(achievementIds: progression.unlockedAchievementIds.filter { !DailyMissionSystem.isMissionId($0) },
                         worldIds: progression.unlockedWorldIds, accent: accent, tint: tint)
             if !summary.saved { UnsavedNote() }
             Text(summary.frameStats)
@@ -430,6 +432,47 @@ struct UnlocksCard: View {
             Spacer(minLength: 0)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Neu erledigte Tagesauftraege mit ihren Coins. Eigene Karte, weil sie
+/// als Erfolge reisen, aber nach eigener Rechnung zahlen - und weil sie das
+/// Tagesziel sind, nicht ein Eintrag unter vielen.
+struct DailyMissionsDoneCard: View {
+    let ids: [String]
+    /// Stufe der Runde - bestimmt das angezeigte Punkteziel.
+    let worldId: String
+    /// Stand nach dem Run; die Serie haengt nur an Vortagen.
+    let unlocked: [String]
+    let tint: UInt32
+
+    private var missionIds: [String] { ids.filter { DailyMissionSystem.isMissionId($0) } }
+
+    var body: some View {
+        if !missionIds.isEmpty {
+            VStack(alignment: .leading, spacing: ResultStyle.sectionSpacing) {
+                EyebrowText(DailyMissionText.heading, color: Color(hex: MenuPalette.coin))
+                ForEach(missionIds, id: \.self) { id in
+                    HStack(spacing: MenuStyle.innerSpacing) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: ResultStyle.iconBadgeSymbolSize, weight: .bold))
+                            .foregroundStyle(Color(hex: PaletteHex.success))
+                            .frame(width: ResultStyle.iconBadgeSize, height: ResultStyle.iconBadgeSize)
+                        Text(DailyMissionSystem.title(for: id, worldId: worldId) ?? id)
+                            .font(.system(size: ResultStyle.rowLabelSize, weight: .bold, design: .rounded))
+                            .foregroundStyle(Color(hex: PaletteHex.ink))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: MenuStyle.innerSpacing)
+                        Text("+\(GermanNumber.int(DailyMissionSystem.coins(for: id, unlocked: unlocked)))")
+                            .font(.system(size: ResultStyle.rowValueSize, weight: .bold, design: .rounded).monospacedDigit())
+                            .foregroundStyle(Color(hex: MenuPalette.coin))
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("missionDone")
+                }
+            }
+            .glassCard(tint: tint)
+        }
     }
 }
 

@@ -385,7 +385,8 @@ isiHunt/
 │   │                           Quelle der Balance-Zahlen, auch fuer den Server (ADR-0050)
 │   │   ├── Sources/            Config, Types, Random (Phaser-RNG bitgenau), Systems (u. a. EndlessSystem),
 │   │   │                       Config/ArenaStage (Stufe 1-10 = Welt-ID) und Config/ArenaRule (Tagesregel per
-│   │   │                       FNV-1a ueber Tag oder Duell-Seed) - ADR-0052,
+│   │   │                       FNV-1a ueber Tag oder Duell-Seed), Config/DailyMissions + Systems/DailyMissionSystem
+│   │   │                       (drei Tagesauftraege als Erfolge daily_<Tag>_1|2|3|all, ersetzen die Sterne) - ADR-0052,
 │   │   │                       Admin (Wartung: Dashboard, Boost, Reset, Codekampagnen - ADR-0050, E4),
 │   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046),
 │   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047),

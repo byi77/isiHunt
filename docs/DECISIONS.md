@@ -2115,9 +2115,9 @@ Android entfaellt.
 Quelle der Balance-Werte. Das Swift-Paket liest eine Kopie als Ressource; ein
 Test vergleicht sie Byte fuer Byte mit dem Original, damit beide nie
 auseinanderlaufen.
-*(Abgeloest durch ADR-0050: Quelle ist seit 16.12.2026 die Swift-Ressource,
+_(Abgeloest durch ADR-0050: Quelle ist seit 16.12.2026 die Swift-Ressource,
 die Web-Kopie und der Byte-Vergleich sind entfallen. Ebenso abgeloest: das
-Einfrieren statt Abschalten im Absatz davor.)*
+Einfrieren statt Abschalten im Absatz davor.)_
 
 **Gleiches Verhalten belegen, nicht behaupten.** Die Swift-Regeln werden gegen
 Referenzdaten geprueft, die der TypeScript-Code selbst erzeugt (Fixtures aus
@@ -2356,6 +2356,7 @@ was danach noch am Web-Code hängt, und ordnet den Rückbau in einzeln
 auslieferbare Schritte.
 
 **Entscheidung.**
+
 - **Abschalten statt Einfrieren (E1).** Das Web-Spiel verschwindet am Ende
   von GitHub Pages. Erst ab dann entfällt die Regel, dass sich
   Server-Funktionen nur abwärtskompatibel ändern.
@@ -2394,8 +2395,8 @@ Offline-Shell das Spiel sonst cache-first weiter ausgeliefert hätte. Die
 Migration `phase_2_74` entfernt die Web-only-RPCs und wird erst nach
 bestätigter Abschaltung eingespielt. Offen: Bonusrunden aus Belohnungscodes
 laufen nur über die Edge-Funktion `boosted-run`, die die App noch nicht ruft
-(ADR-0049) — mit dem Web entfällt bis dahin jeder Weg, sie einzulösen. *(Erledigt
-mit ADR-0051.)*
+(ADR-0049) — mit dem Web entfällt bis dahin jeder Weg, sie einzulösen. _(Erledigt
+mit ADR-0051.)_
 
 **Nachtrag (16.12.2026, Admin-Bildschirm, E4).** Die App bekommt die Wartung
 des Web: Statistik (`get_admin_dashboard`), Profil boosten/zurücksetzen
@@ -2516,3 +2517,28 @@ keine Eigenheiten (Textsuche über `supabase/*.sql`).
 - Einladungen nennen die Regel nicht: `list_duel_invitations` liefert keinen
   Seed. Lobby und Talentphase des Raums zeigen sie.
 - Sterne je Stufe bleiben, bis Schritt 3 sie durch Tagesaufträge ersetzt.
+
+**Nachtrag (16.12.2026, Schritt 3: Tagesaufträge statt Sterne).** Die 30
+Welt-Sterne entfallen ganz; an ihre Stelle treten drei Tagesaufträge, jeder in
+einer Runde zu erfüllen (`GAME_DESIGN.md` 7.3a). Entscheidungen des Nutzers:
+Sterne weg statt Archiv (Konten und Bestenliste werden ohnehin
+zurückgesetzt), ältere Builds dürfen scheitern, Coins „mittel“ (30 je Auftrag,
+30 für alle drei, Serie +10 je Vortag bis 7).
+
+- **Aufträge als Erfolge mit Datum** (`daily_<Tag>_1|2|3|all`): Prüfung,
+  Coin-Buchung und Geräteabgleich laufen über den vorhandenen Weg
+  `submit_progress_event` → `unlockedAchievements`, ohne neue Tabelle.
+- **Auswahl per FNV-1a über `mission:<Tag>`**, ohne Zurücklegen, auf Server
+  (plpgsql) und Client gleich; die Migration prüft sich beim Einspielen
+  selbst gegen festgeschriebene Referenzwerte.
+- **Eigene Coin-Formel statt Rang:** Aufträge haben keinen Erfolgsrang.
+  Serie und „alle drei“ rechnet der Server aus den Aufträgen der Vortage.
+- **Kein `saveVersion`-Sprung:** alte `star_*`-IDs bleiben liegen und werden
+  ignoriert (getestet: keine Coins, kein Absturz).
+- **Migration `phase_2_75`** setzt Strukturmarker 72 voraus, ist unabhängig
+  von 2.74 und gehört mit dem ersten App-Build mit Tagesaufträgen
+  eingespielt. Nicht eingespielt und nie gegen eine Datenbank gelaufen.
+
+Folgen: Der Spielstand wächst um bis zu vier IDs pro Tag; eine Größengrenze
+für `profile_progress` ist nicht bekannt. Outbox-Läufe, die mehr als einen
+Tag zu spät ankommen, bekommen keinen Auftrag.

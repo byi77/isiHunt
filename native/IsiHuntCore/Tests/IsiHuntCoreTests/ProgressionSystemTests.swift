@@ -386,10 +386,14 @@ struct ProgressionGoldenTests {
                 switch step.op {
                 case "run":
                     let run = try #require(step.run)
-                    #expect(ProgressionSystem.previewAchievementIds(save, run) == step.preview, "\(label) preview")
+                    // Sterne entfielen mit Schritt 3 des Arena-Umbaus (`ArenaRename`).
+                    #expect(ProgressionSystem.previewAchievementIds(save, run) == step.preview.map(ArenaRename.withoutStars),
+                            "\(label) preview")
                     #expect(ProgressionSystem.coinsForRun(run) == step.coinsForRun, "\(label) coinsForRun")
                     let result = ProgressionSystem.applyRun(run, to: &save, now: now)
-                    #expect(result == step.runResult, "\(label) result")
+                    let expected = try #require(step.runResult)
+                    #expect(result == ArenaRename.withoutStars(expected), "\(label) result")
+                    ArenaRename.grantRetiredStars(of: expected, to: &save)
                 case "daily":
                     let result = ProgressionSystem.applyDailyBonus(
                         coins: try #require(step.coins), xp: try #require(step.xp), to: &save)

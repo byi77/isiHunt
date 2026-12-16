@@ -198,9 +198,15 @@ public enum BoostedRunRules {
     /// der Lauf schon angewendet ist - so wie `applyRun` sie bei einem
     /// normalen Lauf meldet. Das Web pruefte gegen den Stand vor dem Lauf und
     /// uebersah damit Erfolge, die an Summen oder am Level haengen.
-    public static func finishInput(runId: String, stats: RunStats, save: SaveData) -> BoostedRunFinishInput {
+    ///
+    /// `missionDay`: Tagesschluessel vom Start - eine Bonusrunde ist eine Jagd
+    /// und erfuellt Tagesauftraege wie sie.
+    public static func finishInput(
+        runId: String, stats: RunStats, save: SaveData, missionDay: String? = nil
+    ) -> BoostedRunFinishInput {
         var preview = save
-        let achievements = ProgressionSystem.applyRun(stats, to: &preview).unlockedAchievementIds
+        let achievements = ProgressionSystem.applyRun(stats, to: &preview, missionDay: missionDay)
+            .unlockedAchievementIds
         return BoostedRunFinishInput(
             runId: runId, score: stats.score, bestCombo: stats.bestCombo,
             durationMs: JS.roundToInt(stats.durationMs ?? 0), collected: stats.collected,

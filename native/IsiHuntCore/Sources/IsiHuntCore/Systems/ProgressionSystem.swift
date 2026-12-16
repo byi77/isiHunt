@@ -125,9 +125,15 @@ public enum ProgressionSystem {
 
     /// Verrechnet einen abgeschlossenen Run mit dem Spielstand.
     ///
-    /// - Parameter now: Ersatz-Zeitstempel, wenn `run.completedAt` fehlt oder
-    ///   kaputt ist. Als Parameter, damit Tests nicht an der Uhr haengen.
-    public static func applyRun(_ run: RunStats, to save: inout SaveData, now: Date = Date()) -> ProgressionResult {
+    /// - Parameters:
+    ///   - now: Ersatz-Zeitstempel, wenn `run.completedAt` fehlt oder kaputt
+    ///     ist. Als Parameter, damit Tests nicht an der Uhr haengen.
+    ///   - missionDay: Tagesschluessel vom Start der Runde, wenn sie
+    ///     Tagesauftraege erfuellen kann (Jagd, Bonusrunde, Tageslauf).
+    ///     `nil` fuer alles andere - der Modus entscheidet, nicht der Run.
+    public static func applyRun(
+        _ run: RunStats, to save: inout SaveData, now: Date = Date(), missionDay: String? = nil
+    ) -> ProgressionResult {
         let before = save
         let levelBefore = before.level
 
@@ -174,10 +180,19 @@ public enum ProgressionSystem {
             .map(\.id)
 
         // Achievements erst NACH der XP-Verrechnung pruefen: manche haengen am Level.
-        let unlockedAchievementIds = previewAchievementIds(save, safeRun)
+        var unlockedAchievementIds = previewAchievementIds(save, safeRun)
         save.unlockedAchievements.append(contentsOf: unlockedAchievementIds)
-        let achievementCoins = unlockedAchievementIds.reduce(0) { sum, id in
+        var achievementCoins = unlockedAchievementIds.reduce(0) { sum, id in
             sum + (Achievements.byId[id]?.coinReward ?? 0)
+        }
+        // Tagesauftraege reisen als Erfolge mit (gleiche Outbox, gleiche
+        // Serverpruefung), zahlen aber nach eigener Rechnung statt nach Rang.
+        if let missionDay {
+            let missions = DailyMissionSystem.newlyEarned(
+                dayKey: missionDay, run: safeRun, unlocked: save.unlockedAchievements)
+            save.unlockedAchievements.append(contentsOf: missions.ids)
+            unlockedAchievementIds.append(contentsOf: missions.ids)
+            achievementCoins += missions.coins
         }
         if achievementCoins > 0 {
             save.coins += achievementCoins

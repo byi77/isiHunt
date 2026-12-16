@@ -81,16 +81,18 @@ public struct BalanceData: Codable, Sendable {
         public let lootPromotion: Double
     }
 
-    public struct WorldGoal: Codable, Sendable {
+    /// Ein Auftrag im Pool der Tagesauftraege: Metrik und Grundziel.
+    public struct DailyMissionEntry: Codable, Sendable {
         public let metric: String
         public let target: Double
     }
 
-    public struct WorldStarEntry: Codable, Sendable {
-        public let slug: String
-        public let scores: [Double]
-        public let goal: WorldGoal
-        public let rankOffset: Int
+    /// Der Server liest denselben Block (`balance_config()->'dailyMissions'`)
+    /// und waehlt daraus mit derselben Rechnung - die Reihenfolge des Pools
+    /// ist deshalb Teil der Auswahl.
+    public struct DailyMissions: Codable, Sendable {
+        public let perDay: Int
+        public let pool: [DailyMissionEntry]
     }
 
     public struct RunsPerLevel: Codable, Sendable {
@@ -139,6 +141,14 @@ public struct BalanceData: Codable, Sendable {
         public let scoreTierCount: Double
     }
 
+    /// Laeufe je Auftrag, fuer alle drei eines Tages und je Serientag.
+    public struct DailyMissionSource: Codable, Sendable {
+        public let missionRuns: Double
+        public let allRuns: Double
+        public let streakRunsPerDay: Double
+        public let streakMaxDays: Int
+    }
+
     public struct Sources: Codable, Sendable {
         public let runBaseCoins: Double
         public let levelRewardRuns: Double
@@ -146,6 +156,7 @@ public struct BalanceData: Codable, Sendable {
         public let rarity: RaritySources
         public let achievement: AchievementSource
         public let daily: DailySource
+        public let dailyMission: DailyMissionSource
         public let botVictoryRuns: Double
     }
 
@@ -189,7 +200,7 @@ public struct BalanceData: Codable, Sendable {
     public let runBonus: RunBonus
     /// Schluessel = Welt-ID. Reihenfolge liefert `Worlds.all`, nicht das Dictionary.
     public let worlds: [String: WorldReward]
-    public let worldStars: [String: WorldStarEntry]
+    public let dailyMissions: DailyMissions
     public let progression: Progression
     public let economy: Economy
     public let talents: Talents

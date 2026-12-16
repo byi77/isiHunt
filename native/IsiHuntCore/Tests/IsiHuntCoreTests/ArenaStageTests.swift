@@ -89,8 +89,7 @@ enum ArenaRename {
         return NextGoal(kind: goal.kind, title: title, detail: detail, current: goal.current, target: goal.target)
     }
 
-    /// Erfolgstexte: Weltnamen der Sterne werden zur Stufe, die vier
-    /// Weltenwanderer-Beschreibungen nennen die Stufe direkt.
+    /// Die vier Weltenwanderer-Beschreibungen nennen die Stufe direkt.
     static let travellerDescriptions = [
         "world_traveller": "Schalte Stufe 3 frei.",
         "world_traveller_5": "Schalte Stufe 5 frei.",
@@ -109,10 +108,49 @@ enum ArenaRename {
     }
 
     static func achievementText(id: String, _ text: String) -> String {
-        if let parsed = WorldStars.parseAchievementId(id) {
-            let world = Worlds.get(parsed.def.worldId)
-            return text.replacingOccurrences(of: world.name, with: ArenaStage.name(worldId: world.id))
-        }
-        return text
+        text
+    }
+
+    /// Die Sterne je Welt entfielen mit Schritt 3 (Tagesauftraege). Die
+    /// Fixtures nennen sie noch als Erfolge `star_<slug>_<1..3>`; die
+    /// Vergleiche lassen genau diese IDs aus.
+    static func isRetiredStar(_ id: String) -> Bool {
+        id.hasPrefix("star_")
+    }
+
+    static func withoutStars(_ ids: [String]) -> [String] {
+        ids.filter { !isRetiredStar($0) }
+    }
+
+    /// Coin-Praemie je Stern laut eingefrorener Erfolgsliste.
+    static let retiredStarCoins: [String: Int] = Dictionary(uniqueKeysWithValues:
+        Fixtures.config["achievements"]["all"].array
+            .filter { isRetiredStar($0["id"].string) }
+            .map { ($0["id"].string, Int($0["coinReward"].double)) })
+
+    private static func starCoins(_ ids: [String]) -> Int {
+        ids.filter(isRetiredStar).reduce(0) { $0 + (retiredStarCoins[$1] ?? 0) }
+    }
+
+    /// Erwartetes Laufergebnis ohne die Sterne, die TS darin vergab.
+    static func withoutStars(_ result: ProgressionResult) -> ProgressionResult {
+        var copy = result
+        copy.coinsGained -= starCoins(result.unlockedAchievementIds)
+        copy.unlockedAchievementIds = withoutStars(result.unlockedAchievementIds)
+        return copy
+    }
+
+    /// Traegt die Sterne samt Coins nach, die TS in diesem Lauf vergab - wie
+    /// ein alter Spielstand, der sie schon enthaelt. Danach laeuft der
+    /// Vergleich des ganzen Spielstands unveraendert weiter, und die
+    /// folgenden Schritte pruefen nebenbei, dass liegengebliebene Stern-IDs
+    /// nichts stoeren. Angehaengt wird hinten, wie TS sie als letzte Erfolge
+    /// vergab.
+    static func grantRetiredStars(of result: ProgressionResult, to save: inout SaveData) {
+        let stars = result.unlockedAchievementIds.filter(isRetiredStar)
+        let coins = starCoins(stars)
+        save.unlockedAchievements.append(contentsOf: stars)
+        save.coins += coins
+        save.totalCoinsEarned += coins
     }
 }

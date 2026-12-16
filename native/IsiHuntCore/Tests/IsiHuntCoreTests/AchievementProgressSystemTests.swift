@@ -64,10 +64,14 @@ struct AchievementProgressSystemTests {
 struct AchievementProgressGoldenTests {
     private static let part = ProgressionFixture.shared.achievementProgress
 
+    // Die Fixtures fuehren noch die 30 Sterne (entfallen mit Schritt 3 des
+    // Arena-Umbaus); die Vergleiche lassen sie aus (`ArenaRename.isRetiredStar`).
+
     @Test("Kategorie jeder Erfolgs-ID")
     func categories() {
-        #expect(Self.part.categories.count == Achievements.all.count)
-        for entry in Self.part.categories {
+        let expected = Self.part.categories.filter { !ArenaRename.isRetiredStar($0.id) }
+        #expect(expected.count == Achievements.all.count)
+        for entry in expected {
             #expect(AchievementProgressSystem.achievementCategory(achievement(entry.id)) == entry.category, "\(entry.id)")
         }
     }
@@ -87,8 +91,9 @@ struct AchievementProgressGoldenTests {
     func progressFiltersNext() throws {
         #expect(Self.part.cases.count >= 25)
         for (index, entry) in Self.part.cases.enumerated() {
-            #expect(entry.progress.count == Achievements.all.count)
-            for expected in entry.progress {
+            let progress = entry.progress.filter { !ArenaRename.isRetiredStar($0.id) }
+            #expect(progress.count == Achievements.all.count)
+            for expected in progress {
                 let actual = AchievementProgressSystem.getAchievementProgress(achievement(expected.id), entry.save)
                 #expect(actual.category == expected.category, "Stand \(index) \(expected.id) category")
                 #expect(actual.current == expected.current, "Stand \(index) \(expected.id) current")
@@ -100,7 +105,7 @@ struct AchievementProgressGoldenTests {
             for (name, ids) in entry.filters {
                 let filter = try #require(AchievementFilter(rawValue: name))
                 let actual = AchievementProgressSystem.filterAchievements(Achievements.all, entry.save, filter).map(\.id)
-                #expect(actual == ids, "Stand \(index) Filter \(name)")
+                #expect(actual == ArenaRename.withoutStars(ids), "Stand \(index) Filter \(name)")
             }
             #expect(AchievementProgressSystem.getNextAchievement(Achievements.all, entry.save)?.id == entry.next, "Stand \(index) next")
         }

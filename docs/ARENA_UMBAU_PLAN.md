@@ -104,7 +104,12 @@ Seltenheit, eine andere Verteilung ist darin enthalten.
   Stufe 1 (heute dort nie aktiv) Punkte über die Server-Obergrenze treiben
   kann. Vor Schritt 2 nachrechnen oder messen.
 
-### Schritt 3 — Tagesaufträge statt Sterne (mit Migration)
+### Schritt 3 — Tagesaufträge statt Sterne (mit Migration) ✅ 2026-12-16
+
+Umgesetzt mit den Entscheidungen A2, A4, A5 (unten) und abweichend vom
+Entwurf: **Sterne entfallen ganz** statt Archiv. Migration
+`phase_2_75_daily_missions.sql` geschrieben, **nicht eingespielt** und nie gegen
+eine Datenbank gelaufen. Details: `GAME_DESIGN.md` 7.3a, ADR-0052-Nachtrag.
 
 - Je Tag drei Aufträge aus den heutigen Sternzielen
   (`WorldStarDef.goalMetric`: gesammelt, selten+, episch+, Serie, Punkte;
@@ -136,13 +141,13 @@ Seltenheit, eine andere Verteilung ist darin enthalten.
 
 ## 4. Offene Entscheidungen
 
-| #                                                                   | Frage                                                      | Vorschlag                                                                                                                                                              |
-| ------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A1 ✅ (umgesetzt wie vorgeschlagen; Duelle über den Seed der Runde) | Gilt die Tagesregel auch in Endlos und Duellen?            | Endlos: ja, für die ganze Sitzung die Regel des Starttags. Duelle: Regel des Raums (beim Anlegen festgelegt, sonst sähen Spieler über Mitternacht verschiedene Regeln) |
-| A2                                                                  | Was passiert mit den alten Sternen in der Sammlung?        | Unter „Archiv“ zeigen, nicht mehr vergeben                                                                                                                             |
-| A3                                                                  | Tagesbestenliste: nur der erste Versuch?                   | Ja für die Tagesliste, Allzeit-Liste wie heute                                                                                                                         |
-| A4                                                                  | Dürfen ältere App-Builds ab Schritt 3 scheitern?           | Ja (Pre-Beta, nur TestFlight); bis Schritt 2 laufen sie ohnehin weiter                                                                                                 |
-| A5                                                                  | Wie viele Coins je Tagesauftrag, wie groß der Serienbonus? | Erst nach Schritt 1–2 festlegen, mit `docs/GAME_DESIGN.md` und `balance-data.json`                                                                                     |
+| #                                                                                              | Frage                                                      | Vorschlag                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A1 ✅ (umgesetzt wie vorgeschlagen; Duelle über den Seed der Runde)                            | Gilt die Tagesregel auch in Endlos und Duellen?            | Endlos: ja, für die ganze Sitzung die Regel des Starttags. Duelle: Regel des Raums (beim Anlegen festgelegt, sonst sähen Spieler über Mitternacht verschiedene Regeln) |
+| A2 ✅ entschieden: Sterne ganz entfernen (Konten und Bestenliste werden ohnehin zurückgesetzt) | Was passiert mit den alten Sternen in der Sammlung?        | Unter „Archiv“ zeigen, nicht mehr vergeben                                                                                                                             |
+| A3                                                                                             | Tagesbestenliste: nur der erste Versuch?                   | Ja für die Tagesliste, Allzeit-Liste wie heute                                                                                                                         |
+| A4 ✅ entschieden: ja                                                                          | Dürfen ältere App-Builds ab Schritt 3 scheitern?           | Ja (Pre-Beta, nur TestFlight); bis Schritt 2 laufen sie ohnehin weiter                                                                                                 |
+| A5 ✅ entschieden: mittel, 30 je Auftrag, 30 für alle drei, Serie +10/Tag bis 7                | Wie viele Coins je Tagesauftrag, wie groß der Serienbonus? | Erst nach Schritt 1–2 festlegen, mit `docs/GAME_DESIGN.md` und `balance-data.json`                                                                                     |
 
 ## 5. Risiken
 

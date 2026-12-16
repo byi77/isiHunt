@@ -121,23 +121,6 @@ struct WalletChips: View {
     }
 }
 
-struct StarRow: View {
-    let count: Int
-    var size = MenuStyle.starSize
-
-    var body: some View {
-        HStack(spacing: MenuStyle.tightSpacing) {
-            ForEach(0..<WorldStars.starsPerWorld, id: \.self) { index in
-                let filled = index < count
-                Image(systemName: filled ? "star.fill" : "star")
-                    .font(.system(size: size, weight: .bold))
-                    .foregroundStyle(Color(hex: filled ? MenuPalette.star : MenuPalette.starEmpty))
-                    .shadow(color: Color(hex: MenuPalette.star).opacity(filled ? MenuStyle.accentGlowAlpha : 0), radius: MenuStyle.smallGlowRadius)
-            }
-        }
-    }
-}
-
 /// Leuchtender Fortschrittsbalken - XP im Menue, Erfolge, Sammlung.
 struct GlowBar: View {
     let ratio: Double

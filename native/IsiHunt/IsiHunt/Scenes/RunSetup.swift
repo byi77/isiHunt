@@ -64,6 +64,11 @@ struct RunSetup {
     var onlineStartAtLocalMs: Double?
     /// Nur Solo-Jagd: Laufeffekte und/oder XP-Bonusrunde vom Server.
     var boost: RunBoost?
+    /// Tagesschluessel vom Start, wenn die Runde Tagesauftraege erfuellen
+    /// kann: Jagd, Bonusrunde und Tageslauf. Vom Start, damit eine Runde
+    /// ueber Mitternacht den Auftrag des Tages bekommt, an dem sie begann.
+    /// Endlos und Duelle lassen ihn leer (`DailyMissionSystem`).
+    var missionDay: String?
 
     /// GameScene.ts `applyRewardEffects`: Effekte wirken auf die Werte aus
     /// dem Talentbaum.
@@ -94,6 +99,7 @@ struct RunSetup {
             scoreOffset: 0
         )
         setup.boost = boost
+        setup.missionDay = DebugMissionDay.key(today: dayKey)
         return setup
     }
 
@@ -131,7 +137,7 @@ struct RunSetup {
         let world = Worlds.get(worldId)
         let stats = Talents.resolveStats(save.talents)
         let style = WorldStyle.of(world.id)
-        return RunSetup(
+        var setup = RunSetup(
             mode: .daily(key: key),
             world: world,
             rule: ArenaRule.daily(dayKey: key),
@@ -150,6 +156,8 @@ struct RunSetup {
             hudCaption: "TAGESLAUF",
             scoreOffset: 0
         )
+        setup.missionDay = DebugMissionDay.key(today: key)
+        return setup
     }
 
     /// Bot-Duell: temporaerer Build, Weltfarbe statt gekaufter Optik

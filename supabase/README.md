@@ -50,7 +50,7 @@ Nachweis fuehrt deshalb `verify_account_deletion.sql` (read-only). Eingespielt
 und geprueft am 2026-12-11 (Eigentuemer `postgres`, `anon` gesperrt,
 `authenticated` frei).
 
-## Web-only-RPCs entfernen (Phase 2.74) — noch nicht eingespielt
+## Web-only-RPCs entfernen (Phase 2.74) — eingespielt 2026-12-17
 
 `phase_2_74_drop_web_only_rpcs.sql` entfernt `claim_cloud_profile`,
 `create_sync_code`, `redeem_sync_code`, `get_save`, `upsert_save`,
@@ -58,7 +58,35 @@ und geprueft am 2026-12-11 (Eigentuemer `postgres`, `anon` gesperrt,
 (ADR-0050). **Erst einspielen, wenn Pages nur noch `site/` ausliefert**
 (`npm run deploy:check` grün). Tabellen `saves`/`sync_codes`, Admin-Funktionen
 und die Edge-Funktion `boosted-run` bleiben. Der Strukturmarker bleibt bei
-**72**; die Kopplung an den Web-Client ist mit ADR-0050 weg.
+**72**; die Kopplung an den Web-Client ist mit ADR-0050 weg. Eingespielt am
+2026-12-17 im SQL-Editor, ohne Fehler (Rückmeldung des Nutzers; die Liste der
+Funktionen danach nicht eigens abgefragt).
+
+## Tagesaufträge statt Sterne (Phase 2.75) — eingespielt 2026-12-17
+
+`phase_2_75_daily_missions.sql` ersetzt die Sterne je Welt (Phase 2.71)
+durch drei Tagesaufträge (ADR-0052, Arena-Umbau Schritt 3). Sie laufen als
+Erfolge `daily_<JJJJ-MM-TT>_1|2|3` und `daily_<JJJJ-MM-TT>_all` über
+`submit_progress_event`; Auswahl (FNV-1a über `'mission:' || Tag`), Ziel je
+Stufe, Serienbonus und Coins rechnet der Server selbst aus
+`balance_config()` (neu: `dailyMissions`, `economy.sources.dailyMission`;
+`worldStars` entfällt). `progress_world_star_is_valid` wird gelöscht,
+`progress_achievement_rank` verliert den Sternzweig. Neue Hilfsfunktionen:
+`daily_mission_fnv1a32`, `daily_mission_selection`, `daily_mission_target`,
+`progress_daily_mission_is_valid`, `progress_daily_mission_coins`.
+
+**Reihenfolge:** setzt Schema **72** voraus (Phase 2.72) und ist von 2.74
+unabhängig. Der Strukturmarker bleibt bei **72** (keine Tabelle geändert).
+Eine Selbstprüfung am Ende bricht die ganze Transaktion ab, wenn Hash,
+Auswahl, Stufenziel oder Coins der Referenztage von `DailyMissionTests`
+abweichen. **Zusammen mit dem ersten App-Build mit Tagesaufträgen
+einspielen:** Ohne die Migration lehnt der Server die neuen IDs als
+unbekannte Erfolge ab (Lauf gebucht, Auftrag nicht); mit ihr bekommen
+ältere Builds keine Sterne mehr gebucht (bewusst hingenommen, ADR-0052 A4).
+Alte `star_*`-IDs in Profilen bleiben liegen und werden ignoriert.
+Eingespielt am 2026-12-17 im SQL-Editor ohne Fehler, also auch mit
+bestandener Selbstprüfung - vor dem ersten Build mit Tagesaufträgen, weil
+Konten und Bestenliste ohnehin zurückgesetzt wurden.
 
 ## Reihenfolge
 
@@ -243,7 +271,13 @@ Nicht Teil der Reihenfolge, nur bei Bedarf und bewusst:
 
 - `cleanup_leaderboard.sql` — Bestenliste leeren
 - `cleanup_2026-08-17_test_leftovers.sql` — Testdaten eines konkreten Tages
-- `maintenance_reset_except_byi77.sql` — alle Profile bis auf eines zurücksetzen
+- `maintenance_reset_except_byi77.sql` — alle Profile bis auf das einzige
+  Admin-Konto löschen, Bestenliste, Duelle und Laufbelege leeren, den
+  Admin-Spielstand frisch anlegen. Am 2026-12-17 überarbeitet: Admin über
+  `is_admin` statt über den Namen (das Konto heißt in der App nicht `byi77`),
+  alle Tabellen nach dem Muster von `delete_own_account`, Kampagnen und
+  Protokoll früherer Admin-Konten auf den Admin umgeschrieben. **Eingespielt
+  am 2026-12-17** (nach 2.74 und 2.75), ohne Fehler.
 - `rename_leaderboard_name.sql` — einmalige Umbenennung
 
 ## Was von hier aus geprüft wird

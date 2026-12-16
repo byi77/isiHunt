@@ -251,6 +251,10 @@ actor DebugAccountBackend: AccountBackend {
                     totalCollected: RarityId.allCases.reduce(0) { $0 + collected[$1] }, missed: 0,
                     xpGained: Self.int(params["p_xp_gained"]), durationMs: Double(Self.int(params["p_duration_ms"])))
                 _ = ProgressionSystem.applyRun(stats, to: &server)
+                // Endlos nimmt wie `submit_endless_round` keine Auftraege an.
+                if function == "submit_progress_event" {
+                    bookDailyMissions(Self.strings(params["p_achievement_ids"]), run: stats)
+                }
             }
             return try profileRow()
         case "claim_daily_bonus":
@@ -331,6 +335,20 @@ actor DebugAccountBackend: AccountBackend {
         default:
             throw BackendFailure.rejected("Demo kennt \(function) nicht")
         }
+    }
+
+    /// Wie `submit_progress_event` ab Phase 2.75: Tagesauftraege aus den
+    /// gemeldeten IDs pruefen und nach eigener Rechnung buchen. Die
+    /// Erfolge rechnet `applyRun` oben selbst nach; Auftraege brauchen den
+    /// Tag aus der ID, den nur die Meldung kennt.
+    private func bookDailyMissions(_ requested: [String], run: RunStats) {
+        let grant = DailyMissionSystem.accept(
+            requested: requested, run: run, unlocked: server.unlockedAchievements,
+            // Ein Testtag (`DebugMissionDay`) gilt als Servertag.
+            isPlausibleDay: { $0 == DebugMissionDay.override || ChallengeSystem.isDailyKeyWithinClientWindow($0) })
+        server.unlockedAchievements.append(contentsOf: grant.ids)
+        server.coins += grant.coins
+        server.totalCoinsEarned += grant.coins
     }
 
     // MARK: Wartung (E4)
@@ -551,6 +569,7 @@ actor DebugAccountBackend: AccountBackend {
             bestMultiplier: 1, collected: collected, totalCollected: RarityId.allCases.reduce(0) { $0 + collected[$1] },
             missed: 0, xpGained: baseXp, durationMs: Double(Self.int(body["durationMs"])))
         _ = ProgressionSystem.applyRun(stats, to: &server)
+        bookDailyMissions(Self.strings(body["achievementIds"]), run: stats)
         _ = ProgressionSystem.applyDailyBonus(coins: 0, xp: Double(bonusXp), to: &server)
         run.status = "settled"
         run.fingerprint = fingerprint

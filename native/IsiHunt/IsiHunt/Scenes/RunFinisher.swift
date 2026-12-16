@@ -176,7 +176,7 @@ enum RunFinisher {
     ) -> RunSummary {
         let stats = withBonus(raw, totalMs: setup.totalMs, completedAt: completedAt)
         var save = saveSystem.load()
-        let progression = ProgressionSystem.applyRun(stats, to: &save, now: now)
+        let progression = ProgressionSystem.applyRun(stats, to: &save, now: now, missionDay: setup.missionDay)
         let saved = saveSystem.save(save)
         // ResultScene.ts: einreihen, bevor irgendein Netzversuch startet.
         outbox.enqueueRun(stats: stats, progression: progression)
@@ -194,7 +194,8 @@ enum RunFinisher {
         completedAt: String?, saveSystem: SaveSystem
     ) -> BoostedRunOutcome {
         let stats = withBonus(raw, totalMs: setup.totalMs, completedAt: completedAt)
-        let input = BoostedRunRules.finishInput(runId: run.runId, stats: stats, save: saveSystem.load())
+        let input = BoostedRunRules.finishInput(
+            runId: run.runId, stats: stats, save: saveSystem.load(), missionDay: setup.missionDay)
         let pending = PendingBoostedFinish(run: run, input: input, worldId: setup.world.id)
         let persisted = boost.service.savePendingFinish(account: boost.accountId, pending)
         if !persisted { print("[BoostedRun] Abschlussauftrag konnte nicht lokal gesichert werden") }
@@ -239,7 +240,7 @@ enum RunFinisher {
     ) -> ChallengeSummary {
         let stats = withBonus(raw, totalMs: setup.totalMs, completedAt: completedAt)
         var save = saveSystem.load()
-        let progression = ProgressionSystem.applyRun(stats, to: &save, now: now)
+        let progression = ProgressionSystem.applyRun(stats, to: &save, now: now, missionDay: setup.missionDay)
         // GameScene.ts: Der Tagesbonus traegt die Ereignis-ID seines Laufs -
         // der Server bucht ihn erst, wenn genau dieser Lauf angekommen ist.
         // Bei einem schon verbuchten Tag geht der Lauf trotzdem hoch, nur

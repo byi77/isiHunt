@@ -50,28 +50,6 @@ public enum Achievements {
         return negative ? "-" + out : out
     }
 
-    /// Die drei Sterne einer Welt als Erfolge. Der Rang steigt mit Stern und
-    /// Welt (`rankOffset`), damit spaete Welten mehr zahlen.
-    private static func worldStarAchievements(_ def: WorldStarDef) -> [AchievementDef] {
-        // Die Sterne haengen weiter an der Welt-ID, der Spieler kennt sie
-        // aber nur als Stufe (Arena, N-16).
-        let worldName = ArenaStage.name(worldId: def.worldId)
-        let descriptions = [
-            "\(worldName): Erreiche \(formatGerman(def.scores.0)) Punkte in einer Jagd.",
-            "\(worldName): Erreiche \(formatGerman(def.scores.1)) Punkte in einer Jagd.",
-            "\(worldName): \(WorldStars.describeGoal(def.goalMetric, formatGerman(def.goalTarget)))",
-        ]
-        return descriptions.enumerated().map { index, description in
-            let star = index + 1
-            return make(
-                WorldStars.achievementId(def, star: star),
-                "\(worldName) \(String(repeating: "\u{2605}", count: star))",
-                description,
-                star + def.rankOffset
-            ) { _, run in WorldStars.earns(def, star: star, run) }
-        }
-    }
-
     public static let all: [AchievementDef] = [
         make("first_hunt", "Die erste Jagd", "Beende deinen ersten Run.", 1) { save, _ in save.totalRuns >= 1 },
         make("combo_10", "Im Flow", "Erreiche eine Combo von 10.", 1) { save, _ in save.bestCombo >= 10 },
@@ -135,7 +113,7 @@ public enum Achievements {
         make("world_traveller_5", "Sternenreisender", "Schalte Stufe 5 frei.", 2) { save, _ in save.level >= 15 },
         make("world_traveller_8", "Raumbezwinger", "Schalte Stufe 8 frei.", 3) { save, _ in save.level >= 40 },
         make("world_traveller_10", "Jenseits des Horizonts", "Schalte Stufe 10 frei.", 4) { save, _ in save.level >= 75 },
-    ] + WorldStars.all.flatMap { worldStarAchievements($0) }
+    ]
 
     public static let byId: [String: AchievementDef] = Dictionary(
         uniqueKeysWithValues: all.map { ($0.id, $0) }

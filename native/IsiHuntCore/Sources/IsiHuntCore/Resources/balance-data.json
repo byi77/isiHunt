@@ -74,67 +74,15 @@
     "lichtkern": { "scoreMultiplier": 2.15, "xpMultiplier": 1.68, "lootPromotion": 0.14 },
     "horizonttor": { "scoreMultiplier": 2.4, "xpMultiplier": 1.8, "lootPromotion": 0.38 }
   },
-  "worldStars": {
-    "silberhain": {
-      "slug": "sternenweide",
-      "scores": [8000, 16000],
-      "goal": { "metric": "collected", "target": 110 },
-      "rankOffset": 0
-    },
-    "frostzinne": {
-      "slug": "eisring",
-      "scores": [9000, 18000],
-      "goal": { "metric": "combo", "target": 16 },
-      "rankOffset": 0
-    },
-    "glutmark": {
-      "slug": "glutnebel",
-      "scores": [10000, 20000],
-      "goal": { "metric": "rarePlus", "target": 8 },
-      "rankOffset": 0
-    },
-    "__LEERENBLÜTE__": {
-      "slug": "nullsektor",
-      "scores": [10500, 21000],
-      "goal": { "metric": "epicPlus", "target": 3 },
-      "rankOffset": 1
-    },
-    "sonnenhort": {
-      "slug": "sonnenkrone",
-      "scores": [11000, 22000],
-      "goal": { "metric": "rarePlus", "target": 14 },
-      "rankOffset": 1
-    },
-    "mondschmiede": {
-      "slug": "mondschmiede",
-      "scores": [12000, 23000],
-      "goal": { "metric": "combo", "target": 25 },
-      "rankOffset": 1
-    },
-    "kristallbruch": {
-      "slug": "kristallbruch",
-      "scores": [13000, 26000],
-      "goal": { "metric": "collected", "target": 155 },
-      "rankOffset": 2
-    },
-    "sturmgrenze": {
-      "slug": "sturmgrenze",
-      "scores": [13500, 27000],
-      "goal": { "metric": "epicPlus", "target": 5 },
-      "rankOffset": 2
-    },
-    "lichtkern": {
-      "slug": "lichtkern",
-      "scores": [14000, 28000],
-      "goal": { "metric": "rarePlus", "target": 24 },
-      "rankOffset": 2
-    },
-    "horizonttor": {
-      "slug": "horizonttor",
-      "scores": [15000, 30000],
-      "goal": { "metric": "score", "target": 40000 },
-      "rankOffset": 3
-    }
+  "dailyMissions": {
+    "perDay": 3,
+    "pool": [
+      { "metric": "collected", "target": 110 },
+      { "metric": "combo", "target": 16 },
+      { "metric": "rarePlus", "target": 14 },
+      { "metric": "epicPlus", "target": 5 },
+      { "metric": "score", "target": 8000 }
+    ]
   },
   "progression": {
     "maxLevel": 100,
@@ -166,6 +114,12 @@
         "completionRuns": 1.8,
         "scoreTierRuns": 0.4,
         "scoreTierCount": 3
+      },
+      "dailyMission": {
+        "missionRuns": 0.6,
+        "allRuns": 0.6,
+        "streakRunsPerDay": 0.2,
+        "streakMaxDays": 7
       },
       "botVictoryRuns": 1
     },

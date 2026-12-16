@@ -328,7 +328,16 @@ for (const file of readdirSync(sqlDir).filter((name) => /^phase_2_\d+_.*\.sql$/.
   const content = readFileSync(resolve(sqlDir, file), 'utf8');
   for (const match of content.matchAll(/cfg->'([a-zA-Z]+)'/g)) gelesenePfade.add(match[1]);
 }
+/*
+ * Abschnitte, deren letzter Leser von einer spaeteren Migration entfernt
+ * wurde. `worldStars` las nur `progress_world_star_is_valid` (Phase 2.71);
+ * Phase 2.75 loescht die Funktion und ersetzt `progress_achievement_rank`
+ * ohne Sternzweig. Die Ausnahme gilt nur, solange 2.75 die Funktion
+ * tatsaechlich loescht (Pruefung unten).
+ */
+const entfalleneAbschnitte = new Set(['worldStars']);
 for (const abschnitt of gelesenePfade) {
+  if (entfalleneAbschnitte.has(abschnitt)) continue;
   if (!geltenderConfigText.includes(`"${abschnitt}"`)) {
     failures.push(
       `${geltendeBalanceConfig}: geltende balance_config() kennt den Abschnitt ` +
@@ -515,6 +524,40 @@ requireText(
   'Endlos-Gate x Runde Phase 2.72',
 );
 requireText(endlessMultiplierMigration, 'schema_version = 72', 'Migrationsmarker Phase 2.72');
+/*
+ * Phase 2.75: Tagesauftraege statt Sterne. Textpruefung der tragenden Teile;
+ * ob die Rechnung mit dem Client uebereinstimmt, prueft die Selbstpruefung
+ * am Ende der Migration erst beim Einspielen.
+ */
+const dailyMissionsMigration = readFileSync(
+  resolve(sqlDir, 'phase_2_75_daily_missions.sql'),
+  'utf8',
+);
+requireText(
+  dailyMissionsMigration,
+  'drop function if exists public.progress_world_star_is_valid(',
+  'Sternpruefung entfernt Phase 2.75',
+);
+if (dailyMissionsMigration.includes('or public.progress_world_star_is_valid(')) {
+  failures.push('Phase 2.75: submit_progress_event darf die Sternpruefung nicht mehr rufen');
+}
+requireText(
+  dailyMissionsMigration,
+  'public.progress_daily_mission_is_valid(',
+  'Tagesauftraege im Erfolgsblock Phase 2.75',
+);
+requireText(
+  dailyMissionsMigration,
+  'public.daily_key_is_plausible(day_key)',
+  'Tagesauftraege nur fuer plausible Tage Phase 2.75',
+);
+requireText(dailyMissionsMigration, "'mission:' || p_day_key", 'Auswahlschluessel Phase 2.75');
+requireText(dailyMissionsMigration, '& 4294967295', 'FNV-1a auf 32 Bit Phase 2.75');
+requireText(dailyMissionsMigration, '"dailyMissions"', 'Auftragspool in balance_config Phase 2.75');
+requireText(dailyMissionsMigration, 'schema_version = 72', 'Migrationsguard Phase 2.75');
+if (/set\s+schema_version/.test(dailyMissionsMigration)) {
+  failures.push('Phase 2.75: der Strukturmarker bleibt bei 72 (keine Tabellenaenderung)');
+}
 /*
  * Phase 2.73: Konto loeschen (Apple 5.1.1(v)). Geprueft wird, was ein
  * Textvergleich leisten kann: Rechte, Admin-Schutz, die Loeschreihenfolge

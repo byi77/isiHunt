@@ -9,6 +9,12 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed — daily missions instead of stars (2026-12-16, ADR-0052)
+
+- Replace the 30 world stars with three daily missions, each completed within a single run (relics, series, rare+, epic+ or score scaled by stage). Each pays about 30 coins, all three another 30, plus 10 per consecutive previous day up to 70.
+- The menu card TAGESAUFTRÄGE replaces NÄCHSTES ZIEL; the result screen lists newly completed missions.
+- Migration `phase_2_75_daily_missions.sql` adds server-side selection, validation and coins and removes the star check; not yet applied.
+
 ### Changed — arena instead of worlds (2026-12-16, ADR-0052)
 
 - Replace the ten selectable worlds with one arena and a freely selectable stage 1–10, unlocked by level; each stage keeps the difficulty, rewards and obstacles of the world it continues internally.

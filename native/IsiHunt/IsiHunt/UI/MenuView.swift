@@ -206,7 +206,7 @@ struct MenuView: View {
             wordmark(compact: compact)
             hero
             worldInfo(compact: compact)
-            nextGoalCard
+            dailyMissionsCard
             huntButton(compact: compact)
             boostSection
             secondaryRow
@@ -322,7 +322,6 @@ struct MenuView: View {
     }
 
     private func worldInfo(compact: Bool) -> some View {
-        let stars = WorldStars.count(unlockedAchievements: save.unlockedAchievements, worldId: world.id)
         let nextLocked = ArenaStage.nextLocked(level: save.level)
         let atTop = currentStage >= highestStage
         return VStack(spacing: MenuStyle.chipStackSpacing) {
@@ -335,17 +334,14 @@ struct MenuView: View {
                 ArrowButton(systemName: "minus", enabled: currentStage > 1, tint: style.deep.bottom) { step(-1) }
                     .accessibilityLabel("Stufe senken")
                     .accessibilityIdentifier("stageDown")
-                HStack(spacing: MenuStyle.innerSpacing) {
-                    Text(ArenaStage.label(currentStage))
-                        .font(.system(size: compact ? MenuStyle.compactWorldNameSize : MenuStyle.worldNameSize,
-                                      weight: .heavy, design: .rounded).monospacedDigit())
-                        .foregroundStyle(Color(hex: PaletteHex.ink))
-                        .shadow(color: accent.opacity(MenuStyle.worldNameGlowAlpha), radius: MenuStyle.worldNameGlowRadius)
-                    StarRow(count: stars)
-                }
-                .frame(maxWidth: .infinity)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(ArenaStage.name(currentStage)), \(stars) von \(WorldStars.starsPerWorld) Sternen")
+                Text(ArenaStage.label(currentStage))
+                    .font(.system(size: compact ? MenuStyle.compactWorldNameSize : MenuStyle.worldNameSize,
+                                  weight: .heavy, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Color(hex: PaletteHex.ink))
+                    .shadow(color: accent.opacity(MenuStyle.worldNameGlowAlpha), radius: MenuStyle.worldNameGlowRadius)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(ArenaStage.name(currentStage)), \(worldSubtitle)")
                 .accessibilityIdentifier("stageLabel")
                 ArrowButton(systemName: "plus", enabled: !atTop, tint: style.deep.bottom) { step(1) }
                     .accessibilityLabel(atTop && nextLocked != nil ? "Stufe erh\u{00F6}hen, gesperrt" : "Stufe erh\u{00F6}hen")
@@ -409,47 +405,61 @@ struct MenuView: View {
         .accessibilityIdentifier("todayRule")
     }
 
-    // MARK: Naechstes Ziel
+    // MARK: Tagesauftraege
 
-    private var nextGoalCard: some View {
-        let shapes = Shop.shapes.map { ShapeOffer(id: $0.id, name: $0.name, cost: $0.cost) }
-        let goal = NextGoalSystem.getNextGoal(save, shapes: shapes)
-        let icon: String = switch goal.kind {
-        case .talent: "sparkles"
-        case .world: "globe.europe.africa.fill"
-        case .shop: "bag.fill"
-        case .daily: "calendar"
-        case .run: "play.fill"
-        }
-        return HStack(spacing: MenuStyle.goalSpacing) {
-            Image(systemName: icon)
-                .font(.system(size: MenuStyle.goalSymbolSize, weight: .semibold))
-                .foregroundStyle(accent)
-                .frame(width: MenuStyle.goalIconSize, height: MenuStyle.goalIconSize)
-                .background(Circle().fill(accent.opacity(MenuStyle.accentFillAlpha)))
-                .overlay(Circle().stroke(accent.opacity(MenuStyle.accentStrokeAlpha), lineWidth: MenuStyle.edgeWidth))
-            VStack(alignment: .leading, spacing: MenuStyle.tightSpacing) {
-                Text("N\u{00C4}CHSTES ZIEL")
+    /// Die drei Auftraege des Tages fuer die gewaehlte Stufe - das
+    /// Punkteziel waechst mit ihr. Ersetzt die Karte "Naechstes Ziel": Die
+    /// Tagesauftraege sind das naechste Ziel, und der Platz im Menue reicht
+    /// nicht fuer beide.
+    private var dailyMissionsCard: some View {
+        let dayKey = DebugMissionDay.key(today: model.challenge.dailyKeyForToday())
+        let rows = DailyMissionSystem.status(dayKey: dayKey, worldId: world.id, unlocked: save.unlockedAchievements)
+        let streak = DailyMissionSystem.currentStreak(dayKey: dayKey, unlocked: save.unlockedAchievements)
+        let allDone = rows.allSatisfy(\.done)
+        let allCoins = DailyMissions.allCoins(
+            streak: DailyMissionSystem.streakBefore(dayKey: dayKey, unlocked: save.unlockedAchievements))
+        return VStack(alignment: .leading, spacing: MenuStyle.missionRowSpacing) {
+            HStack(spacing: MenuStyle.innerSpacing) {
+                Text(DailyMissionText.heading)
                     .font(.system(size: MenuStyle.eyebrowSize, weight: .bold, design: .rounded))
                     .kerning(MenuStyle.eyebrowKern)
                     .foregroundStyle(accent)
-                Text(goal.title)
-                    .font(.system(size: MenuStyle.goalTitleSize, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color(hex: PaletteHex.ink))
+                Spacer(minLength: 0)
+                Text(DailyMissionText.footer(allDone: allDone, allCoins: allCoins, streak: streak))
+                    .font(.system(size: MenuStyle.missionCoinSize, weight: .semibold, design: .rounded).monospacedDigit())
+                    .foregroundStyle(Color(hex: MenuPalette.coin))
                     .lineLimit(1)
                     .minimumScaleFactor(MenuStyle.minTextScale)
-                Text(goal.detail)
-                    .font(.system(size: MenuStyle.goalDetailSize, weight: .regular, design: .rounded))
-                    .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("dailyMissionsStreak")
             }
-            Spacer(minLength: 0)
+            ForEach(rows, id: \.id) { row in
+                HStack(spacing: MenuStyle.innerSpacing) {
+                    Image(systemName: row.done ? "checkmark.circle.fill" : "circle")
+                        .font(.system(size: MenuStyle.missionCheckSize, weight: .semibold))
+                        .foregroundStyle(row.done ? Color(hex: PaletteHex.success)
+                                                  : Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
+                    Text(row.text)
+                        .font(.system(size: MenuStyle.missionTextSize, weight: row.done ? .regular : .semibold,
+                                      design: .rounded))
+                        .foregroundStyle(Color(hex: row.done ? PaletteHex.inkDim : PaletteHex.ink))
+                        .strikethrough(row.done)
+                        .lineLimit(1)
+                        .minimumScaleFactor(MenuStyle.minTextScale)
+                    Spacer(minLength: 0)
+                    Text("+\(DailyMissions.missionCoins)")
+                        .font(.system(size: MenuStyle.missionCoinSize, weight: .bold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(Color(hex: MenuPalette.coin).opacity(row.done ? MenuStyle.dimTextAlpha : 1))
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(row.text) \(row.done ? "Erledigt" : "Offen")")
+                .accessibilityIdentifier("dailyMission\(row.slot)")
+            }
         }
         .padding(MenuStyle.goalPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassPanel(tint: style.deep.bottom)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dailyMissions")
     }
 
     // MARK: Aktionen

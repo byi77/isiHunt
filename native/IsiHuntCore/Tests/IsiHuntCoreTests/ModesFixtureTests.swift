@@ -99,7 +99,9 @@ struct DailyGoldenTests {
 
             var save = entry.initial
             let progression = ProgressionSystem.applyRun(entry.run, to: &save, now: fixtureNow)
-            #expect(progression == entry.progression, "\(entry.name) progression")
+            // Sterne entfielen mit Schritt 3 des Arena-Umbaus (`ArenaRename`).
+            #expect(progression == ArenaRename.withoutStars(entry.progression), "\(entry.name) progression")
+            ArenaRename.grantRetiredStars(of: entry.progression, to: &save)
             let completion = ChallengeSystem.applyDailyCompletion(
                 score: entry.run.score, key: entry.dailyKey, to: &save)
 

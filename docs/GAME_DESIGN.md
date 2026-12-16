@@ -146,7 +146,7 @@ das lokale Bot-Duell bleibt der direkte Einzelgeraet-Weg.
 ### 4.2 Endlos
 
 Im Hauptmenue stehen **Jagd** und **Endlos** nebeneinander. Eine Endlos-Serie
-beginnt immer in der Sternenweide. Jede Runde dauert 30 Sekunden. Der sichtbare
+beginnt immer auf Stufe 1. Jede Runde dauert 30 Sekunden. Der sichtbare
 Punktestand laeuft ueber die ganze Serie weiter; Ueberschuesse helfen beim
 naechsten Gate. **Runde N zaehlt jeden Punkt N-fach** (Runde 14: ×14,
 Runde 21: ×21). Das Rundenziel waechst mit demselben Faktor, damit das Gate
@@ -647,57 +647,68 @@ leicht. Ob das auch fuer Menschen gilt, ist nicht gemessen.
 Quelle: `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` unter `worldStars` (Metrik und Ziel),
 Texte in `src/systems/WorldGoalSystem.ts`.
 
-### 7.3a Sterne je Welt
+### 7.3a Tagesaufträge (seit 2026-12-16)
 
-Jede Welt vergibt drei Sterne:
+Jeden Tag gibt es **drei Aufträge**, für alle Spieler dieselben. Jeder wird in
+**einer einzigen Runde** erfüllt; es gibt keine Zähler über mehrere Läufe.
 
-| Stern | Bedingung                           |
-| ----- | ----------------------------------- |
-| ★     | erste Punkteschwelle in einer Jagd  |
-| ★★    | zweite Punkteschwelle in einer Jagd |
-| ★★★   | Weltauftrag erfuellt                |
+| Art     | Ziel                           | Herkunft des Startwerts       |
+| ------- | ------------------------------ | ----------------------------- |
+| Relikte | 110 Relikte in einer Jagd      | früheres Sternziel Stufe 1    |
+| Serie   | Serie 16                       | früheres Sternziel Stufe 2    |
+| Selten+ | 14 seltene oder bessere        | früheres Sternziel Stufe 5    |
+| Episch+ | 5 epische oder bessere         | früheres Sternziel Stufe 8    |
+| Punkte  | 8.000 × Punktefaktor der Stufe | früherer erster Stern Stufe 1 |
 
-| Welt          | ★      | ★★     | Rang-Aufschlag |
-| ------------- | ------ | ------ | -------------- |
-| Sternenweide  | 8.000  | 16.000 | 0              |
-| Eisring       | 9.000  | 18.000 | 0              |
-| Glutnebel     | 10.000 | 20.000 | 0              |
-| Nullsektor    | 10.500 | 21.000 | 1              |
-| Sonnenkrone   | 11.000 | 22.000 | 1              |
-| Mondschmiede  | 12.000 | 23.000 | 1              |
-| Kristallbruch | 13.000 | 26.000 | 2              |
-| Sturmgrenze   | 13.500 | 27.000 | 2              |
-| Lichtkern     | 14.000 | 28.000 | 2              |
-| Horizonttor   | 15.000 | 30.000 | 3              |
+Alle Ziele sind **erste Designwerte, nicht gemessen**. Nur das Punkteziel
+wächst mit der gewählten Stufe; die Zählziele sind fest. Der Server prüft
+gegen die Gesamtpunktzahl, der Client gegen die Punkte ohne Abschlussprämie —
+er ist damit nie großzügiger als der Server.
 
-**Warum Sterne.** Die Frage „warum eine schwerere Welt spielen?“ hatte bis
-dahin keine gute Antwort, und fuer eine schon gespielte Welt gab es keinen
-Grund zur Rueckkehr. Sterne beantworten beides mit einem erprobten Muster:
-Leere Sterne in alten Welten ziehen zurueck, leere Sterne in neuen Welten
-ziehen nach vorn. Die Sammlung zaehlt sie zusammen („3 von 30 ★“).
+**Auswahl.** Drei verschiedene Arten werden aus dem Pool gezogen, ohne
+Zurücklegen, mit derselben FNV-1a-Rechnung wie die Tagesregel, aber über den
+Schlüssel `mission:<Tag>` — sonst hinge die Auswahl an der Tagesregel. Server
+und Client rechnen gleich; die Migration prüft sich beim Einspielen selbst
+gegen festgeschriebene Referenztage.
 
-**Warum als Erfolge.** Jeder Stern ist ein Erfolg `star_<welt>_<1..3>` mit
-einmaliger Coin-Praemie. Damit gehen Sterne denselben Weg wie jeder Erfolg:
-Der Server prueft und bucht sie, der Profilabgleich traegt sie auf alle
-Geraete. Rang = Stern + Rang-Aufschlag der Welt, damit ein Stern im Horizonttor
-mehr zahlt als einer in der Sternenweide.
+**Coins** (`economy.sources.dailyMission`, umgerechnet über
+`referenceCoinsPerRun` 50):
 
-**Wie die Schwellen entstanden.** ★★ liegt bei rund 90 % eines guten
-Bot-Runs der jeweiligen Welt, ★ bei rund 45 %. Gemessen ist das nur an Bots;
-wie schwer ★★ fuer echte Spieler ist, ist **nicht bekannt**.
+| Was                             | Läufe                  | Coins       |
+| ------------------------------- | ---------------------- | ----------- |
+| je Auftrag                      | 0,6                    | 30          |
+| alle drei eines Tages           | 0,6                    | 30          |
+| Serie: je Vortag mit allen drei | +0,2, höchstens 7 Tage | +10 … +70   |
+| **voller Tag**                  |                        | **120–190** |
 
-Endlos-Runden vergeben keine Sterne: Sie dauern 30 statt 90 Sekunden und
-laufen serverseitig ueber `submit_endless_round`.
+Zum Vergleich: Ein Lauf bringt im Mittel rund 50 Coins, der Tageslauf rund 90.
 
-Quelle: `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` (`worldStars`), `src/config/worldStars.ts`,
-serverseitig `supabase/phase_2_71_world_stars.sql`.
+**Wo sie zählen.** Jagd (jede Stufe), Bonusrunde und Tageslauf. Endlos und
+Duelle nicht: Endlos-Runden laufen über `submit_endless_round`, das nur
+Rang-Erfolge annimmt; Duelle buchen keinen Fortschritt. Ein Auftrag gehört zum
+Tag, an dem die Runde gestartet wurde; der Server nimmt ihn nur an, wenn der
+Tag plausibel ist (`daily_key_is_plausible`, ±1 Tag). Läufe aus der
+Warteschlange, die später ankommen, bekommen keinen Auftrag.
+
+**Technik.** Aufträge sind Erfolge mit Datum in der ID
+(`daily_<JJJJ-MM-TT>_1|2|3` und `_all`). Sie gehen denselben Weg wie jeder
+Erfolg: Der Server prüft und bucht, der Profilabgleich trägt sie auf alle
+Geräte. Serie und „alle drei“ rechnet der Server selbst aus den Aufträgen der
+Vortage. Der Spielstand wächst dadurch um bis zu vier IDs pro Tag.
+
+**Ersetzt die Sterne.** Bis 2026-12-16 vergab jede Welt drei Sterne
+(`star_<welt>_<1..3>`, 30 insgesamt). Mit der Arena entfielen sie
+(ADR-0052); vorhandene Stern-Erfolge bleiben im Spielstand liegen, zählen aber
+nicht mehr. Quelle: `Config/DailyMissions.swift`,
+`Systems/DailyMissionSystem.swift`, `supabase/phase_2_75_daily_missions.sql`.
 
 ### 7.4 Erfolge
 
-92 Erfolge in mehreren Gruppen: erste Male, Combo-Schwellen, Tagesläufe,
+62 Erfolge in mehreren Gruppen: erste Male, Combo-Schwellen, Tagesläufe,
 Rarität-Sammelmengen je Stufe, Punktschwellen, Level, Gesamtsammelmenge,
-Run-Sammelmenge, Run-Anzahl, Spielzeit, Talentränge, Weltenfreischaltung und
-seit 2026-09-25 die 30 Welt-Sterne (Abschnitt 7.3a).
+Run-Sammelmenge, Run-Anzahl, Spielzeit, Talentränge und Stufenfreischaltung.
+Die 30 Welt-Sterne (2026-09-25 bis 2026-12-16) sind durch die Tagesaufträge
+ersetzt (Abschnitt 7.3a); diese erscheinen nicht in der Erfolgsliste.
 Sie werden nach jedem Run geprueft und wirken rueckwirkend — wer die
 Bedingung schon erfuellt hat, bekommt sie beim naechsten Run.
 

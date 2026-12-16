@@ -44,7 +44,8 @@ class IsiHuntUITestCase: XCTestCase {
     /// Startet die App angemeldet, mit Autopilot und Zeitraffer.
     @discardableResult
     func launch(account: String = "signedIn", duel: String? = nil, leaderboard: String? = nil,
-                autopilot: Bool = true, timeScale: String = timeScale) -> XCUIApplication {
+                autopilot: Bool = true, timeScale: String = timeScale,
+                environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [Demo.account, account]
         if let duel { app.launchArguments += [Demo.duel, duel] }
@@ -54,6 +55,7 @@ class IsiHuntUITestCase: XCTestCase {
         // Rundenstart per abort() ab (SoundPlayer.mutedByEnvironment).
         app.launchEnvironment["ISIHUNT_MUTE"] = "1"
         if autopilot { app.launchEnvironment["ISIHUNT_AUTOPILOT"] = "1" }
+        for (key, value) in environment { app.launchEnvironment[key] = value }
         app.launch()
         self.app = app
         return app

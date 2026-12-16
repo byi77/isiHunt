@@ -109,7 +109,7 @@ public enum AchievementProgressSystem {
         {
             return id == "legendary_3_run" ? .special : .collection
         }
-        if id.hasPrefix("level_") || id.hasPrefix("world_traveller") || id.hasPrefix("star_") {
+        if id.hasPrefix("level_") || id.hasPrefix("world_traveller") {
             return .worlds
         }
         if id.hasPrefix("playtime_") { return .playtime }
@@ -234,18 +234,6 @@ public enum AchievementProgressSystem {
                 unit: "Stufen",
                 trackable: true
             )
-        }
-
-        // Sterne haengen an einem einzelnen Run; der Spielstand kennt keinen
-        // Fortschritt dorthin, nur das Ziel.
-        if let worldStar = WorldStars.parseAchievementId(id) {
-            let def = worldStar.def
-            if worldStar.star == 3 {
-                return Raw(
-                    current: 0, target: def.goalTarget, unit: WorldStars.goalUnit(def.goalMetric), trackable: false)
-            }
-            let target = worldStar.star == 1 ? def.scores.0 : def.scores.1
-            return Raw(current: 0, target: target, unit: "Punkte", trackable: false)
         }
 
         if id.hasPrefix("playtime_") {

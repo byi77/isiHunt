@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// Sammlung nach dem Vorbild `CollectionScene.ts`: Relikte je Seltenheit und
-/// Stufen mit Sternen (frueher Welten; Arena-Umbau N-16). Dazu ein dritter Reiter fuer die Kosmetik aus
+/// Stufen (frueher Welten; Arena-Umbau N-16, Sterne entfielen mit Schritt 3). Dazu ein dritter Reiter fuer die Kosmetik aus
 /// `CosmeticCollectionSystem` - im Web steht diese Uebersicht im Hangar
 /// ("Meine Sammlung"), hier gehoert sie zur Sammlung.
 struct CollectionPage: View {
@@ -52,8 +52,7 @@ struct CollectionPage: View {
             return "\(GermanNumber.int(save.collected.total)) Relikte gesammelt"
         case .worlds:
             let open = Worlds.all.filter { $0.unlockLevel <= save.level }.count
-            let stars = Worlds.all.reduce(0) { $0 + WorldStars.count(unlockedAchievements: save.unlockedAchievements, worldId: $1.id) }
-            return "\(open) von \(Worlds.all.count) Stufen \u{00B7} \(stars) von \(Worlds.all.count * WorldStars.starsPerWorld) \u{2605}"
+            return "\(open) von \(Worlds.all.count) Stufen"
         case .cosmetics:
             let summaries = CosmeticCollectionSystem.allSummaries(save)
             let owned = summaries.reduce(0) { $0 + $1.owned }
@@ -105,7 +104,6 @@ struct CollectionPage: View {
 
     private func worldCard(_ world: WorldDef) -> some View {
         let open = world.unlockLevel <= save.level
-        let stars = WorldStars.count(unlockedAchievements: save.unlockedAchievements, worldId: world.id)
         let (scoreBonus, xpBonus) = WorldText.bonusPercent(world)
         let style = WorldStyle.of(world.id)
         let bonus = scoreBonus == 0 && xpBonus == 0 ? "Basisbelohnung" : "+\(scoreBonus)% Punkte \u{00B7} +\(xpBonus)% XP"
@@ -121,14 +119,11 @@ struct CollectionPage: View {
                 Text(detail)
                     .font(.system(size: PageStyle.cardBodySize, design: .rounded))
                     .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.subtitleAlpha))
-                HStack(spacing: MenuStyle.chipStackSpacing) {
-                    StarRow(count: stars, size: PageStyle.cardMetaSize)
-                    Text(bonus)
-                        .font(.system(size: PageStyle.cardMetaSize, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
-                        .lineLimit(1)
-                        .minimumScaleFactor(MenuStyle.minTextScale)
-                }
+                Text(bonus)
+                    .font(.system(size: PageStyle.cardMetaSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
+                    .lineLimit(1)
+                    .minimumScaleFactor(MenuStyle.minTextScale)
             }
             Spacer(minLength: 0)
         }
@@ -141,7 +136,7 @@ struct CollectionPage: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(ArenaStage.name(worldId: world.id)), \(detail), \(stars) von \(WorldStars.starsPerWorld) Sternen, \(bonus)")
+        .accessibilityLabel("\(ArenaStage.name(worldId: world.id)), \(detail), \(bonus)")
     }
 
     // MARK: Kosmetik

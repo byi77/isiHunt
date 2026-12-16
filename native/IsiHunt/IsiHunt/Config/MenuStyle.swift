@@ -112,7 +112,6 @@ enum MenuStyle {
     static let arrowIconSize: Double = 17
     static let worldNameSize: Double = 26
     static let compactWorldNameSize: Double = 22
-    static let starSize: Double = 15
     static let worldDetailSize: Double = 13
     /// Eigenheit, Bonus und Hindernis passen auf schmalen Geraeten nicht in
     /// eine Zeile; abgeschnitten waere schlimmer als zwei Zeilen.
@@ -120,7 +119,13 @@ enum MenuStyle {
     static let lockIconSize: Double = 11
     static let minHeroHeight: Double = 150
 
-    // Naechstes Ziel
+    // Tagesauftraege
+    static let missionCheckSize: Double = 15
+    static let missionRowSpacing: Double = 6
+    static let missionTextSize: Double = 12.5
+    static let missionCoinSize: Double = 11.5
+
+    // Zielkarten (Endlos, Talente, Tageslauf)
     static let goalIconSize: Double = 38
     static let goalTitleSize: Double = 15
     static let goalDetailSize: Double = 12.5
