@@ -48,7 +48,7 @@ public actor RewardEffectRunSession {
 
     private struct StoredRequestError: Error {}
 
-    private static let keyPrefix = "isihunt.effect-start.v1."
+    static let keyPrefix = "isihunt.effect-start.v1."
     private static let allowedEffectKeys: Set<String> = ["speed", "magnetism", "combo_grace"]
     private static let storedStartFailure = "Bonusstart konnte nicht gesichert werden. Bitte erneut versuchen."
 

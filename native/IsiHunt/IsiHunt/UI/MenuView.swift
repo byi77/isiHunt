@@ -67,6 +67,7 @@ enum MenuPage: Hashable {
 struct MenuView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: AccountModel
+    @EnvironmentObject private var boosts: RunBoostModel
     @StateObject private var stage = MenuStage()
     /// Login-Bonus (MenuScene.ts `showLoginBonusPopup`).
     @StateObject private var bonusFeedback = FeedbackModel()
@@ -122,6 +123,7 @@ struct MenuView: View {
                 icon: "gift.fill", color: Color(hex: MenuPalette.coin)))
         }
         .onAppear {
+            boosts.refresh()
             // Rematch im Duellergebnis fuehrt direkt zur Talentvergabe.
             guard let pending = model.pendingPage else { return }
             model.pendingPage = nil
@@ -147,6 +149,8 @@ struct MenuView: View {
     private func closePage() {
         page = nil
         account.menuReturned()
+        // Nach einem eingeloesten Code stehen womoeglich neue Bonusrechte bereit.
+        boosts.refresh()
     }
 
     @ViewBuilder
@@ -199,6 +203,7 @@ struct MenuView: View {
             worldInfo(compact: compact)
             nextGoalCard
             huntButton(compact: compact)
+            boostSection
             secondaryRow
             tabBar
         }
@@ -452,12 +457,46 @@ struct MenuView: View {
             }
         }
         .buttonStyle(PressScale())
+        .disabled(boosts.busy)
         .accessibilityLabel(save.totalRuns == 0 ? "Erste Jagd starten" : "Jagd starten")
         .onAppear {
             guard !reduceMotion else { huntGlow = true; return }
             withAnimation(.easeInOut(duration: MenuStyle.huntPulseSec).repeatForever(autoreverses: true)) {
                 huntGlow = true
             }
+        }
+    }
+
+    /// WorldInfoScene.ts `offerBoostedRun`: Bonusknopf nur mit Bestand oder
+    /// offenem Start dieser Welt; darunter Hinweis und Status.
+    @ViewBuilder
+    private var boostSection: some View {
+        let label = boosts.offerLabel(worldId: world.id)
+        let status = boosts.status ?? account.boostNotice.map { AccountStatus(text: $0, tone: .hint) }
+        if label != nil || status != nil {
+            VStack(spacing: MenuStyle.lineSpacing) {
+                if let label {
+                    AccentButton(title: label, icon: "bolt.fill", accent: Color(hex: PaletteHex.gold),
+                                 tint: style.deep.bottom, enabled: !boosts.busy, wide: true) {
+                        account.boostNotice = nil
+                        model.startBoostedRun(worldId: world.id)
+                    }
+                    .accessibilityIdentifier("boostedRunButton")
+                    Text(BoostedRunText.hint)
+                        .font(.system(size: MenuStyle.goalDetailSize, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
+                        .multilineTextAlignment(.center)
+                }
+                if let status {
+                    Text(status.text)
+                        .font(.system(size: MenuStyle.goalDetailSize, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color(hex: status.tone == .warning ? PaletteHex.danger : PaletteHex.gold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("boostStatus")
+                }
+            }
+            .transition(.opacity)
         }
     }
 

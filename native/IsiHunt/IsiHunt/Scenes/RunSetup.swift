@@ -59,12 +59,16 @@ struct RunSetup {
     /// Countdown zaehlt dann an der Wanduhr bis hierhin statt drei feste
     /// Schritte (GameScene.ts `runOnlineCountdown`).
     var onlineStartAtLocalMs: Double?
+    /// Nur Solo-Jagd: Laufeffekte und/oder XP-Bonusrunde vom Server.
+    var boost: RunBoost?
 
-    static func solo(worldId: String, save: SaveData) -> RunSetup {
+    /// GameScene.ts `applyRewardEffects`: Effekte wirken auf die Werte aus
+    /// dem Talentbaum.
+    static func solo(worldId: String, save: SaveData, boost: RunBoost? = nil) -> RunSetup {
         let world = Worlds.get(worldId)
-        let stats = Talents.resolveStats(save.talents)
+        let stats = Talents.resolveStats(save.talents).applying(boost?.effects)
         let style = WorldStyle.of(world.id)
-        return RunSetup(
+        var setup = RunSetup(
             mode: .solo,
             world: world,
             style: style,
@@ -79,9 +83,12 @@ struct RunSetup {
             lifetimeFactor: 1,
             pausesSimulation: true,
             obstaclesOnlyBrake: false,
-            hudCaption: nil,
+            // Wer eine Bonusrunde spielt, soll es waehrend der Runde sehen.
+            hudCaption: boost?.run.map { BoostedRunText.hudCaption(factor: $0.factor) },
             scoreOffset: 0
         )
+        setup.boost = boost
+        return setup
     }
 
     /// GameScene.ts `create`, Endlos-Pfad: Welt, Dauer und Talente kommen aus
@@ -294,6 +301,8 @@ struct RunSetup {
             lines.append(.init(name: "RESONANZ", rank: rank(.resonance), effect: "+\(resonance)x"))
         }
         if shield > 0 { lines.append(.init(name: "SCHUTZFELD", rank: rank(.shield), effect: "-\(shield)%")) }
-        return lines
+        // Ohne Rang wirkt hier nur ein Laufeffekt (Tempo, Magnet, Fenster) -
+        // der steht im Pausenbildschirm eigens, nicht als Talent.
+        return lines.filter { $0.rank > 0 }
     }
 }

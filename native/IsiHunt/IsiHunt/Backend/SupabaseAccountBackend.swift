@@ -204,6 +204,22 @@ final class SupabaseAccountBackend: AccountBackend, LeaderboardBackend {
         }
     }
 
+    /// Wie `from(table).select(...).eq(...).gt(...).order(...)` in supabase-js.
+    /// Die Zugriffsregel des Servers liefert nur die eigenen Zeilen.
+    func select(_ query: RowQuery) async throws -> RawJSON {
+        try await Self.mapped {
+            var builder = rest.from(query.table).select(query.columns)
+            for column in query.equals.keys.sorted() { builder = builder.eq(column, value: query.equals[column]!) }
+            for column in query.greaterThan.keys.sorted() {
+                builder = builder.gt(column, value: query.greaterThan[column]!)
+            }
+            let response = try await (query.orderAscending.map { builder.order($0, ascending: true) } ?? builder)
+                .execute()
+            if response.data.isEmpty { return .array([]) }
+            return try JSONDecoder().decode(RawJSON.self, from: response.data)
+        }
+    }
+
     // MARK: Online-Duell
 
     /// Der Duell-Zugang teilt die Sitzung dieses Kontos.

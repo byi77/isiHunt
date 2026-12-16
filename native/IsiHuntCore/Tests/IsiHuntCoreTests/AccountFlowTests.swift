@@ -391,6 +391,9 @@ actor FakeServer: AccountBackend {
     func setRpcResult(_ function: String, _ raw: RawJSON) { rpcResults[function] = raw }
     func setRpcDelay(milliseconds: UInt64) { rpcDelayMs = milliseconds }
     func queueFunction(_ answer: Result<FunctionResponse, BackendFailure>) { functionAnswers.append(answer) }
+    /// Antwort auf Tabellenabfragen; `nil` heisst Funkloch.
+    private var selectResult: RawJSON?
+    func setSelectResult(_ raw: RawJSON?) { selectResult = raw }
 
     private func session(for email: String) -> AccountSession {
         let name = String(email.split(separator: "@").first ?? "")
@@ -448,5 +451,14 @@ actor FakeServer: AccountBackend {
         log.append("fn \(name) " + ((try? RawJSON.object(body).stringified()) ?? "?"))
         guard !functionAnswers.isEmpty else { throw BackendFailure.unreachable }
         return try functionAnswers.removeFirst().get()
+    }
+
+    func select(_ query: RowQuery) async throws -> RawJSON {
+        let filters = query.equals.keys.sorted().map { "\($0)=eq.\(query.equals[$0]!)" }
+            + query.greaterThan.keys.sorted().map { "\($0)=gt.\(query.greaterThan[$0]!)" }
+        log.append((["select", query.table, query.columns] + filters + ["order=\(query.orderAscending ?? "-")"])
+            .joined(separator: " "))
+        guard let selectResult else { throw BackendFailure.unreachable }
+        return selectResult
     }
 }

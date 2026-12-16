@@ -270,7 +270,8 @@ die Textur als Maske und als multiplizierten Hintergrund an.
 werden ohne Buchstabenabstand aufgebaut, weil Phaser sie sonst in
 UTF-16-Einheiten zerlegt. `CloudSystem.fetchBoostBalance` liest die eigenen
 `profile_boosts` (RLS-Policy aus phase_2_58); die Weltinfo zeigt den
-Bonusknopf nur bei vorhandenem Recht oder offenem Start.
+Bonusknopf nur bei vorhandenem Recht oder offenem Start. _(Web-Stand; nativ
+seit ADR-0051 `BoostedRunService`, Knopf im Hauptmenue unter JAGD.)_
 
 **Stand:** 2026-08-30 · gilt fuer den Stand aus `package.json`/`version.json`
 
@@ -388,7 +389,8 @@ isiHunt/
 │   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047),
 │   │                       Leaderboard (Bestenlisten lesen, auch ohne Sitzung), Account/Profile + Rename
 │   │                       (Namensaenderung, offline vorgemerkt), Account/RewardCode (Einloesen ueber die
-│   │                       Edge-Funktion, Ablage mit fester Request-ID), Duel (Online-Duell: RPCs, Lobby- und
+│   │                       Edge-Funktion, Ablage mit fester Request-ID), Account/BoostedRun (XP-Bonusrunde und
+│                       Laufeffekte ueber `boosted-run`, Ablagen je Konto, ADR-0051), Duel (Online-Duell: RPCs, Lobby- und
 │   │                       Raumkanal mit Web-Nutzlasten, OnlineDuelSession als Ablauf, Transport als Protokoll;
 │   │                       ADR-0049)
 │   │   └── Tests/              Swift Testing (`npm run verify:native`); Tests/IsiHuntCoreTests/Fixtures/
@@ -414,7 +416,8 @@ isiHunt/
 │           │                   AccountModel: Konto als Eingangstor, Outbox hochladen und Abgleich beim Start,
 │           │                   bei Netzrueckkehr, im Vordergrund und bei Menue-Rueckkehr (ADR-0047);
 │           │                   Konto loeschen ueber delete_own_account (ADR-0048); AppVersion fuer die Versionsanzeige;
-│           │                   OnlineDuelModel (haelt die OnlineDuelSession fuer Lobby, Runde und Ergebnis)
+│           │                   OnlineDuelModel (haelt die OnlineDuelSession fuer Lobby, Runde und Ergebnis);
+│           │                   RunBoostModel (Laufeffekte und Bonusrunde einer Jagd, Bonusknopf im Menue, ADR-0051)
 │           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth, PostgREST, Functions),
 │           │                   SupabaseDuelBackend (Realtime), BackendEnvironment (URL + anon key aus der
 │           │                   Info.plist), NetworkMonitor; nur DEBUG: DebugAccountBackend,
@@ -437,7 +440,7 @@ isiHunt/
 │           │                   MenuScene (Kulisse hinter allen Menues: Planet + 3D-Schiff),
 │           │                   DebugAutopilot (nur DEBUG, ISIHUNT_AUTOPILOT=1, fuer Simulator-Laeufe),
 │           │                   DebugTimeScale (nur DEBUG, ISIHUNT_TIMESCALE=n: n Regelschritte je Frame, 9.4.1)
-│           └── UI/             AccountView (Anmelden/Registrieren), AccountDeletion (Rueckfrage mit Namenseingabe), LicensesSheet (Lizenztexte), MenuView (Hauptmenue, Tab Rangliste), LeaderboardPage, ProfilePage, RewardCodePage, OnlineDuelView (Lobby bis Rematch), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
+│           └── UI/             AccountView (Anmelden/Registrieren), AccountDeletion (Rueckfrage mit Namenseingabe), LicensesSheet (Lizenztexte), MenuView (Hauptmenue, Tab Rangliste), LeaderboardPage, ProfilePage, RewardCodePage, BoostedResultView (Bonusrunde buchen, dann Ergebnis), OnlineDuelView (Lobby bis Rematch), Seiten Talente/Shop/Sammlung/Erfolge/Optionen,
 │                               ChallengePages (Tageslauf, Bot-Duell), EndlessViews (Vorseite, Checkpoint),
 │                               GlassComponents (gemeinsame Glas-Bausteine), HUD, Pause, Ergebnis,
 │                               SyncStatusViews (Kapsel im Menue, Zeile in den Optionen),

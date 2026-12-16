@@ -25,7 +25,7 @@ public enum RewardCodeText {
     public static let storageFailed = "Der Code konnte auf dem Ger\u{00E4}t nicht gesichert werden. Bitte erneut versuchen."
     public static let pendingNotice = "Dieser Code wartet noch auf die Best\u{00E4}tigung des Servers."
     public static let profileReloadFailed = "Gutgeschrieben. Dein Stand wird beim n\u{00E4}chsten Abgleich geladen."
-    public static let boostsNotNative = "Bonusrunden und Laufeffekte liegen auf deinem Konto. Die App wendet sie noch nicht an - sie bleiben erhalten und wirken in der Web-Version."
+    public static let boostsReady = "Bonusrunden und Laufeffekte liegen auf deinem Konto. Laufeffekte wirken bei der n\u{00E4}chsten Jagd, Bonusrunden startest du im Men\u{00FC} unter der Jagd."
 
     /// `Erhalten: ...` - im Web die rohen Typnamen (`coins, xp_run_boost`),
     /// hier lesbar.

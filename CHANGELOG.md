@@ -9,6 +9,12 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — bonus runs and run effects in the app (2026-12-16, ADR-0051)
+
+- Bonus XP runs from reward codes can be played again: a button below HUNT in the main menu shows factor and remaining runs; the server settles XP and progress once, and the result page shows base and bonus XP.
+- Run effects from reward codes (+30 % speed, magnet or combo window) apply to solo hunts and are consumed when the countdown ends.
+- A bonus run that ended before it was settled is resent on the next app start or menu return.
+
 ### Added — admin tools in the app (2026-12-16)
 
 - Bring the web maintenance area to the native app: dashboard statistics, boosting and resetting a profile, and reward-code campaigns. Open it by tapping the version number in the settings three times while signed in; the server decides who is an admin.

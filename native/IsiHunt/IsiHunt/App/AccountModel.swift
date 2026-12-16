@@ -68,6 +68,11 @@ final class AccountModel: ObservableObject {
     private let flow: AccountFlow?
     /// Belohnungscodes (Phase 4c) - ueber dasselbe Backend wie `flow`.
     private let rewardCodes: RewardCodeRedemption?
+    /// XP-Bonusrunden und Laufeffekte (`boosted-run`) - `nil` ohne Server.
+    let boostedRuns: BoostedRunService?
+    /// Ein liegengebliebener Bonusabschluss wurde gebucht oder ist endgueltig
+    /// verfallen - das Menue sagt es einmal.
+    @Published var boostNotice: String?
     /// Zeile der Codeseite: laufend, Fehler oder Hinweis nach dem Erfolg.
     @Published private(set) var rewardStatus: AccountStatus?
     /// Der zuletzt bestaetigte Beleg - die Seite zeigt, was gutgeschrieben wurde.
@@ -127,6 +132,7 @@ final class AccountModel: ObservableObject {
         // Im selben Speicher wie Spielstand und Outbox: Ein abgelegter Code
         // ueberlebt einen Neustart wie im Web `localStorage`.
         rewardCodes = flow.map { RewardCodeRedemption(flow: $0, storage: UserDefaultsSaveStorage()) }
+        boostedRuns = flow.map { BoostedRunService(flow: $0, storage: UserDefaultsSaveStorage()) }
         network.onReconnect = { [weak self] in
             self?.pullIfDue(force: true)
             self?.refreshSyncStatus()
@@ -150,6 +156,14 @@ final class AccountModel: ObservableObject {
         return false
     }
 
+    var currentSession: AccountSession? {
+        if case .signedIn(let session) = phase { return session }
+        return nil
+    }
+
+    /// Vorpruefung fuer Bonusrunden und Laufeffekte (`NetworkMonitor`).
+    var isOnline: Bool { network.online }
+
     var signedInAlias: String? {
         if case .signedIn(let session) = phase { return session.alias }
         return nil
@@ -171,6 +185,7 @@ final class AccountModel: ObservableObject {
         if let session = await flow.startupSession(online: network.online) {
             phase = .signedIn(session)
             refreshSyncStatus()
+            resendPendingBoostFinish()
             pullIfDue(force: false)
         } else {
             showSignedOut()
@@ -532,8 +547,43 @@ final class AccountModel: ObservableObject {
                 showSignedOut()
                 return
             }
+            resendPendingBoostFinish()
             pullIfDue(force: false)
         }
+    }
+
+    // MARK: Bonusrunden (boosted-run)
+
+    /// Ein Bonusabschluss, der vor der Buchung liegen blieb (App beendet,
+    /// Funkloch auf der Ergebnisseite), geht beim Start und bei jeder
+    /// Rueckkehr ins Menue erneut raus. Gefahrlos: `finish_boosted_run_internal`
+    /// bucht denselben Inhalt nur einmal (Fingerabdruck, Phase 2.60). Das Web
+    /// sendete nur von der Ergebnisseite aus.
+    func resendPendingBoostFinish() {
+        guard let boostedRuns, case .signedIn(let session) = phase,
+            boostedRuns.pendingFinish(account: session.userId) != nil
+        else { return }
+        let online = network.online
+        Task {
+            switch await boostedRuns.finish(session: session, online: online) {
+            case .settled:
+                boostNotice = BoostedRunText.resentSettled
+                onSaveChanged?()
+            case .lost(let message):
+                boostNotice = message
+            case .pending, .nothingPending, .inProgress:
+                break
+            }
+        }
+    }
+
+    /// ResultScene.ts `createBoostedResult`: abgelegten Abschluss buchen.
+    func settleBoostedRun(fallback: PendingBoostedFinish?) async -> BoostedFinishResult {
+        guard let boostedRuns, case .signedIn(let session) = phase else { return .pending(AccountText.sessionLost) }
+        let result = await boostedRuns.finish(session: session, online: network.online, fallback: fallback)
+        onSaveChanged?()
+        refreshSyncStatus()
+        return result
     }
 
     // MARK: Belohnungscode (RewardCodeScene.redeem)
@@ -632,6 +682,7 @@ final class AccountModel: ObservableObject {
         switch result {
         case .success:
             rewardCodes?.clearAll(account: session.userId)
+            boostedRuns?.clearAll(account: session.userId)
             pullFailure = nil
             lastPullAt = 0
             signOutError = nil

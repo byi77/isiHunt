@@ -11,6 +11,7 @@ final class RunController: ObservableObject, GameSceneDelegate {
     private(set) var scene: GameScene?
     var onFinished: ((RunOutcome) -> Void)?
     var onAborted: (() -> Void)?
+    var onStartRefused: (() -> Void)?
     /// Jedes Rundenende hat Fortschritt eingereiht - auch eine bestandene
     /// Endlos-Runde, die erst am Checkpoint stehen bleibt.
     var onProgressQueued: (() -> Void)?
@@ -40,6 +41,7 @@ final class RunController: ObservableObject, GameSceneDelegate {
     }
 
     func runAborted() { onAborted?() }
+    func runStartRefused() { onStartRefused?() }
 }
 
 /// Der Run auf dem Bildschirm: Szene, Pausenknopf, Pausenbildschirm.
@@ -77,9 +79,11 @@ struct RunView: View {
                         case let .endless(result): model.finishEndless(result.summary)
                         case let .challenge(summary): model.showChallengeResult(summary)
                         case .online: model.showOnlineDuel()
+                        case let .boosted(outcome): model.showBoostedResult(outcome)
                         }
                     }
                     controller.onAborted = { abort() }
+                    controller.onStartRefused = { model.backToMenu(notice: BoostedRunText.startNotSecured) }
                     controller.onProgressQueued = { model.progressQueued() }
                     // Texturen erst auf die GPU, dann die Szene: Der erste Fang
                     // einer Seltenheit soll nicht ruckeln (Stil D, ARCHITECTURE 7).
@@ -95,6 +99,7 @@ struct RunView: View {
                 PauseOverlay(
                     reason: reason,
                     talentLines: setup.activeTalentLines,
+                    effects: setup.boost?.effects,
                     mode: setup.mode,
                     tint: setup.style.deep.bottom,
                     onResume: { controller.scene?.resume() },
@@ -169,6 +174,8 @@ struct RunView: View {
 struct PauseOverlay: View {
     let reason: GameScene.PauseReason
     let talentLines: [ActiveTalentLine]
+    /// Laufeffekte vom Server - sie stecken in den Werten, sind aber kein Talent.
+    let effects: IsiHuntCore.RunEffects?
     let mode: RunMode
     /// Weltfarbe der laufenden Runde fuer das Glas.
     let tint: UInt32
@@ -205,6 +212,10 @@ struct PauseOverlay: View {
                         Text("Die App war kurz im Hintergrund.")
                             .font(.system(size: PageStyle.cardBodySize, design: .rounded))
                             .foregroundStyle(Color(hex: PaletteHex.inkDim))
+                    }
+                    if let effects {
+                        ResultPill(text: BoostedRunText.effectsLine(effects), icon: "bolt.fill",
+                                   color: Color(hex: PaletteHex.gold), glowing: true)
                     }
                     if keepsRunning {
                         ResultPill(text: "Die Runde l\u{00E4}uft weiter.", icon: "clock.fill",

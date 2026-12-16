@@ -18,8 +18,8 @@ public struct RewardRedemptionReceipt: Sendable, Equatable {
         self.profileRevision = profileRevision
     }
 
-    /// Bonusrunden und Laufeffekte wendet erst ein Rundenstart an - in der
-    /// App noch nicht (siehe `RewardCodeText.boostsNotNative`).
+    /// Bonusrunden und Laufeffekte wendet erst ein Rundenstart an - die
+    /// Codeseite sagt dazu, wo (`RewardCodeText.boostsReady`).
     public var containsRunBoosts: Bool {
         grants.contains { grant in
             switch grant {

@@ -339,8 +339,9 @@ Zusammen mit N-16 die Rangliste pro Welt führen (P4-05).
 
 ### N-17 — Bonusrunden und Laufeffekte nativ
 
-- [ ] **`boosted-run` und Laufeffekte in der App anwenden, Boost-Guthaben
-  anzeigen.**
+- [x] **`boosted-run` und Laufeffekte in der App anwenden, Boost-Guthaben
+  anzeigen.** (2026-12-16, ADR-0051; offen: UI-Tests im Simulator und
+  Gerätetest gegen den echten Server, siehe N-13)
 
 ### N-18 — Monetarisierung entscheiden
 

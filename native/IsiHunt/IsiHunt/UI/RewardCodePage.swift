@@ -113,7 +113,7 @@ struct RewardCodePage: View {
             }
             if receipt.containsRunBoosts {
                 Divider().overlay(.white.opacity(MenuStyle.trackAlpha))
-                Label(RewardCodeText.boostsNotNative, systemImage: "info.circle.fill")
+                Label(RewardCodeText.boostsReady, systemImage: "info.circle.fill")
                     .font(.system(size: PageStyle.toggleDetailSize, design: .rounded))
                     .foregroundStyle(Color(hex: PaletteHex.inkDim))
                     .fixedSize(horizontal: false, vertical: true)

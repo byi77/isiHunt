@@ -13,6 +13,27 @@ struct RunSummary {
     let frameStats: String
     /// Endlos: die Summen der Sitzung - ResultScene.ts zeigt sie statt der Runde.
     var endless: EndlessState?
+    /// XP-Bonusrunde: was der Server gebucht hat.
+    var boost: BoostedRunSettlementInfo?
+}
+
+/// Anzeige einer gebuchten Bonusrunde auf der Ergebnisseite.
+struct BoostedRunSettlementInfo {
+    let factor: Double
+    let bonusXp: Int
+}
+
+/// Ende einer XP-Bonusrunde: gespielt, aber noch nicht gebucht. Den
+/// Fortschritt bucht allein der Server (`finish_boosted_run_internal`); die
+/// Ergebnisseite sendet den Auftrag und zeigt danach den Profilstand.
+struct BoostedRunOutcome {
+    let worldId: String
+    let worldName: String
+    let stats: RunStats
+    let pending: PendingBoostedFinish
+    /// Der Auftrag steht im Speicher und ueberlebt einen Neustart.
+    let persisted: Bool
+    let frameStats: String
 }
 
 /// Ende einer Endlos-Runde: verbucht ist sie schon, offen ist nur, ob die
@@ -56,6 +77,8 @@ enum RunOutcome {
     case challenge(ChallengeSummary)
     /// Online-Duell: nur das Rundenergebnis - der Spielstand bleibt unberuehrt.
     case online(DuelRoundResult)
+    /// XP-Bonusrunde: Buchung erst auf der Ergebnisseite, durch den Server.
+    case boosted(BoostedRunOutcome)
 
     /// Fuer den Schlussklang: Levelaufstiege und neue Erfolge.
     var levelsGained: Int {
@@ -63,7 +86,7 @@ enum RunOutcome {
         case let .solo(summary): summary.progression.levelsGained
         case let .endless(result): result.summary.progression.levelsGained
         case let .challenge(summary): summary.progression?.levelsGained ?? 0
-        case .online: 0
+        case .online, .boosted: 0
         }
     }
 
@@ -72,7 +95,7 @@ enum RunOutcome {
         case let .solo(summary): summary.progression.unlockedAchievementIds.count
         case let .endless(result): result.summary.progression.unlockedAchievementIds.count
         case let .challenge(summary): summary.progression?.unlockedAchievementIds.count ?? 0
-        case .online: 0
+        case .online, .boosted: 0
         }
     }
 }
@@ -104,6 +127,11 @@ enum RunFinisher {
         let completedAt = JSDate.isoString(ms: now.timeIntervalSince1970 * 1000)
         switch setup.mode {
         case .solo:
+            if let boost = setup.boost, let run = boost.run {
+                return .boosted(finishBoosted(
+                    raw: raw, run: run, boost: boost, setup: setup, frameStats: frameStats,
+                    completedAt: completedAt, saveSystem: saveSystem))
+            }
             return .solo(finishSolo(
                 raw: raw, setup: setup, frameStats: frameStats, completedAt: completedAt,
                 saveSystem: saveSystem, outbox: outbox, now: now))
@@ -156,6 +184,23 @@ enum RunFinisher {
             worldName: setup.world.name, stats: stats, progression: progression, bestScore: save.bestScore,
             levelProgress: ProgressionSystem.getLevelProgress(save), saved: saved, frameStats: frameStats
         )
+    }
+
+    /// GameScene.ts `endRun`, Zweig `boostedRun`: Der Auftrag wird vor dem
+    /// Wechsel gesichert, und es gibt KEINE lokale Fortschrittsbuchung und
+    /// keine Outbox - sonst kaeme derselbe Lauf zweimal beim Server an.
+    private static func finishBoosted(
+        raw: RunStats, run: BoostedRunStart, boost: RunBoost, setup: RunSetup, frameStats: String,
+        completedAt: String?, saveSystem: SaveSystem
+    ) -> BoostedRunOutcome {
+        let stats = withBonus(raw, totalMs: setup.totalMs, completedAt: completedAt)
+        let input = BoostedRunRules.finishInput(runId: run.runId, stats: stats, save: saveSystem.load())
+        let pending = PendingBoostedFinish(run: run, input: input, worldId: setup.world.id)
+        let persisted = boost.service.savePendingFinish(account: boost.accountId, pending)
+        if !persisted { print("[BoostedRun] Abschlussauftrag konnte nicht lokal gesichert werden") }
+        return BoostedRunOutcome(
+            worldId: setup.world.id, worldName: setup.world.name, stats: stats, pending: pending,
+            persisted: persisted, frameStats: frameStats)
     }
 
     /// GameScene.ts `endEndlessRound`: jede Runde ist ein eigener Run in der

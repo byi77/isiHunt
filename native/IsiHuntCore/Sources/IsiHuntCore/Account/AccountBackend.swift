@@ -73,6 +73,30 @@ public protocol AccountBackend: Sendable {
     /// Edge-Funktionen melden ihre Gruende im Inhalt (`code`, `retryable`),
     /// und erst der Core entscheidet nach der Allowlist, was endgueltig ist.
     func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse
+    /// Liest Zeilen einer Tabelle mit der Sitzung des Nutzers - die
+    /// Zugriffsregeln des Servers beschraenken sie auf die eigenen. Liefert
+    /// die JSON-Liste, wie PostgREST sie schickt.
+    func select(_ query: RowQuery) async throws -> RawJSON
+}
+
+/// Eine Tabellenabfrage ohne SDK-Typen: Spalten, Gleichheits- und
+/// Groesser-Filter, Sortierung. Mehr braucht die App nicht (Bonusrechte).
+public struct RowQuery: Sendable, Equatable {
+    public let table: String
+    public let columns: String
+    public let equals: [String: String]
+    public let greaterThan: [String: Int]
+    public let orderAscending: String?
+
+    public init(table: String, columns: String, equals: [String: String] = [:],
+                greaterThan: [String: Int] = [:], orderAscending: String? = nil)
+    {
+        self.table = table
+        self.columns = columns
+        self.equals = equals
+        self.greaterThan = greaterThan
+        self.orderAscending = orderAscending
+    }
 }
 
 /// Antwort einer Edge-Funktion: HTTP-Status und der gelesene JSON-Inhalt
@@ -99,6 +123,11 @@ extension AccountBackend {
     /// Nachgebaute Server ohne Edge-Funktionen (aeltere Testfakes): Der
     /// Aufruf kommt nie an - das ist wiederholbar, nie "abgelehnt".
     public func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        throw BackendFailure.notConfigured
+    }
+
+    /// Wie oben: Ohne Tabellenzugang kommt die Abfrage nie an.
+    public func select(_ query: RowQuery) async throws -> RawJSON {
         throw BackendFailure.notConfigured
     }
 }

@@ -2394,7 +2394,8 @@ Offline-Shell das Spiel sonst cache-first weiter ausgeliefert hätte. Die
 Migration `phase_2_74` entfernt die Web-only-RPCs und wird erst nach
 bestätigter Abschaltung eingespielt. Offen: Bonusrunden aus Belohnungscodes
 laufen nur über die Edge-Funktion `boosted-run`, die die App noch nicht ruft
-(ADR-0049) — mit dem Web entfällt bis dahin jeder Weg, sie einzulösen.
+(ADR-0049) — mit dem Web entfällt bis dahin jeder Weg, sie einzulösen. *(Erledigt
+mit ADR-0051.)*
 
 **Nachtrag (16.12.2026, Admin-Bildschirm, E4).** Die App bekommt die Wartung
 des Web: Statistik (`get_admin_dashboard`), Profil boosten/zurücksetzen
@@ -2407,3 +2408,51 @@ nicht lesen (Phase 2.27 entzog `authenticated` die Rechte); deshalb ist der
 Dashboard-Aufruf selbst die Admin-Prüfung: „Wartungsrechte erforderlich“
 heißt kein Zugriff, ein Funkloch lässt die Frage offen. Weggelassen sind die
 reinen Browser-Werkzeuge des Web (Update prüfen, Layout-/Ton-Diagnose).
+
+## ADR-0051 — Bonusrunden und Laufeffekte in der App (16.12.2026)
+
+Status: angenommen. Schließt die in ADR-0050 offene Lücke (N-17).
+
+**Kontext.** Belohnungscodes schreiben Rechte in `profile_boosts`
+(XP-Bonusrunden) und `profile_run_effect_boosts` (Laufeffekte). Eingelöst
+wurden sie nur über die Edge-Funktion `boosted-run`, und die rief nur das
+Web. Seit dessen Abschaltung waren die Rechte gebucht, aber nicht spielbar.
+
+**Entscheidung.** Die App übernimmt beide Abläufe mit denselben Aufrufen
+wie das Web (`start`, `finish`, `abandon`, `startEffects`), als
+`BoostedRunService` in IsiHuntCore nach dem Muster von
+`RewardCodeRedemption`: Request-ID vor dem Senden ablegen, den Inhalt einer
+4xx-Absage lesen, nur bekannte Codes mit `retryable: false` als endgültig
+werten (ADR-0047), alles andere als wiederholbar. Eine Bonusrunde bucht
+keinen lokalen Fortschritt und keine Outbox; den bucht der Server, die App
+lädt danach den Profilstand.
+
+Belegt in `supabase/phase_2_60_boosted_runs.sql`: Der Start ist je
+Request-ID idempotent (Zeilen 67–73), der Abschluss bucht genau einmal und
+vergleicht dafür einen Fingerabdruck des Ergebnisses (Zeilen 150–157).
+
+**Bewusste Abweichungen vom Web.**
+
+- Ein liegengebliebener Abschluss wird beim App-Start und bei jeder
+  Rückkehr ins Menü erneut gesendet. Das Web versuchte es nur auf der
+  Ergebnisseite; wer die App vorher schloss, verlor die Buchung. Gefahrlos,
+  weil der Server denselben Abschluss nur einmal bucht.
+- Ablagen je Konto statt je Gerät; die Kontolöschung räumt sie.
+- Endgültige Absagen und ein Start, dessen Runde schon beendet ist, räumen
+  die Ablage. Das Web bot einen solchen Start sonst dauerhaft als
+  „fortsetzen“ an.
+- Ohne Netz startet die Jagd ohne Laufeffekte, statt blockiert zu werden;
+  die Request-ID bleibt liegen, der nächste Start holt dieselben Effekte.
+- Scheitert der Verbrauch am Ende des Countdowns, wird eine Bonusrunde
+  zusätzlich abgemeldet, damit sie nicht bis zur Serverfrist jeden neuen
+  Start mit `conflict` abweist.
+- Erfolge für den Abschluss werden am Spielstand nach dem Lauf ermittelt,
+  wie bei einer normalen Jagd.
+- Der Bonusknopf sitzt im Hauptmenü unter JAGD, weil die App keine eigene
+  Weltinfo-Seite hat.
+
+**Folgen.** Bleibt eine Bonusrunde durch einen Absturz mitten im Lauf
+aktiv, weist der Server neue Bonusstarts bis zu seiner Frist (4 Minuten)
+mit `conflict` ab. Die gestartete Runde lokal abzulegen, wäre ein weiterer
+Schritt. Ungeprüft: UI-Tests (der Simulator stürzt beim Rundenstart im
+Audio ab, auch ohne diese Änderung) und der Ablauf gegen den echten Server.

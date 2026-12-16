@@ -20,7 +20,8 @@ struct ResultView: View {
 
     var body: some View {
         ResultLayout(worldId: stats.worldId) { compact in
-            ResultHeader(eyebrow: endless.map { "ENDLOS \u{00B7} RUNDE \($0.round)" } ?? "RUN BEENDET",
+            ResultHeader(eyebrow: endless.map { "ENDLOS \u{00B7} RUNDE \($0.round)" }
+                             ?? (summary.boost != nil ? BoostedRunText.eyebrow : "RUN BEENDET"),
                          worldName: summary.worldName, accent: accent)
         } hero: { compact in
             VStack(spacing: ResultStyle.headerSpacing) {
@@ -33,6 +34,11 @@ struct ResultView: View {
                     ResultPill(text: "NEUER BESTWERT", icon: "crown.fill", color: Color(hex: PaletteHex.success), glowing: true)
                 } else {
                     ResultPill(text: "Bestwert \(GermanNumber.int(summary.bestScore))", color: Color(hex: PaletteHex.inkDim))
+                }
+                if let boost = summary.boost {
+                    ResultPill(text: BoostedRunText.bonusLine(factor: boost.factor, bonusXp: boost.bonusXp),
+                               icon: "bolt.fill", color: Color(hex: PaletteHex.gold), glowing: true)
+                        .accessibilityLabel("\(BoostedRunText.settledPill): \(BoostedRunText.bonusLine(factor: boost.factor, bonusXp: boost.bonusXp))")
                 }
             }
         } cards: {

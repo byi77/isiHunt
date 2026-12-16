@@ -62,6 +62,13 @@ enum AccountDemo: String, CaseIterable {
     /// erfundenen Codes. Alle anderen Vorfuehrungen lehnen die
     /// Admin-Funktionen ab wie der Server ("Wartungsrechte erforderlich").
     case admin
+    /// Wie `signedIn`, dazu Bonusrechte auf dem Server (Phase 2.60/2.64):
+    /// zwei XP-Bonusrunden mit Faktor 1,5 und drei Laufeffekte "Tempo".
+    /// Start, Abschluss und Abbruch verhalten sich wie `boosted-run` -
+    /// dieselbe Request-ID liefert dieselbe Runde, derselbe Abschluss bucht
+    /// nur einmal. Nur die Mindestdauer seit dem Start (60 s Wanduhr) prueft
+    /// die Vorfuehrung nicht: Der Zeitraffer der UI-Tests waere sonst zu schnell.
+    case boost
 
     static let argument = "-IsiHuntAccountDemo"
 
@@ -77,7 +84,7 @@ enum AccountDemo: String, CaseIterable {
         switch self {
         case .wrongPin, .offline, .nameTaken: (alias: "Nina", pin: "000000")
         case .signUp, .signIn, .signedIn, .upload, .adminDelete, .rename, .renameTaken, .renameOffline,
-             .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin: nil
+             .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin, .boost: nil
         }
     }
 
@@ -104,11 +111,31 @@ actor DebugAccountBackend: AccountBackend {
     /// Eingeloeste Codes je Request-ID - wie `reward_redemptions`.
     private var redemptions: [String: RawJSON] = [:]
     private var redeemAttempts = 0
+    /// `profile_boosts`: Faktor und Restanzahl, aeltestes zuerst.
+    private var boosts: [(factor: Double, remaining: Int)] = []
+    /// `profile_run_effect_boosts`: Restanzahl je Effekt.
+    private var effectBoosts: [String: Int] = [:]
+    /// `reward_effect_run_attempts`: Effekte je Request-ID.
+    private var effectAttempts: [String: RawJSON] = [:]
+    /// `boost_run_attempts`, je Request-ID und je Runde.
+    private var boostRequests: [String: String] = [:]
+    private var boostRuns: [String: DemoBoostRun] = [:]
+
+    private struct DemoBoostRun {
+        let worldId: String
+        let startedAt: String
+        let expiresAt: String
+        let factor: Double
+        var status: String
+        var fingerprint: String?
+        var baseXp = 0
+        var bonusXp = 0
+    }
 
     init(demo: AccountDemo) {
         self.demo = demo
         let signedIn: Set<AccountDemo> = [.signedIn, .upload, .adminDelete, .rename, .renameTaken, .renameOffline,
-                                          .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin]
+                                          .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin, .boost]
         stored = signedIn.contains(demo)
             ? AccountSession(userId: "00000000-0000-4000-8000-000000000001", metadataAlias: "nina",
                              email: "nina@demo.invalid", expiresAt: Date().timeIntervalSince1970 + 3_600)
@@ -120,6 +147,10 @@ actor DebugAccountBackend: AccountBackend {
         profile.totalRuns = 48
         profile.bestScore = 18_400
         server = profile
+        if demo == .boost {
+            boosts = [(factor: 1.5, remaining: 2)]
+            effectBoosts = ["speed": 3]
+        }
     }
 
     private func pause() async {
@@ -375,6 +406,7 @@ actor DebugAccountBackend: AccountBackend {
     func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
         await pause()
         if name == AdminConfig.campaignFunction { return campaignAnswer(body) }
+        if name == BoostedRunConfig.function { return try boostedAnswer(body) }
         let code = Self.text(body["code"]) ?? ""
         let requestId = Self.text(body["requestId"]) ?? ""
         // Nie den vollen Code ins Protokoll (`redactRewardCode`).
@@ -397,6 +429,9 @@ actor DebugAccountBackend: AccountBackend {
         server.coins += coins
         server.totalCoinsEarned += coins
         if !server.ownedShipColors.contains(color) { server.ownedShipColors.append(color) }
+        // Wie `redeem_reward_code_internal`: Rechte, die erst ein Start verbraucht.
+        boosts.append((factor: 1.5, remaining: 3))
+        effectBoosts["speed", default: 0] += 5
         let receipt: RawJSON = [
             "ok": true, "redemptionId": .string(UUID().uuidString.lowercased()), "requestId": .string(requestId),
             "packageVersion": 1,
@@ -410,6 +445,120 @@ actor DebugAccountBackend: AccountBackend {
         ]
         redemptions[requestId] = receipt
         return FunctionResponse(status: 200, body: receipt)
+    }
+
+    // MARK: Bonusrechte und Edge-Funktion boosted-run
+
+    func select(_ query: RowQuery) async throws -> RawJSON {
+        if demo == .upload, Self.isOffline { throw BackendFailure.unreachable }
+        log("select \(query.table)")
+        guard query.table == BoostedRunConfig.boostsTable else { return .array([]) }
+        return .array(boosts.filter { $0.remaining > 0 }.map {
+            ["factor": .number($0.factor), "remaining_applications": .number(Double($0.remaining)),
+             "created_at": "2026-12-16T10:00:00+00:00"]
+        })
+    }
+
+    private static func isoNow(offsetMs: Double = 0) -> String {
+        JSDate.isoString(ms: Date().timeIntervalSince1970 * 1_000 + offsetMs) ?? ""
+    }
+
+    /// Frist einer Runde wie `start_boosted_run_internal` (`interval '4 minutes'`).
+    private static let runLifetimeMs = 4 * 60 * 1_000.0
+
+    private func runAnswer(_ runId: String, _ run: DemoBoostRun) -> RawJSON {
+        let remaining = boosts.reduce(0) { $0 + $1.remaining }
+        return ["ok": true, "runId": .string(runId), "status": .string(run.status), "startedAt": .string(run.startedAt),
+                "expiresAt": .string(run.expiresAt), "factor": .number(run.factor),
+                "remainingApplications": .number(Double(remaining))]
+    }
+
+    private func boostedAnswer(_ body: [String: RawJSON]) throws -> FunctionResponse {
+        if demo == .upload, Self.isOffline { throw BackendFailure.unreachable }
+        let action = Self.text(body["action"]) ?? "?"
+        log("fn \(BoostedRunConfig.function) action=\(action) requestId=\(Self.text(body["requestId"]) ?? "-") runId=\(Self.text(body["runId"]) ?? "-")")
+        switch action {
+        case "startEffects":
+            guard let requestId = Self.text(body["requestId"]) else { return Self.rejection("invalid_request", retryable: false, status: 400) }
+            if let known = effectAttempts[requestId] { return FunctionResponse(status: 200, body: ["ok": true, "effects": known]) }
+            var effects: [String: RawJSON] = [:]
+            for (effect, remaining) in effectBoosts where remaining > 0 {
+                effectBoosts[effect] = remaining - 1
+                effects[effect] = .number(RewardCodes.runEffectFactor)
+            }
+            guard !effects.isEmpty else { return Self.rejection("unavailable", retryable: false, status: 400) }
+            effectAttempts[requestId] = .object(effects)
+            return FunctionResponse(status: 200, body: ["ok": true, "effects": .object(effects)])
+        case "start":
+            guard let requestId = Self.text(body["requestId"]), Self.text(body["mode"]) == BoostedRunConfig.mode else {
+                return Self.rejection("invalid_request", retryable: false, status: 400)
+            }
+            if let runId = boostRequests[requestId], let run = boostRuns[runId] {
+                return FunctionResponse(status: 200, body: runAnswer(runId, run))
+            }
+            if boostRuns.values.contains(where: { $0.status == "active" }) {
+                return Self.rejection("conflict", retryable: false, status: 400)
+            }
+            guard let index = boosts.firstIndex(where: { $0.remaining > 0 }) else {
+                return Self.rejection("unavailable", retryable: false, status: 400)
+            }
+            boosts[index].remaining -= 1
+            let runId = UUID().uuidString.lowercased()
+            let run = DemoBoostRun(worldId: Self.text(body["worldId"]) ?? Worlds.defaultWorldId, startedAt: Self.isoNow(), expiresAt: Self.isoNow(offsetMs: Self.runLifetimeMs),
+                                   factor: boosts[index].factor, status: "active")
+            boostRequests[requestId] = runId
+            boostRuns[runId] = run
+            return FunctionResponse(status: 200, body: runAnswer(runId, run))
+        case "abandon":
+            guard let runId = Self.text(body["runId"]), var run = boostRuns[runId] else {
+                return Self.rejection("unavailable", retryable: false, status: 400)
+            }
+            if run.status == "active" { run.status = "abandoned" }
+            boostRuns[runId] = run
+            return FunctionResponse(status: 200, body: ["ok": true, "runId": .string(runId), "status": .string(run.status)])
+        case "finish":
+            return finishAnswer(body)
+        default:
+            return Self.rejection("invalid_request", retryable: false, status: 400)
+        }
+    }
+
+    /// Wie `finish_boosted_run_internal`: erst der normale Lauf
+    /// (`submit_progress_event`), dann der Aufschlag (`reward_apply_bonus_xp`).
+    /// Die Grund-XP rechnet die Vorfuehrung schlicht aus den Relikten.
+    private func finishAnswer(_ body: [String: RawJSON]) -> FunctionResponse {
+        guard let runId = Self.text(body["runId"]), var run = boostRuns[runId] else {
+            return Self.rejection("unavailable", retryable: false, status: 400)
+        }
+        var fingerprintFields = body
+        fingerprintFields["action"] = nil
+        let fingerprint = (try? RawJSON.object(fingerprintFields).stringified()) ?? ""
+        if run.status == "settled" {
+            guard run.fingerprint == fingerprint else { return Self.rejection("conflict", retryable: false, status: 400) }
+            return FunctionResponse(status: 200, body: ["ok": true, "runId": .string(runId), "status": "settled",
+                                                        "baseXp": .number(Double(run.baseXp)),
+                                                        "bonusXp": .number(Double(run.bonusXp))])
+        }
+        guard run.status == "active" else { return Self.rejection("unavailable", retryable: false, status: 400) }
+        var collected = RarityCounts()
+        if case .object(let counts)? = body["collected"] {
+            for rarity in RarityId.allCases { collected[rarity] = Self.int(counts[rarity.rawValue]) }
+        }
+        let baseXp = Int(Rarities.all.reduce(0.0) { $0 + $1.xp * Double(collected[$1.id]) }.rounded())
+        let bonusXp = Swift.max(0, Int((Double(baseXp) * run.factor).rounded()) - baseXp)
+        let stats = RunStats(
+            worldId: run.worldId, score: Self.int(body["score"]), bestCombo: Self.int(body["bestCombo"]),
+            bestMultiplier: 1, collected: collected, totalCollected: RarityId.allCases.reduce(0) { $0 + collected[$1] },
+            missed: 0, xpGained: baseXp, durationMs: Double(Self.int(body["durationMs"])))
+        _ = ProgressionSystem.applyRun(stats, to: &server)
+        _ = ProgressionSystem.applyDailyBonus(coins: 0, xp: Double(bonusXp), to: &server)
+        run.status = "settled"
+        run.fingerprint = fingerprint
+        run.baseXp = baseXp
+        run.bonusXp = bonusXp
+        boostRuns[runId] = run
+        return FunctionResponse(status: 200, body: ["ok": true, "runId": .string(runId), "status": "settled",
+                                                    "baseXp": .number(Double(baseXp)), "bonusXp": .number(Double(bonusXp))])
     }
 }
 #endif

@@ -24,12 +24,28 @@ final class SoundPlayer {
 
     private init() {}
 
+    /// Nur im Debug-Build: `ISIHUNT_MUTE=1` legt gar keine Audio-Engine an.
+    ///
+    /// Warum: Im Simulator bricht AudioToolbox die App per `abort()` ab, wenn
+    /// der Audio-Dienst nicht rechtzeitig antwortet (`_ReportRPCTimeout` aus
+    /// `engine.mainMixerNode` in `build()`). Das ist kein werfbarer Fehler und
+    /// laesst sich hier nicht abfangen; am 2026-12-16 riss es zehn
+    /// UI-Testlaeufe (0.1.453) beim Rundenstart ab. Die Tests brauchen keinen
+    /// Ton, also fassen sie den Audio-Pfad gar nicht erst an.
+    private static let mutedByEnvironment: Bool = {
+        #if DEBUG
+            ProcessInfo.processInfo.environment["ISIHUNT_MUTE"] == "1"
+        #else
+            false
+        #endif
+    }()
+
     /// Vor dem Countdown: Puffer laden, Stimmen verkabeln, Motor starten.
     /// `SaveData.soundEnabled` gilt fuer die ganze Runde - umgeschaltet wird
     /// erst mit den Einstellungen (Phase 3).
     func prepare(enabled: Bool) {
-        self.enabled = enabled
-        guard enabled else {
+        self.enabled = enabled && !Self.mutedByEnvironment
+        guard self.enabled else {
             suspend()
             return
         }

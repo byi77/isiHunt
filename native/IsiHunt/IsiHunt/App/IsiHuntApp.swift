@@ -13,6 +13,7 @@ struct IsiHuntApp: App {
                 .environmentObject(model)
                 .environmentObject(account)
                 .environmentObject(model.duel)
+                .environmentObject(model.boosts)
                 .task {
                     // Beide leben so lange wie die App; ein Kreis aus den
                     // zwei Rueckrufen wird nie abgebaut werden muessen.
@@ -22,6 +23,7 @@ struct IsiHuntApp: App {
                     account.onLocalProfileCleared = { model.endlessRecord.clear() }
                     model.onMenuReturn = { account.menuReturned() }
                     model.account = account
+                    model.boosts.account = account
                     await account.start()
                 }
         }
@@ -44,6 +46,8 @@ enum Screen {
     case menu
     case run(RunSetup, id: UUID)
     case result(RunSummary)
+    /// XP-Bonusrunde gespielt - die Seite bucht sie und zeigt dann das Ergebnis.
+    case boostedResult(BoostedRunOutcome)
     case challengeResult(ChallengeSummary)
     /// Online-Duell ausserhalb der Runde: Lobby, Talentphase, Warten,
     /// Ergebnis, Rematch - ein Bildschirm, der der Phase der Session folgt.
@@ -72,6 +76,8 @@ final class AppModel: ObservableObject {
     /// Online-Duell (Phase 5b) - teilt sich `challenge` mit Bot und Tageslauf,
     /// wie im Web das eine Modul `ChallengeSystem.ts`.
     let duel = OnlineDuelModel()
+    /// Laufeffekte und XP-Bonusrunden der Solo-Jagd.
+    let boosts = RunBoostModel()
     /// Rueckkehr ins Menue - das Konto prueft dort Sitzung und Abgleich.
     var onMenuReturn: (() -> Void)?
     /// Upload, Bestwert und Bot-Match. Schwach: Das Konto lebt ohnehin so
@@ -83,9 +89,41 @@ final class AppModel: ObservableObject {
         duel.onPhaseChange = { [weak self] old, new in self?.duelPhaseChanged(from: old, to: new) }
     }
 
+    /// WorldInfoScene.ts `startMode('jagd')`: Angemeldet holt der Start
+    /// zuerst die Laufeffekte (`startEffects`); ohne Konto oder Server ist es
+    /// ein normaler Lauf. Scheitert der Effektstart, bleibt bzw. geht es ins
+    /// Menue, und die Zeile unter der Jagd sagt warum.
     func startRun(worldId: String) {
+        let boosts = boosts
+        Task {
+            switch await boosts.prepareSolo(worldId: worldId) {
+            case .success(let boost):
+                launchSolo(worldId: worldId, boost: boost)
+            case .failure:
+                if case .menu = screen { return }
+                backToMenu()
+            }
+        }
+    }
+
+    /// WorldInfoScene.ts `startBoostedMode`: Bonusrunde samt Laufeffekten.
+    func startBoostedRun(worldId: String) {
+        let boosts = boosts
+        Task {
+            guard let boost = await boosts.prepareBoosted(worldId: worldId) else { return }
+            launchSolo(worldId: worldId, boost: boost)
+        }
+    }
+
+    private func launchSolo(worldId: String, boost: RunBoost?) {
+        boosts.clearStatus()
+        account?.boostNotice = nil
         save = SaveSystem.shared.load()
-        screen = .run(RunSetup.solo(worldId: worldId, save: save), id: UUID())
+        screen = .run(RunSetup.solo(worldId: worldId, save: save, boost: boost), id: UUID())
+    }
+
+    func showBoostedResult(_ outcome: BoostedRunOutcome) {
+        screen = .boostedResult(outcome)
     }
 
     func showResult(_ summary: RunSummary) {
@@ -248,7 +286,10 @@ final class AppModel: ObservableObject {
         save = SaveSystem.shared.load()
     }
 
-    func backToMenu() {
+    /// - Parameter notice: Satz fuer die Zeile unter der Jagd (GameScene.ts
+    ///   `startError`).
+    func backToMenu(notice: String? = nil) {
+        if let notice { boosts.show(notice) }
         SoundPlayer.shared.suspend()
         save = SaveSystem.shared.load()
         screen = .menu
@@ -293,6 +334,8 @@ struct RootView: View {
                 RunView(setup: setup).id(id)
             case let .result(summary):
                 ResultView(summary: summary)
+            case let .boostedResult(outcome):
+                BoostedResultView(outcome: outcome)
             case let .challengeResult(summary):
                 ChallengeResultView(summary: summary)
             case .onlineDuel:

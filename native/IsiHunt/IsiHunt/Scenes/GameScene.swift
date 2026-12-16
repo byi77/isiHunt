@@ -8,6 +8,8 @@ protocol GameSceneDelegate: AnyObject {
     func runResumed()
     func runFinished(_ outcome: RunOutcome)
     func runAborted()
+    /// Der Bonusstart liess sich am Ende des Countdowns nicht sichern.
+    func runStartRefused()
 }
 
 /// Die Simulation eines Runs - Port von `src/scenes/GameScene.ts`. Solo,
@@ -235,6 +237,19 @@ final class GameScene: SKScene, SKSceneLocating {
     /// GameScene.ts `startRun`: Spawns, Timer und Wertung beginnen erst jetzt.
     private func startRun() {
         guard phase == .countdown else { return }
+        // GameScene.ts `startRun`: Laufeffekte werden erst jetzt verbraucht.
+        // Scheitert das (Konto gewechselt, Ablage nicht loeschbar), laeuft
+        // die Runde nicht ohne gesicherten Bonus los.
+        if let boost = setup.boost, !boost.mayStart(worldId: setup.world.id) {
+            phase = .ended
+            clearPendingCollectibles()
+            // Anders als das Web: Die Bonusrunde wird abgemeldet, statt bis
+            // zur Serverfrist aktiv zu bleiben und jeden neuen Start mit
+            // `conflict` abzuweisen.
+            boost.abandonRun()
+            runDelegate?.runStartRefused()
+            return
+        }
         phase = .running
         spawner.reset()
         announceCarriedSeries()
@@ -379,6 +394,9 @@ final class GameScene: SKScene, SKSceneLocating {
         // Vor `ended`: Der Gegner soll den Ausstieg sofort sehen, nicht erst
         // nach der Stille-Frist als "offline" (GameScene.ts `abortRun`).
         setup.onlineSession?.setLocalActivity(.left)
+        // GameScene.ts `abortRun`: Die Bonusrunde ist verbraucht, auch bei
+        // Abbruch - der Server erfaehrt es sofort.
+        setup.boost?.abandonRun()
         phase = .ended
         clearPendingCollectibles()
         runPaused = false

@@ -431,6 +431,21 @@ Punkte. Im Ergebnis bündelt ein eigener Level-Up-Moment Stufe, XP-Restwert,
 Level-Coins, neue Talentpunkte und unmittelbare Freischaltungen; das nächste
 Ziel folgt direkt darunter.
 
+**Bonusrunden und Laufeffekte (aus Belohnungscodes).** Ein Code kann zwei
+Arten von Rechten gutschreiben, beide bucht und verwaltet allein der Server:
+
+- **XP-Bonusrunde:** Im Hauptmenü erscheint unter JAGD ein eigener Knopf mit
+  Faktor und Restanzahl, sobald ein Recht vorliegt. Der Start verbraucht eine
+  Bonusrunde – auch bei Abbruch. Am Ende bucht der Server XP und Fortschritt
+  genau einmal; die Ergebnisseite zeigt Grund- und Bonus-XP.
+- **Laufeffekte:** +30 % Tempo, Magnet (Reichweite und Sog) oder
+  Combo-Zeitfenster für eine begrenzte Zahl von Solo-Jagden. Sie werden bei
+  jedem Jagd-Start eines angemeldeten Spielers geholt und erst am Ende des
+  Countdowns verbraucht.
+
+Beides gilt nur für die Solo-Jagd, nie für Tageslauf, Endlos oder Duelle.
+Faktoren und Anzahl kommen aus der Codekampagne, nicht aus `balance-data.json`.
+
 ### 7.2 Talente
 
 Dauerhafte Upgrades. Die elf Talente sind unabhängige, mit Talentpunkten
