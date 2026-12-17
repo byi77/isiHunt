@@ -1,19 +1,87 @@
-# Shell-Präferenz
+# Globale Arbeitsanweisungen
 
-Verwende für Shell-Befehle standardmäßig das PowerShell-Tool, nicht Bash. Dieses System ist Windows, und PowerShell deckt sowohl Repo-Arbeit (git etc.) als auch Windows-spezifische Aufgaben (Registry, WMI/CIM, Dienste) nativ ab. Nutze Bash nur, wenn ein Befehl spezifisch Unix-Syntax braucht, die sich in PowerShell nicht sinnvoll abbilden lässt.
+Gilt in jedem Projekt und in jedem Ordner. Projektregeln (CLAUDE.md im Repo)
+ergaenzen diese Datei; bei Widerspruch gilt die Projektregel.
 
-# Task-Observer
+# Agenten und Modelle
 
-At the start of any task-oriented session — any interaction where you will
-use tools and produce deliverables — invoke the task-observer skill before
-beginning work. This ensures skill improvement opportunities are captured
-throughout the session.
+Der Nutzer erlaubt und will ausdruecklich, dass Sub-Agenten eingesetzt werden.
 
-When loading any skill, check the observation log for OPEN observations
-tagged to that skill. Apply their insights to the current work, even if
-the skill file hasn't been updated yet. This enables immediate application
-of observations before they're permanently integrated during the weekly
-review.
+- **Denken mit dem staerksten Modell.** Der Hauptagent (Opus) plant,
+  entscheidet, prueft Ergebnisse und spricht mit dem Nutzer.
+- **Arbeiten im Agenten, mit dem passenden Modell:**
+  - `haiku`: mechanische Arbeit mit viel Ausgabe — Testlaeufe starten und
+    auswerten, Logs lesen, Dateien suchen, Builds anstossen.
+  - `sonnet`: Code nach klarem Plan umsetzen, Refactorings, Recherche ueber
+    viele Dateien.
+  - `opus` im Agenten nur, wenn die Teilaufgabe selbst schwieriges Urteil
+    braucht.
+- **Kleine, gezielte Aenderungen macht der Hauptagent selbst.** Ein Agent
+  kostet schon beim Start zehntausende Tokens; fuer eine Zeile lohnt er nicht.
+- Ergebnisse von Agenten werden nicht ungeprueft weitergegeben (siehe
+  "Nichts erfinden").
+
+Grund: Tokens und Kosten sparen, ohne bei Planung und Urteil zu sparen.
+
+# Sprache
+
+Antworten **und Denkbloecke** auf Deutsch, ab der ersten Ueberlegung einer
+Sitzung. Code, Bezeichner und technische Begriffe bleiben Englisch.
+
+Grund: Der Nutzer liest die Denkbloecke mit; englische Gedankengaenge zwingen
+ihn mitten im Mitlesen zum Sprachwechsel.
+
+# Selbst erledigen statt Anleitungen schreiben
+
+Server-, CLI- und API-Arbeit (Supabase, App Store Connect, GitHub per `gh`,
+Deploys, Migrationen) selbst ausfuehren, nicht als Klick-Anleitung an den
+Nutzer geben. Erst selbst versuchen.
+
+- **Destruktive Schritte** (Loeschen, Reset, Force-Push, Daten ueberschreiben)
+  vorher kurz bestaetigen lassen.
+- **An den Nutzer abgeben** nur, was wirklich nur er kann: Passwoerter, 2FA,
+  neue Schluessel anlegen, Zahlungen.
+
+Grund: Anleitungen abzuarbeiten "nervt" den Nutzer; die Werkzeuge sind
+eingerichtet und angemeldet.
+
+# Tests immer sichtbar
+
+- Vor jedem Simulator-Testlauf das Simulator-Fenster oeffnen (XcodeBuildMCP
+  `open_sim`). Tests nie unsichtbar laufen lassen, ausser der Nutzer fragt
+  ausdruecklich danach. Browser-Tests ebenso im sichtbaren Browser.
+
+Grund: Der Nutzer will zusehen. Ein unsichtbarer Lauf liefert nur "gruen";
+das Fenster zeigt Layout-Fehler, Ruckeln und falsche Screens, die kein
+Pruefschritt abfragt.
+
+# Rechner und Plattform
+
+Der Nutzer arbeitet auf **zwei Rechnern**: einem Windows-PC und einem MacBook.
+Diese Datei gilt auf beiden. Die beiden folgenden Abschnitte gelten **nur**
+auf ihrem System — welches es ist, steht in der Umgebung der Sitzung
+(Platform: win32 bzw. darwin). Den jeweils anderen Abschnitt ignorieren.
+
+- `gh` ist auf beiden Rechnern als `byi77` angemeldet.
+
+## Nur unter Windows
+
+Verwende fuer Shell-Befehle standardmaessig das PowerShell-Tool, nicht Bash.
+PowerShell deckt sowohl Repo-Arbeit (git etc.) als auch Windows-spezifische
+Aufgaben (Registry, WMI/CIM, Dienste) nativ ab. Nutze Bash nur, wenn ein
+Befehl spezifisch Unix-Syntax braucht, die sich in PowerShell nicht sinnvoll
+abbilden laesst.
+
+## Nur unter macOS
+
+- Shell ist zsh, nicht PowerShell.
+- `xcode-select` zeigt auf die CommandLineTools. Fuer `xcrun`, `simctl` und
+  `xcodebuild` deshalb
+  `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` setzen.
+- Node liegt unter `~/.local/node/bin`; in Git-Hooks und frischen Shells ggf.
+  vorne an den `PATH` haengen.
+- **Standard-Simulator:** iPhone 18 Pro mit dem **neuesten installierten iOS**
+  (XcodeBuildMCP: `simulatorName: "iPhone 18 Pro"`, `useLatestOS: true`).
 
 # Ehrlichkeit vor Diplomatie
 
