@@ -67,13 +67,17 @@ public enum ProfileRules {
     /// Die Sitzung, wie `update_profile_identity` sie auf dem Server
     /// hinterlaesst: `user_metadata.alias` und der Teil der Adresse vor dem
     /// `@` werden der kleingeschriebene Name, die Domain bleibt. Eine Adresse
-    /// ohne `@` laesst der Server stehen - hier ebenso.
+    /// ohne `@` laesst der Server stehen - hier ebenso. Ab Phase 2.78 gilt das
+    /// nur fuer Name+PIN-Konten: Eine Apple- oder Google-Adresse ist kein
+    /// Login und bleibt.
     public static func renamedSession(_ session: AccountSession, name: String) -> AccountSession {
+        guard session.isPinAccount else { return session }
         let alias = name.lowercased()
         var email = session.email
         if let current = session.email, let at = current.firstIndex(of: "@") {
             email = alias + current[at...]
         }
-        return AccountSession(userId: session.userId, metadataAlias: alias, email: email, expiresAt: session.expiresAt)
+        return AccountSession(userId: session.userId, metadataAlias: alias, email: email, expiresAt: session.expiresAt,
+                              providers: session.providers, appleUserId: session.appleUserId)
     }
 }

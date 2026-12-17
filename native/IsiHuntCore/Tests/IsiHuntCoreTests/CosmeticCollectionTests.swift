@@ -151,8 +151,18 @@ struct CosmeticFixtureTests {
             let color = entry["shipColor"].string
             let ownedColors = entry["ownedShipColors"].strings
             #expect(Shop.shipTint(shipColor: color, ownedShipColors: ownedColors, worldAccent: 0x123456) == UInt32(entry["tint"].int))
-            #expect(Shop.shipHullTint(shipColor: color, ownedShipColors: ownedColors) == UInt32(entry["hull"].int))
+            #expect(Shop.shipHullTint(shipColor: color, ownedShipColors: ownedColors)
+                    == ArenaRename.hullTint(color: color, ownedShipColors: ownedColors, UInt32(entry["hull"].int)))
         }
+    }
+
+    @Test("Standard hat einen eigenen Rumpfton, verschieden von Schnee")
+    func defaultHullDiffersFromSnow() {
+        let standard = Shop.shipHullTint(shipColor: Shop.defaultShipColor, ownedShipColors: [Shop.defaultShipColor])
+        let snow = Shop.shipHullTint(shipColor: "snow", ownedShipColors: ["snow"])
+        #expect(standard != snow)
+        // Nicht gekaufte Farbe faellt auf denselben Ton zurueck wie Standard.
+        #expect(Shop.shipHullTint(shipColor: "ruby", ownedShipColors: []) == standard)
     }
 
     @Test("zwei Auren-Namen stehen in TypeScript als Mojibake, hier korrekt")

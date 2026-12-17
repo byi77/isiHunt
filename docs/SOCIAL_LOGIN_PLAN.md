@@ -1,7 +1,15 @@
 # Plan: Registrierung und Anmeldung mit Apple-ID und Google-Konto — Entwurf 2026-12-17
 
 Stand: Repo-Version 0.1.456 (`main`, `356305e`), dazu nicht committete
-Änderungen (Phase 2.76/2.77). **Nichts umgesetzt, kein Code.** Jede Aussage
+Änderungen (Phase 2.76/2.77).
+
+> **Stand 2026-12-17: Schritte 1–8 umgesetzt** (ADR-0053; Entscheidungen
+> E1 behalten, E2/E3 Google **mit** SDK, E4–E9 wie empfohlen). Abweichungen:
+> „Skip nonce check“ bleibt aus (Nonce-Vergleich gilt für beide Anbieter),
+> Löschen vor Widerruf, kein Trennen. Offen: Einrichtung durch den Nutzer
+> (Abschnitt 6), Migration 2.78 einspielen, echter Test auf dem Gerät.
+
+Ursprünglicher Entwurf: Jede Aussage
 über den Code hat einen Beleg (Pfad:Zeile); Aussagen über Apple, Google und
 Supabase sind mit Quellen belegt (Abschnitt 9). Was nicht geprüft wurde,
 steht in Abschnitt 8.

@@ -69,6 +69,21 @@ enum AccountDemo: String, CaseIterable {
     /// nur einmal. Nur die Mindestdauer seit dem Start (60 s Wanduhr) prueft
     /// die Vorfuehrung nicht: Der Zeitraffer der UI-Tests waere sonst zu schnell.
     case boost
+    /// Abgemeldet, Anmeldeseite mit Apple und Google. Apple liefert ein
+    /// Schein-Token fuer ein neues Konto ohne Profil - es folgt der
+    /// Namensschritt. "Alex" ist dort schon vergeben.
+    case appleNew
+    /// Wie `appleNew`, aber das Konto hat schon ein Profil ("Nina") - nach
+    /// Apple geht es direkt ins Menue.
+    case appleExisting
+    /// Abgemeldet; das Google-Blatt wird geschlossen, ohne anzumelden.
+    case googleCancel
+    /// Angemeldet als "nina" mit Name und PIN; Optionen -> Konto verbindet
+    /// Apple (Schein-Token) mit demselben Konto.
+    case linkApple
+    /// Angemeldet ueber Apple (Profil "Nina"); "Konto loeschen" holt einen
+    /// Schein-Code und loescht ueber `delete-account` samt Widerruf.
+    case appleDelete
 
     static let argument = "-IsiHuntAccountDemo"
 
@@ -84,11 +99,18 @@ enum AccountDemo: String, CaseIterable {
         switch self {
         case .wrongPin, .offline, .nameTaken: (alias: "Nina", pin: "000000")
         case .signUp, .signIn, .signedIn, .upload, .adminDelete, .rename, .renameTaken, .renameOffline,
-             .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin, .boost: nil
+             .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin, .boost,
+             .appleNew, .appleExisting, .googleCancel, .linkApple, .appleDelete: nil
         }
     }
 
     var startsInSignUp: Bool { self == .signUp || self == .nameTaken }
+
+    /// Die Name+PIN-Vorfuehrungen zeigen gleich das Formular - sie stammen
+    /// aus der Zeit, als es die einzige Anmeldung war.
+    var startsInPinForm: Bool {
+        [.signUp, .signIn, .wrongPin, .nameTaken, .offline].contains(self)
+    }
 }
 
 actor DebugAccountBackend: AccountBackend {
@@ -124,6 +146,11 @@ actor DebugAccountBackend: AccountBackend {
     /// `DebugLeaderboardBackend` den eigenen Eintrag unter "Heute", wie
     /// `get_daily_leaderboard` aus `profile_progress_events` (Phase 2.76).
     private var dailyBoardRuns: [(day: String, worldId: String, score: Int, combo: Int, at: String)] = []
+    /// Liegt "auf dem Server" ein Profil? Nur `appleNew` beginnt ohne.
+    private var hasProfile: Bool
+
+    private static let demoUserId = "00000000-0000-4000-8000-000000000001"
+    private static let appleUserId = "00000000-0000-4000-8000-0000000000a1"
 
     private struct DemoBoostRun {
         let worldId: String
@@ -139,11 +166,17 @@ actor DebugAccountBackend: AccountBackend {
     init(demo: AccountDemo) {
         self.demo = demo
         let signedIn: Set<AccountDemo> = [.signedIn, .upload, .adminDelete, .rename, .renameTaken, .renameOffline,
-                                          .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin, .boost]
-        stored = signedIn.contains(demo)
-            ? AccountSession(userId: "00000000-0000-4000-8000-000000000001", metadataAlias: "nina",
-                             email: "nina@demo.invalid", expiresAt: Date().timeIntervalSince1970 + 3_600)
-            : nil
+                                          .codeOk, .codeInvalid, .codeUsed, .codeOffline, .admin, .boost, .linkApple]
+        let expires = Date().timeIntervalSince1970 + 3_600
+        if signedIn.contains(demo) {
+            stored = AccountSession(userId: Self.demoUserId, metadataAlias: "nina", email: "nina@demo.invalid",
+                                    expiresAt: expires, providers: [SocialLoginConfig.pinProviderName])
+        } else if demo == .appleDelete {
+            stored = Self.socialSession(.apple)
+        } else {
+            stored = nil
+        }
+        hasProfile = demo != .appleNew
         var profile = SaveData()
         profile.playerName = "Nina"
         profile.level = 12
@@ -155,6 +188,35 @@ actor DebugAccountBackend: AccountBackend {
             boosts = [(factor: 1.5, remaining: 2)]
             effectBoosts = ["speed": 3]
         }
+    }
+
+    /// Wie ein Apple/Google-Konto nach `signInWithIdToken`: kein Alias, die
+    /// Adresse des Anbieters (bei Apple eine Weiterleitungsadresse).
+    private static func socialSession(_ provider: SocialProvider) -> AccountSession {
+        AccountSession(userId: appleUserId, metadataAlias: nil,
+                       email: provider == .apple ? "x7k2p9q4@privaterelay.appleid.com" : "nina@gmail.invalid",
+                       expiresAt: Date().timeIntervalSince1970 + 3_600, providers: [provider.supabaseName],
+                       appleUserId: provider == .apple ? "001234.demo.0001" : nil)
+    }
+
+    func signInWithIdToken(_ credential: SocialCredential) async throws -> AccountSession {
+        await pause()
+        log("idToken \(credential.provider.rawValue) nonce=\(credential.rawNonce == nil ? "-" : "gesetzt")")
+        let session = Self.socialSession(credential.provider)
+        stored = session
+        return session
+    }
+
+    func linkIdentity(_ credential: SocialCredential) async throws -> AccountSession {
+        await pause()
+        log("link \(credential.provider.rawValue)")
+        guard let current = stored else { throw BackendFailure.missingSession }
+        let linked = AccountSession(
+            userId: current.userId, metadataAlias: current.metadataAlias, email: current.email,
+            expiresAt: current.expiresAt, providers: current.providers + [credential.provider.supabaseName],
+            appleUserId: credential.provider == .apple ? "001234.demo.0001" : current.appleUserId)
+        stored = linked
+        return linked
     }
 
     private func pause() async {
@@ -239,7 +301,16 @@ actor DebugAccountBackend: AccountBackend {
         }
         log("\(function) " + rendered.joined(separator: " "))
         switch function {
-        case "get_profile_progress", "initialize_profile_progress":
+        case "get_profile_progress":
+            return hasProfile ? try profileRow() : .array([])
+        case "initialize_profile_progress":
+            // Wie Phase 2.34: ein frisches Profil mit dem gewaehlten Namen.
+            if !hasProfile {
+                var fresh = SaveData()
+                fresh.playerName = Self.text(params["p_data"]?["playerName"]) ?? ""
+                server = fresh
+                hasProfile = true
+            }
             return try profileRow()
         case "submit_progress_event", "submit_endless_round":
             // Wie der Server: dieselbe Ereignis-ID bucht nur einmal.
@@ -308,15 +379,13 @@ actor DebugAccountBackend: AccountBackend {
             // Profil weg, die Sitzung endet erst mit `signOut` des Clients.
             await pause()
             if demo == .adminDelete { throw BackendFailure.rejected("Admin-Konten werden nicht in der App geloescht") }
-            server = SaveData()
-            bookedEvents = [:]
-            bookedMatches = []
-            loginBonusDay = nil
+            resetServer()
             return .bool(true)
         case "is_player_name_available":
             // Wie Phase 2.34: der eigene Name ist frei, fremde je nach Vorfuehrung.
             await pause()
             let name = Self.text(params["p_player_name"]) ?? ""
+            if demo == .appleNew { return .bool(name.lowercased() != "alex") }
             return .bool(demo != .renameTaken || name.lowercased() == server.playerName.lowercased())
         case "update_profile_identity":
             // Wie Phase 2.34: Anzeigename, Profilstand und Login-Alias in einem.
@@ -342,6 +411,14 @@ actor DebugAccountBackend: AccountBackend {
         default:
             throw BackendFailure.rejected("Demo kennt \(function) nicht")
         }
+    }
+
+    private func resetServer() {
+        server = SaveData()
+        hasProfile = false
+        bookedEvents = [:]
+        bookedMatches = []
+        loginBonusDay = nil
     }
 
     private func recordDailyBoardRun(_ run: RunStats) {
@@ -449,6 +526,15 @@ actor DebugAccountBackend: AccountBackend {
     func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
         await pause()
         if name == AdminConfig.campaignFunction { return campaignAnswer(body) }
+        if name == SocialLoginConfig.deleteFunction {
+            // Wie `delete-account`: loeschen, dann Apple-Token widerrufen.
+            log("fn \(name) code=\(Self.text(body["appleAuthorizationCode"]) == nil ? "fehlt" : "gesetzt")")
+            guard Self.text(body["appleAuthorizationCode"]) != nil else {
+                return Self.rejection("invalid_request", retryable: false, status: 400)
+            }
+            resetServer()
+            return FunctionResponse(status: 200, body: ["ok": true, "revoked": true])
+        }
         if name == BoostedRunConfig.function { return try boostedAnswer(body) }
         let code = Self.text(body["code"]) ?? ""
         let requestId = Self.text(body["requestId"]) ?? ""

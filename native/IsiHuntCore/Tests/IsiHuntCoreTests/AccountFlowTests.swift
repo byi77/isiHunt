@@ -394,6 +394,25 @@ actor FakeServer: AccountBackend {
     /// Antwort auf Tabellenabfragen; `nil` heisst Funkloch.
     private var selectResult: RawJSON?
     func setSelectResult(_ raw: RawJSON?) { selectResult = raw }
+    /// Antwort auf `signInWithIdToken`/`linkIdentity`; Fehler statt Sitzung.
+    private var socialSession: Result<AccountSession, BackendFailure> = .failure(.unreachable)
+    private var linkResult: Result<AccountSession, BackendFailure> = .failure(.unreachable)
+    func setSocialSession(_ result: Result<AccountSession, BackendFailure>) { socialSession = result }
+    func setLinkResult(_ result: Result<AccountSession, BackendFailure>) { linkResult = result }
+
+    func signInWithIdToken(_ credential: SocialCredential) async throws -> AccountSession {
+        log.append("idToken \(credential.provider.rawValue) \(credential.idToken) nonce=\(credential.rawNonce ?? "-")")
+        let session = try socialSession.get()
+        stored = session
+        return session
+    }
+
+    func linkIdentity(_ credential: SocialCredential) async throws -> AccountSession {
+        log.append("link \(credential.provider.rawValue) \(credential.idToken)")
+        let session = try linkResult.get()
+        stored = session
+        return session
+    }
 
     private func session(for email: String) -> AccountSession {
         let name = String(email.split(separator: "@").first ?? "")

@@ -42,4 +42,13 @@ enum AccountStyle {
 
     // Optionen: Kontozeile
     static let accountNameSize: Double = 17
+
+    // Apple und Google (SOCIAL_LOGIN_PLAN.md)
+    /// Hoeher als Googles 40 pt: Apple verlangt, dass sein Knopf nicht
+    /// kleiner wirkt als andere Anmeldeknoepfe (HIG), und 44 pt ist die
+    /// kleinste Tippflaeche.
+    static let socialButtonHeight: Double = 44
+    static let socialButtonCornerRadius: Double = 12
+    /// Platz ueber der Karte des Namensschritts - dort schwebt das Schiff.
+    static let nameStepTopSpace: Double = 120
 }

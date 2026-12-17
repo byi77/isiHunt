@@ -311,6 +311,30 @@ Gegenprobe mit `verify_anon_access.sql` am selben Tag: nur noch
 `get_public_leaderboard`, `get_endless_leaderboard`, `get_duel_leaderboard`
 und `get_server_time`, keine Tabellenrechte, keine Regeln.
 
+## Anmeldung mit Apple und Google (Phase 2.78) — noch nicht eingespielt
+
+`phase_2_78_social_login.sql` (ADR-0053): `update_profile_identity` schreibt
+beim Umbenennen Anmeldeadresse und Alias nur noch bei Name+PIN-Konten um
+(gesetztes Passwort oder `email`-Identität). Ohne diese Bedingung würde ein
+Umbenennen die Apple- oder Google-Adresse eines Kontos überschreiben. Die
+Selbstprüfung bricht ab, wenn ein Konto mit `user_metadata.alias` die
+Bedingung verfehlt, und prüft, ob `auth.identities` beim Löschen eines
+Nutzers kaskadierend mitgeht. Strukturmarker bleibt **72**. Einspielen vor dem
+ersten Build mit Apple/Google-Anmeldung; ältere Builds sind nicht betroffen.
+Nie gegen eine Datenbank gelaufen.
+
+Dazu die Edge-Funktion `functions/delete-account` (`index.ts`, `apple.ts`):
+Sie tauscht einen frischen Apple-Autorisierungscode, löscht das Konto mit der
+Sitzung des Nutzers über `delete_own_account()` und widerruft danach den
+Apple-Zugang. Secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`
+(Inhalt der .p8), `APPLE_CLIENT_ID` (Bundle-ID). Fehlen sie, wird trotzdem
+gelöscht, nur ohne Widerruf. `index.ts` ist weder mit Deno gelaufen noch
+typgeprüft; `apple.ts` lief gegen einen nachgebauten Apple-Server unter Node.
+
+Im Dashboard außerdem: Provider Apple (Client ID = Bundle-ID) und Google
+(Web-Client-ID + Secret, Client IDs: Web-ID, dann iOS-ID; „Skip nonce check“
+aus), „Allow manual linking“ an.
+
 ## Einmalige Aufräumskripte
 
 Nicht Teil der Reihenfolge, nur bei Bedarf und bewusst:

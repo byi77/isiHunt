@@ -262,6 +262,25 @@ public final class AccountFlow: @unchecked Sendable {
     /// gehen zuerst hoch. Danach fuehrt der Server - uebernommen wird immer,
     /// wie im Web beim Erststart.
     private func loadProfileAfterLogin(session: AccountSession, alias: String) async -> Result<SignedIn, AccountFailure> {
+        switch await loadProfile(session: session, createWithName: alias) {
+        case .success(.loaded(let signedIn)): .success(signedIn)
+        // Mit Namen legt der Server immer an; ein leeres Ergebnis bleibt wie
+        // bisher beim lokalen Stand.
+        case .success(.missing): .success(SignedIn(session: session, save: saveSystem.load()))
+        case .failure(let failure): .failure(failure)
+        }
+    }
+
+    /// Ergebnis von `loadProfile`.
+    enum ProfileLoad: Sendable, Equatable {
+        case loaded(SignedIn)
+        /// Kein Profil auf dem Server, und angelegt werden sollte keins.
+        case missing
+    }
+
+    /// - Parameter name: `nil` legt kein Profil an (Apple/Google vor dem
+    ///   Namensschritt) - der Name kommt dann vom Spieler, nicht vom Login.
+    func loadProfile(session: AccountSession, createWithName name: String?) async -> Result<ProfileLoad, AccountFailure> {
         let previousAccount = outbox.activeAccountId
         let localBelongsToAccount = saveSystem.load().cloudId == session.userId
         outbox.activeAccountId = session.userId
@@ -273,14 +292,14 @@ public final class AccountFlow: @unchecked Sendable {
         var remote: RemoteProfileProgress?
         do {
             remote = try await fetchProfile()
-            if remote == nil {
+            if remote == nil, let name {
                 // Neues Konto: Der Server legt den Stand an und nimmt aus
                 // `p_data` allein den Namen - Fortschritt aus dem Geraet ist
                 // keine vertrauenswuerdige Quelle (CloudSystem.ts).
                 let backend = self.backend
                 let raw = try await call {
                     try await backend.rpc("initialize_profile_progress", params: [
-                        "p_data": .object(["playerName": .string(alias)]),
+                        "p_data": .object(["playerName": .string(name)]),
                         "p_total_xp": .number(0),
                     ])
                 }
@@ -291,13 +310,19 @@ public final class AccountFlow: @unchecked Sendable {
             return .failure(Self.failure(for: error))
         }
 
-        var adopted = saveSystem.load()
-        if let remote {
-            if !localBelongsToAccount { saveSystem.clearLocalProfile() }
-            adopted = saveSystem.adoptRemote(
-                remote.data, cloudId: session.userId, resetDetected: false, cloudUpdatedAt: remote.updatedAt)
+        guard let remote else {
+            if name == nil {
+                // Ohne Profil gibt es nichts hochzuladen - und die Outbox eines
+                // vorher angemeldeten Kontos gehoert nicht diesem.
+                outbox.activeAccountId = nil
+                return .success(.missing)
+            }
+            return .success(.loaded(SignedIn(session: session, save: saveSystem.load())))
         }
-        return .success(SignedIn(session: session, save: adopted))
+        if !localBelongsToAccount { saveSystem.clearLocalProfile() }
+        let adopted = saveSystem.adoptRemote(
+            remote.data, cloudId: session.userId, resetDetected: false, cloudUpdatedAt: remote.updatedAt)
+        return .success(.loaded(SignedIn(session: session, save: adopted)))
     }
 
     // MARK: Abgleich beim Start (MenuScene.checkCloudSave)
@@ -414,24 +439,59 @@ public final class AccountFlow: @unchecked Sendable {
     public func deleteAccount(session: AccountSession, confirmation: String,
                               online: Bool) async -> Result<Void, AccountFailure>
     {
-        guard AccountRules.deletionConfirmed(confirmation, alias: session.alias) else {
+        await deleteAccount(session: session, confirmation: confirmation, online: online,
+                            appleAuthorizationCode: nil).map { _ in () }
+    }
+
+    /// Der Name, den die Loeschung verlangt - derselbe, den die App zeigt.
+    public func confirmationName(session: AccountSession) -> String? {
+        AccountRules.displayName(profileName: saveSystem.load().playerName, session: session)
+    }
+
+    /// - Parameter appleAuthorizationCode: frisch vom Apple-Blatt geholt, wenn
+    ///   das Konto mit Apple verbunden ist. Dann loescht die Edge-Funktion
+    ///   `delete-account` und widerruft danach das Apple-Token (TN3194); der
+    ///   Schluessel dafuer darf nie in die App. Ohne Code wie bisher direkt
+    ///   `delete_own_account`.
+    public func deleteAccount(session: AccountSession, confirmation: String, online: Bool,
+                              appleAuthorizationCode: String?) async -> Result<AccountDeletion, AccountFailure>
+    {
+        guard AccountRules.deletionConfirmed(confirmation, alias: confirmationName(session: session)) else {
             return .failure(AccountFailure(.validation, AccountText.deleteNameMismatch))
         }
         guard online else { return .failure(AccountFailure(.offline, AccountText.deleteOffline)) }
 
         let backend = self.backend
-        let answer: RawJSON
-        do {
-            answer = try await withDeadline(ms: deleteTimeoutMs) {
-                try await backend.rpc("delete_own_account", params: [:])
+        let deletion: AccountDeletion
+        if let code = appleAuthorizationCode {
+            let response: FunctionResponse
+            do {
+                response = try await withDeadline(ms: deleteTimeoutMs) {
+                    try await backend.invokeFunction(SocialLoginConfig.deleteFunction,
+                                                     body: ["appleAuthorizationCode": .string(code)])
+                }
+            } catch {
+                return .failure(Self.deletionFailure(for: error))
             }
-        } catch {
-            return .failure(Self.deletionFailure(for: error))
-        }
-        // Nur ein ausdrueckliches `true` gilt als geloescht - eine leere oder
-        // fremde Antwort darf keine lokalen Daten kosten.
-        guard answer == .bool(true) else {
-            return .failure(AccountFailure(.server, AccountText.invalidResponse))
+            switch Self.deletionAnswer(response) {
+            case .failure(let failure): return .failure(failure)
+            case .success(let value): deletion = value
+            }
+        } else {
+            let answer: RawJSON
+            do {
+                answer = try await withDeadline(ms: deleteTimeoutMs) {
+                    try await backend.rpc("delete_own_account", params: [:])
+                }
+            } catch {
+                return .failure(Self.deletionFailure(for: error))
+            }
+            // Nur ein ausdrueckliches `true` gilt als geloescht - eine leere oder
+            // fremde Antwort darf keine lokalen Daten kosten.
+            guard answer == .bool(true) else {
+                return .failure(AccountFailure(.server, AccountText.invalidResponse))
+            }
+            deletion = AccountDeletion(appleRevoked: nil)
         }
 
         outbox.activeAccountId = nil
@@ -441,7 +501,26 @@ public final class AccountFlow: @unchecked Sendable {
         // uebergeht 401/403/404 - die Antwort fuer ein geloeschtes Konto. Ein
         // Netzfehler hier aendert nichts mehr: Das Konto ist schon weg.
         _ = try? await call { try await backend.signOut() }
-        return .success(())
+        return .success(deletion)
+    }
+
+    /// Antwort von `delete-account` nach Allowlist (ADR-0047): Nur ein
+    /// ausdrueckliches `ok: true` gilt als geloescht. Unbekanntes laesst lokal
+    /// alles stehen - ein zweiter Versuch ist gefahrlos, weil
+    /// `delete_own_account` wiederholbar ist.
+    static func deletionAnswer(_ response: FunctionResponse) -> Result<AccountDeletion, AccountFailure> {
+        let ok = response.body?["ok"]
+        if response.isSuccess, ok == .bool(true) {
+            return .success(AccountDeletion(appleRevoked: response.body?["revoked"] == .bool(true)))
+        }
+        switch response.body?["code"]?.stringValue {
+        case "admin_blocked": return .failure(AccountFailure(.rejected, AccountText.deleteAdminBlocked))
+        case "unauthorized": return .failure(AccountFailure(.session, AccountText.sessionLost))
+        default:
+            // Auch eine Absage mit unbekanntem Code: Ob die Datenbank schon
+            // geloescht hat, sagt sie nicht sicher.
+            return .failure(AccountFailure(.server, AccountText.deleteTimeout))
+        }
     }
 
     /// Wie `failure(for:)`, aber mit Saetzen, die sagen, ob geloescht wurde.

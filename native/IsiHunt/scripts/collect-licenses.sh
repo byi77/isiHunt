@@ -17,7 +17,7 @@ OUT="$HERE/IsiHunt/Resources/Licenses.txt"
     echo
     for dir in "$CHECKOUTS"/*; do
         name="$(basename "$dir")"
-        version="$(node -e "const p=JSON.parse(require('fs').readFileSync('$RESOLVED','utf8')).pins.find(x=>x.identity==='$name');process.stdout.write(p?p.state.version||p.state.revision:'')")"
+        version="$(node -e "const p=JSON.parse(require('fs').readFileSync('$RESOLVED','utf8')).pins.find(x=>x.identity==='$name'.toLowerCase());process.stdout.write(p?p.state.version||p.state.revision:'')")"
         echo "========================================"
         echo "$name $version"
         echo "========================================"

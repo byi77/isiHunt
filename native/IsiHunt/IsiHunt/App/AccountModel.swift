@@ -9,6 +9,9 @@ enum AccountPhase: Equatable {
     /// Keine gueltige Sitzung - Konto-Bildschirm statt Menue (ADR-0026).
     case signedOut
     case signedIn(AccountSession)
+    /// Apple/Google ohne Profil: Erst der gewaehlte Spielername legt es an
+    /// (SOCIAL_LOGIN_PLAN.md Schritt 3). Ohne Profil kein Spiel (ADR-0026).
+    case needsPlayerName(AccountSession)
 }
 
 enum AccountMode: Equatable {
@@ -56,6 +59,13 @@ final class AccountModel: ObservableObject {
     /// Ein offline gewaehlter Name wurde beim Abgleich endgueltig abgelehnt -
     /// die Profilseite sagt es einmal.
     @Published private(set) var pendingNameNotice: String?
+    /// Name und PIN sind nachrangig (E1): Das Formular erscheint erst nach
+    /// dem Link "Mit Name und PIN".
+    @Published private(set) var showsPinForm = false
+    /// Zeile unter dem Namensschritt.
+    @Published private(set) var nameStatus: AccountStatus?
+    /// Zeile unter "Anmelden mit" in Optionen -> Konto.
+    @Published private(set) var linkStatus: AccountStatus?
 
     /// Wird nach jeder Uebernahme vom Server gerufen - das Menue zeigt dann
     /// den neuen Stand.
@@ -96,6 +106,9 @@ final class AccountModel: ObservableObject {
     private var uploadRetryAttempt = 0
     private var uploadRetryTask: Task<Void, Never>?
     private let outbox = ProgressOutbox.shared
+    /// Apple- und Google-Blatt - in der Vorfuehrung Schein-Blaetter.
+    private let social: SocialCredentialProvider
+    private var revokeObserver: NSObjectProtocol?
     #if DEBUG
     private let demo = AccountDemo.current
     /// Die Vorfuehrung sendet ihre Eingabe nur einmal ab - nicht nach jedem
@@ -106,6 +119,15 @@ final class AccountModel: ObservableObject {
     init() {
         let backend: AccountBackend?
         let readBackend: LeaderboardBackend?
+        #if DEBUG
+        if let demo = AccountDemo.current {
+            social = DebugSocialSignIn(demo: demo)
+        } else {
+            social = SystemSocialSignIn()
+        }
+        #else
+        social = SystemSocialSignIn()
+        #endif
         #if DEBUG
         if let demo = AccountDemo.current {
             backend = DebugAccountBackend(demo: demo)
@@ -164,9 +186,16 @@ final class AccountModel: ObservableObject {
     /// Vorpruefung fuer Bonusrunden und Laufeffekte (`NetworkMonitor`).
     var isOnline: Bool { network.online }
 
+    /// Der Name, unter dem das Konto erscheint und den die Loeschung
+    /// verlangt: der Spielername, bei Name+PIN notfalls der Login-Alias. Bei
+    /// Apple waere der Alias der Teil einer Weiterleitungsadresse.
     var signedInAlias: String? {
-        if case .signedIn(let session) = phase { return session.alias }
-        return nil
+        guard case .signedIn(let session) = phase else { return nil }
+        return AccountRules.displayName(profileName: SaveSystem.shared.load().playerName, session: session)
+    }
+
+    func isAvailable(_ provider: SocialProvider) -> Bool {
+        flow != nil && social.isAvailable(provider)
     }
 
     private static func nowMs() -> Double { Date().timeIntervalSince1970 * 1_000 }
@@ -182,13 +211,19 @@ final class AccountModel: ObservableObject {
             status = AccountStatus(text: AccountText.notConfigured, tone: .warning)
             return
         }
-        if let session = await flow.startupSession(online: network.online) {
+        switch await flow.resolveStartup(online: network.online) {
+        case .signedIn(let session):
             phase = .signedIn(session)
             refreshSyncStatus()
             resendPendingBoostFinish()
             pullIfDue(force: false)
-        } else {
+            watchAppleCredential(session)
+        case .needsPlayerName(let session):
+            nameStatus = nil
+            phase = .needsPlayerName(session)
+        case .signedOut(let failure):
             showSignedOut()
+            if let failure { status = AccountStatus(text: failure.message, tone: .warning) }
         }
     }
 
@@ -200,8 +235,12 @@ final class AccountModel: ObservableObject {
         pendingNameNotice = nil
         rewardStatus = nil
         rewardReceipt = nil
+        nameStatus = nil
+        linkStatus = nil
+        showsPinForm = false
         #if DEBUG
         if let demo {
+            showsPinForm = demo.startsInPinForm
             mode = demo.startsInSignUp ? .signUp : .signIn
             if let input = demo.autoSubmit, !demoSubmitted {
                 demoSubmitted = true
@@ -219,7 +258,128 @@ final class AccountModel: ObservableObject {
 
     /// Hinweis unter dem Formular, solange nichts anderes zu sagen ist.
     var hint: AccountStatus {
-        status ?? AccountStatus(text: mode == .signUp ? AccountText.signUpHint : AccountText.signInHint, tone: .hint)
+        if let status { return status }
+        if !showsPinForm { return AccountStatus(text: SocialLoginText.hint, tone: .hint) }
+        return AccountStatus(text: mode == .signUp ? AccountText.signUpHint : AccountText.signInHint, tone: .hint)
+    }
+
+    /// Link "Mit Name und PIN" bzw. zurueck zu Apple und Google.
+    func showPinForm(_ visible: Bool) {
+        guard !busy else { return }
+        showsPinForm = visible
+        status = nil
+    }
+
+    // MARK: Apple und Google (SOCIAL_LOGIN_PLAN.md Schritt 3/4)
+
+    func signIn(with provider: SocialProvider) async {
+        guard !busy, let flow else { return }
+        busy = true
+        status = nil
+        let credential: SocialCredential
+        do {
+            credential = try await social.credential(for: provider)
+        } catch {
+            busy = false
+            let failure = (error as? SocialAuthFailure) ?? .failed(error.localizedDescription)
+            if let shown = AccountFlow.failure(for: failure, provider: provider) {
+                status = AccountStatus(text: shown.message, tone: .warning)
+            }
+            return
+        }
+        status = AccountStatus(text: SocialLoginText.checking(provider), tone: .working)
+        let result = await flow.signIn(with: credential, online: network.online)
+        busy = false
+        switch result {
+        case .success(.signedIn(let signedIn)):
+            finish(.success(signedIn))
+        case .success(.needsPlayerName(let session)):
+            status = nil
+            nameStatus = nil
+            phase = .needsPlayerName(session)
+        case .failure(let failure):
+            status = AccountStatus(text: failure.message, tone: .warning)
+        }
+    }
+
+    /// Namensschritt: Profil mit diesem Namen anlegen, dann ins Menue.
+    func choosePlayerName(_ name: String) async {
+        guard !busy, let flow, case .needsPlayerName(let session) = phase else { return }
+        busy = true
+        nameStatus = AccountStatus(text: SocialLoginText.nameChecking, tone: .working)
+        let result = await flow.choosePlayerName(session: session, name: name, online: network.online)
+        busy = false
+        switch result {
+        case .success(let signedIn):
+            nameStatus = nil
+            finish(.success(signedIn))
+        case .failure(let failure):
+            nameStatus = AccountStatus(text: failure.message, tone: .warning)
+        }
+    }
+
+    /// Namensschritt abgebrochen (E9): abmelden, zurueck zur Anmeldung.
+    func cancelPlayerName() async {
+        guard !busy, let flow, case .needsPlayerName = phase else { return }
+        busy = true
+        await flow.abandonPlayerName()
+        busy = false
+        showSignedOut()
+    }
+
+    /// Optionen -> Konto: Apple oder Google mit diesem Konto verbinden.
+    func link(_ provider: SocialProvider) async {
+        guard !busy, let flow, case .signedIn(let session) = phase else { return }
+        busy = true
+        linkStatus = nil
+        let credential: SocialCredential
+        do {
+            credential = try await social.credential(for: provider)
+        } catch {
+            busy = false
+            let failure = (error as? SocialAuthFailure) ?? .failed(error.localizedDescription)
+            if let shown = AccountFlow.failure(for: failure, provider: provider) {
+                linkStatus = AccountStatus(text: shown.message, tone: .warning)
+            }
+            return
+        }
+        linkStatus = AccountStatus(text: SocialLoginText.linking(provider), tone: .working)
+        let result = await flow.link(credential, session: session, online: network.online)
+        busy = false
+        switch result {
+        case .success(let linked):
+            phase = .signedIn(linked)
+            linkStatus = AccountStatus(text: SocialLoginText.linked(provider), tone: .hint)
+            watchAppleCredential(linked)
+        case .failure(let failure):
+            linkStatus = AccountStatus(text: failure.message, tone: .warning)
+        }
+    }
+
+    /// TN3194: Entfernt der Spieler die App unter "Anmelden mit Apple", endet
+    /// die Sitzung. Beim Start einmal gefragt, danach per Mitteilung.
+    private func watchAppleCredential(_ session: AccountSession) {
+        guard let appleUserId = session.appleUserId else { return }
+        #if DEBUG
+        // Die Vorfuehrung hat keine echte Apple-Kennung.
+        if demo != nil { return }
+        #endif
+        if revokeObserver == nil {
+            revokeObserver = NotificationCenter.default.addObserver(
+                forName: AppleCredentialWatch.revokedNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in await self?.appleCredentialRevoked() }
+            }
+        }
+        Task {
+            if await AppleCredentialWatch.isRevoked(appleUserId: appleUserId) { await appleCredentialRevoked() }
+        }
+    }
+
+    private func appleCredentialRevoked() async {
+        guard case .signedIn(let session) = phase, session.isLinked(to: .apple), !session.isPinAccount else { return }
+        await signOut()
+        if case .signedOut = phase { status = AccountStatus(text: SocialLoginText.appleRevoked, tone: .warning) }
     }
 
     func switchMode(_ next: AccountMode) {
@@ -255,6 +415,7 @@ final class AccountModel: ObservableObject {
             lastPullAt = Self.nowMs()
             onSaveChanged?()
             refreshSyncStatus()
+            watchAppleCredential(signedIn.session)
         case .failure(let failure):
             status = AccountStatus(text: failure.message, tone: .warning)
         }
@@ -677,10 +838,31 @@ final class AccountModel: ObservableObject {
         // gleich loescht, soll nicht noch gebucht werden.
         cancelRetry()
         cancelUploadRetry()
-        let result = await flow.deleteAccount(session: session, confirmation: confirmation, online: network.online)
+        // Mit Apple verbunden: vorher eine frische Bestaetigung holen - ihr
+        // einmaliger Code erlaubt dem Server den Widerruf (TN3194, E6).
+        var appleCode: String?
+        if session.isLinked(to: .apple) {
+            do {
+                appleCode = try await social.credential(for: .apple).authorizationCode
+            } catch {
+                busy = false
+                let failure = (error as? SocialAuthFailure) ?? .failed(error.localizedDescription)
+                deleteError = failure == .canceled ? SocialLoginText.deleteAppleCanceled
+                    : AccountFlow.failure(for: failure, provider: .apple)?.message
+                refreshSyncStatus()
+                return false
+            }
+            guard appleCode != nil else {
+                busy = false
+                deleteError = SocialLoginText.failed(.apple, detail: "kein Autorisierungscode")
+                return false
+            }
+        }
+        let result = await flow.deleteAccount(session: session, confirmation: confirmation, online: network.online,
+                                              appleAuthorizationCode: appleCode)
         busy = false
         switch result {
-        case .success:
+        case .success(let deletion):
             rewardCodes?.clearAll(account: session.userId)
             boostedRuns?.clearAll(account: session.userId)
             pullFailure = nil
@@ -690,7 +872,9 @@ final class AccountModel: ObservableObject {
             showSignedOut()
             // Nach `showSignedOut`, das den Status leert: Der Konto-Bildschirm
             // bestaetigt, was passiert ist.
-            status = AccountStatus(text: AccountText.deleteDone, tone: .hint)
+            status = deletion.appleRevoked == false
+                ? AccountStatus(text: SocialLoginText.deleteRevokeFailed, tone: .warning)
+                : AccountStatus(text: AccountText.deleteDone, tone: .hint)
             onLocalProfileCleared?()
             onSaveChanged?()
             return true

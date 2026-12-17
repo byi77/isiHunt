@@ -1,3 +1,4 @@
+import GoogleSignIn
 import IsiHuntCore
 import SwiftUI
 
@@ -19,6 +20,9 @@ struct IsiHuntApp: App {
                 .environmentObject(model.reminders)
                 .environmentObject(model.duel)
                 .environmentObject(model.boosts)
+                // Rueckkehr aus dem Google-Blatt (umgekehrte Client-ID als
+                // URL-Schema, generate-backend-config.sh).
+                .onOpenURL { url in _ = GIDSignIn.sharedInstance.handle(url) }
                 .task {
                     // Beide leben so lange wie die App; ein Kreis aus den
                     // zwei Rueckrufen wird nie abgebaut werden muessen.
@@ -340,6 +344,10 @@ struct RootView: View {
                 // Seit ADR-0026 wird nur angemeldet gespielt: kein Weg ins
                 // Menue an diesem Bildschirm vorbei.
                 AccountView()
+                    .transition(.opacity)
+            case .needsPlayerName:
+                // Apple/Google ohne Profil: erst der Spielername.
+                PlayerNameStepView()
                     .transition(.opacity)
             case .signedIn:
                 gameScreen

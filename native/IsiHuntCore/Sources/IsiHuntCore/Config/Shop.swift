@@ -89,7 +89,8 @@ public enum Shop {
     public static let colors: [ShipColorDef] = [
         // Die ID "world" bleibt, der Server prueft sie (phase_2_12). Der Name
         // folgt der Arena (ADR-0052): Es gibt keine Weltfarbe mehr, die die
-        // Farbe tragen koennte - in der App ist sie der helle Grundrumpf.
+        // Farbe tragen koennte - in der App ist sie der stahlgraue Grundrumpf
+        // (`defaultHullTint`).
         ShipColorDef(id: "world", name: "Standard", referenceCost: 0, color: nil),
         ShipColorDef(id: "gold", name: "Gold", referenceCost: 200, color: 0xFFD479),
         ShipColorDef(id: "ember", name: "Glut", referenceCost: 300, color: 0xFF7A3C),
@@ -203,12 +204,15 @@ public enum Shop {
         return color(shipColor).color ?? worldAccent
     }
 
-    /// Rumpffarbe: "Standard" bleibt weiss, weil eine gruene Figur auf
-    /// gruenem Grund im Gewuehl kaum zu sehen ist.
+    /// Rumpffarbe: "Standard" traegt einen eigenen Stahlton. Weiss sah genau
+    /// aus wie die gekaufte Farbe "Schnee" (Kauf ohne sichtbaren Unterschied),
+    /// und ein Arena-Tuerkis verschwamm vor dem tuerkisen Polarlicht.
     public static func shipHullTint(shipColor: String, ownedShipColors: [String]) -> UInt32 {
-        guard ownedShipColors.contains(shipColor) else { return whiteTint }
-        return color(shipColor).color ?? whiteTint
+        guard ownedShipColors.contains(shipColor) else { return defaultHullTint }
+        return color(shipColor).color ?? defaultHullTint
     }
 
-    private static let whiteTint: UInt32 = 0xFFFFFF
+    /// Stahlgrau: hell genug fuer den dunklen Grund, deutlich dunkler als
+    /// Schnee (0xFFFFFF) und Platin (0xE6F0FF), heller als Onyx (0x3A3F52).
+    public static let defaultHullTint: UInt32 = 0x9FB0C4
 }

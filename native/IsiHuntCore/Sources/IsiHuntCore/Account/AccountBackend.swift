@@ -10,17 +10,38 @@ public struct AccountSession: Sendable, Equatable {
     public let email: String?
     /// Ablauf des Zugangstokens in Sekunden seit 1970.
     public let expiresAt: Double
+    /// Anmeldewege des Kontos (`app_metadata.providers`): `email` fuer Name
+    /// und PIN, dazu `apple`/`google`. Leer, wenn die Sitzung es nicht
+    /// verraet - dann gilt das Konto wie bisher als Name+PIN-Konto.
+    public let providers: [String]
+    /// Kennung bei Apple (`sub`) - fuer `getCredentialState` beim Start.
+    public let appleUserId: String?
 
-    public init(userId: String, metadataAlias: String?, email: String?, expiresAt: Double) {
+    public init(userId: String, metadataAlias: String?, email: String?, expiresAt: Double,
+                providers: [String] = [], appleUserId: String? = nil)
+    {
         self.userId = userId
         self.metadataAlias = metadataAlias
         self.email = email
         self.expiresAt = expiresAt
+        self.providers = providers
+        self.appleUserId = appleUserId
     }
 
-    /// Sichtbarer Name des Kontos (TS `currentAlias`).
+    /// Sichtbarer Name des Kontos (TS `currentAlias`). Nur fuer Name+PIN
+    /// aussagekraeftig: Bei Apple waere es der Teil einer Weiterleitungsadresse.
+    /// Angezeigt wird deshalb der Profilname (`AccountRules.displayName`).
     public var alias: String? {
         AccountRules.displayAlias(metadataAlias: metadataAlias, email: email)
+    }
+
+    /// Meldet sich mit Name und PIN an - nur dann ist die Adresse der Login.
+    public var isPinAccount: Bool {
+        providers.isEmpty || providers.contains(SocialLoginConfig.pinProviderName)
+    }
+
+    public func isLinked(to provider: SocialProvider) -> Bool {
+        providers.contains(provider.supabaseName)
     }
 }
 
@@ -61,6 +82,12 @@ public protocol AccountBackend: Sendable {
     /// ausgibt - etwa bei eingeschalteter E-Mail-Bestaetigung.
     func signUp(email: String, password: String, metadataAlias: String) async throws -> AccountSession?
     func signOut() async throws
+    /// Anmeldung mit dem Identitaetstoken von Apple oder Google
+    /// (`signInWithIdToken`). Legt das Supabase-Konto bei Bedarf an.
+    func signInWithIdToken(_ credential: SocialCredential) async throws -> AccountSession
+    /// Verbindet die Identitaet mit dem angemeldeten Konto
+    /// (`linkIdentityWithIdToken`) - die `auth.users.id` bleibt.
+    func linkIdentity(_ credential: SocialCredential) async throws -> AccountSession
     /// Aufruf einer Postgres-Funktion mit der Sitzung des Nutzers.
     func rpc(_ function: String, params: [String: RawJSON]) async throws -> RawJSON
     /// Erneuert die Sitzung jetzt, auch wenn sie noch gilt - damit Name und
@@ -123,6 +150,15 @@ extension AccountBackend {
     /// Nachgebaute Server ohne Edge-Funktionen (aeltere Testfakes): Der
     /// Aufruf kommt nie an - das ist wiederholbar, nie "abgelehnt".
     public func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        throw BackendFailure.notConfigured
+    }
+
+    /// Nachgebaute Server ohne Apple/Google: Die Anmeldung kommt nie an.
+    public func signInWithIdToken(_ credential: SocialCredential) async throws -> AccountSession {
+        throw BackendFailure.notConfigured
+    }
+
+    public func linkIdentity(_ credential: SocialCredential) async throws -> AccountSession {
         throw BackendFailure.notConfigured
     }
 

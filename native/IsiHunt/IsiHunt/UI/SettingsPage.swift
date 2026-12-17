@@ -63,6 +63,7 @@ struct SettingsPage: View {
                         }
                         section("KONTO") {
                             accountRow
+                            connectionsRow
                             AccentButton(title: "Profil \u{00F6}ffnen", icon: "person.crop.circle",
                                          accent: accent, tint: tint, enabled: !account.busy, wide: true,
                                          action: onOpenProfile)
@@ -153,7 +154,8 @@ struct SettingsPage: View {
             }
             if confirmDelete {
                 DeleteAccountDialog(
-                    alias: account.signedInAlias, busy: account.busy, error: account.deleteError, tint: tint,
+                    alias: account.signedInAlias,
+                    appleConfirmation: account.currentSession?.isLinked(to: .apple) ?? false, busy: account.busy, error: account.deleteError, tint: tint,
                     onCancel: { confirmDelete = false },
                     onConfirm: { typed in
                         Task {
@@ -230,6 +232,39 @@ struct SettingsPage: View {
         }
         .frame(minHeight: MenuStyle.minTouchTarget)
         .accessibilityElement(children: .combine)
+    }
+
+    /// "Anmelden mit": welche Wege zu diesem Konto fuehren, und Knoepfe zum
+    /// Verbinden (SOCIAL_LOGIN_PLAN.md Schritt 5). Trennen gibt es bewusst
+    /// nicht: Supabase verlangt zwei Identitaeten, und ein Fehlgriff saehe aus
+    /// wie ein verlorenes Konto.
+    @ViewBuilder
+    private var connectionsRow: some View {
+        if let session = account.currentSession {
+            let names = (session.isPinAccount ? [SocialLoginText.pinName] : [])
+                + SocialProvider.allCases.filter { session.isLinked(to: $0) }.map(\.displayName)
+            VStack(alignment: .leading, spacing: MenuStyle.tightSpacing) {
+                rowLabel(title: SocialLoginText.connectedTitle, detail: names.joined(separator: " \u{00B7} "),
+                         icon: "link", dimmed: false)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("accountConnections")
+                ForEach(SocialProvider.allCases.filter { !session.isLinked(to: $0) && account.isAvailable($0) },
+                        id: \.self) { provider in
+                    AccentButton(title: SocialLoginText.connect(provider),
+                                 icon: provider == .apple ? "apple.logo" : "g.circle.fill",
+                                 accent: accent, tint: tint, enabled: !account.busy, wide: true) {
+                        Task { await account.link(provider) }
+                    }
+                }
+                if let status = account.linkStatus {
+                    Label(status.text, systemImage: status.tone == .warning ? "exclamationmark.triangle.fill"
+                        : status.tone == .working ? "hourglass" : "checkmark.circle.fill")
+                        .font(.system(size: PageStyle.toggleDetailSize, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color(hex: status.tone == .warning ? PaletteHex.gold : PaletteHex.inkDim))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 
     /// ProfileScene.ts: Datensync-Zeile und "N ausstehende Aenderungen".

@@ -225,9 +225,7 @@ struct ShopPage: View {
         switch tab {
         case .colors:
             Circle()
-                .fill(item.color.map { AnyShapeStyle(Color(hex: $0)) }
-                    ?? AnyShapeStyle(AngularGradient(colors: ShopStyle.worldColorWheel.map { Color(hex: $0) },
-                                                     center: .center)))
+                .fill(Color(hex: item.color ?? Shop.defaultHullTint))
                 .overlay(Circle().strokeBorder(.white.opacity(MenuStyle.edgeTopAlpha), lineWidth: MenuStyle.edgeWidth))
                 .frame(width: ShopStyle.tileSwatchSize, height: ShopStyle.tileSwatchSize)
         case .shapes:
@@ -298,7 +296,7 @@ struct ShopPage: View {
                 : "2D-Form aus dem Web: fliegt in der App vorerst als \(ShipLook.fallbackShapeName)."
         case .colors:
             item.color == nil
-                ? "Heller Rumpf ohne eigene Farbe. Der Schein leuchtet bei jeder Farbe in der Arenafarbe."
+                ? "Stahlgrauer Grundrumpf. Der Schein leuchtet bei jeder Farbe in der Arenafarbe."
                 : "F\u{00E4}rbt den Rumpf des Schiffs."
         case .auras:
             item.id == Shop.defaultShipAura

@@ -14,6 +14,13 @@ import Foundation
 enum BackendEnvironment {
     static let url = value(for: "IsiHuntBackendURL")
     static let publishableKey = value(for: "IsiHuntBackendKey")
+    /// iOS-Client-ID von Google (`GOOGLE_IOS_CLIENT_ID` in .env.production).
+    /// `nil`, solange keine eingetragen ist - dann erscheint kein Google-Knopf,
+    /// denn ohne sie bricht das SDK mit einer Ausnahme ab.
+    static let googleClientID: String? = {
+        let id = value(for: "GIDClientID")
+        return id.isEmpty ? nil : id
+    }()
 
     private static func value(for key: String) -> String {
         (Bundle.main.object(forInfoDictionaryKey: key) as? String)?

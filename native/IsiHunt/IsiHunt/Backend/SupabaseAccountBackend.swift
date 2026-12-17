@@ -135,11 +135,30 @@ final class SupabaseAccountBackend: AccountBackend, LeaderboardBackend {
     }
 
     private static func accountSession(_ session: Session) -> AccountSession {
-        AccountSession(
-            userId: session.user.id.uuidString.lowercased(),
-            metadataAlias: session.user.userMetadata["alias"]?.stringValue,
-            email: session.user.email,
-            expiresAt: session.expiresAt
+        let user = session.user
+        // `app_metadata.providers` fuehrt GoTrue selbst; die Identitaeten
+        // stehen nicht in jeder Antwort (etwa nach einer Erneuerung).
+        let listed = user.appMetadata["providers"]?.arrayValue?.compactMap(\.stringValue) ?? []
+        let providers = listed.isEmpty ? (user.identities ?? []).map(\.provider) : listed
+        return AccountSession(
+            userId: user.id.uuidString.lowercased(),
+            metadataAlias: user.userMetadata["alias"]?.stringValue,
+            email: user.email,
+            expiresAt: session.expiresAt,
+            providers: providers,
+            // `id` einer Identitaet ist die Kennung beim Anbieter - bei Apple
+            // der `sub`, den `getCredentialState` erwartet.
+            appleUserId: user.identities?.first { $0.provider == SocialProvider.apple.supabaseName }?.id
+        )
+    }
+
+    private static func openIDCredentials(_ credential: SocialCredential) -> OpenIDConnectCredentials {
+        OpenIDConnectCredentials(
+            provider: credential.provider == .apple ? .apple : .google,
+            idToken: credential.idToken,
+            accessToken: credential.accessToken,
+            // Der Rohwert: GoTrue hasht ihn und vergleicht mit dem Claim.
+            nonce: credential.rawNonce
         )
     }
 
@@ -162,6 +181,18 @@ final class SupabaseAccountBackend: AccountBackend, LeaderboardBackend {
             let response = try await auth.signUp(email: email, password: password,
                                                  data: ["alias": .string(metadataAlias)])
             return response.session.map(Self.accountSession)
+        }
+    }
+
+    func signInWithIdToken(_ credential: SocialCredential) async throws -> AccountSession {
+        try await Self.mapped {
+            Self.accountSession(try await auth.signInWithIdToken(credentials: Self.openIDCredentials(credential)))
+        }
+    }
+
+    func linkIdentity(_ credential: SocialCredential) async throws -> AccountSession {
+        try await Self.mapped {
+            Self.accountSession(try await auth.linkIdentityWithIdToken(credentials: Self.openIDCredentials(credential)))
         }
     }
 

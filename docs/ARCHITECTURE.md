@@ -393,7 +393,8 @@ isiHunt/
 │   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046),
 │   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047),
 │   │                       Leaderboard (Bestenlisten lesen, auch ohne Sitzung; DailyLeaderboardDay: Berlin-Tag der Tagesliste, ADR-0052), Account/Profile + Rename
-│   │                       (Namensaenderung, offline vorgemerkt), Account/RewardCode (Einloesen ueber die
+│   │                       (Namensaenderung, offline vorgemerkt), Account/SocialLogin + AccountSocialFlow (Apple/Google:
+│   │                       Token und Nonce, Namensschritt, Start-Gate, Verbinden; ADR-0053), Account/RewardCode (Einloesen ueber die
 │   │                       Edge-Funktion, Ablage mit fester Request-ID), Account/BoostedRun (XP-Bonusrunde und
 │                       Laufeffekte ueber `boosted-run`, Ablagen je Konto, ADR-0051), Duel (Online-Duell: RPCs, Lobby- und
 │   │                       Raumkanal mit Web-Nutzlasten, OnlineDuelSession als Ablauf, Transport als Protokoll;
@@ -425,7 +426,8 @@ isiHunt/
 │           │                   Konto loeschen ueber delete_own_account (ADR-0048); AppVersion fuer die Versionsanzeige;
 │           │                   OnlineDuelModel (haelt die OnlineDuelSession fuer Lobby, Runde und Ergebnis);
 │           │                   RunBoostModel (Laufeffekte und Bonusrunde einer Jagd, Bonusknopf im Menue, ADR-0051)
-│           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth, PostgREST, Functions),
+│           ├── Backend/        SupabaseAccountBackend (supabase-swift: Auth inkl. signInWithIdToken/linkIdentity,
+│           │                   PostgREST, Functions), App/SocialSignIn (Apple-Blatt, GoogleSignIn 10.1.0, ADR-0053),
 │           │                   SupabaseDuelBackend (Realtime), BackendEnvironment (URL + anon key aus der
 │           │                   Info.plist), NetworkMonitor; nur DEBUG: DebugAccountBackend,
 │           │                   DebugLeaderboardBackend, DebugDuelBackend (simulierte Mitspieler)

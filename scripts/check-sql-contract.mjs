@@ -681,6 +681,52 @@ requireText(
   "to_regprocedure('public.delete_own_account()')",
   'Live-Verifikation Konto-Loeschung',
 );
+/*
+ * Phase 2.78: Anmeldung mit Apple und Google. Umbenennen schreibt die
+ * Adresse nur noch bei Name+PIN-Konten um; Rechte und Marker wie gehabt.
+ * Ob die Bedingung jedes echte Name+PIN-Konto trifft, prueft die
+ * Selbstpruefung der Migration beim Einspielen.
+ */
+const socialLoginMigration = readFileSync(resolve(sqlDir, 'phase_2_78_social_login.sql'), 'utf8');
+requireText(
+  socialLoginMigration,
+  'create or replace function public.update_profile_identity(p_name text)',
+  'Umbenennen neu gefasst Phase 2.78',
+);
+requireText(
+  socialLoginMigration,
+  "coalesce(u.encrypted_password, '') <> ''",
+  'Name+PIN am Passwort erkannt Phase 2.78',
+);
+requireText(
+  socialLoginMigration,
+  "i.provider = 'email'",
+  'Name+PIN an der email-Identitaet erkannt Phase 2.78',
+);
+requireText(
+  socialLoginMigration,
+  'if pin_login and current_email is not null',
+  'Adresse nur bei Name+PIN umschreiben Phase 2.78',
+);
+requireText(
+  socialLoginMigration,
+  'revoke execute on function public.update_profile_identity(text) from public, anon;',
+  'Umbenennen nicht fuer anon Phase 2.78',
+);
+requireText(
+  socialLoginMigration,
+  'grant execute on function public.update_profile_identity(text) to authenticated;',
+  'Umbenennen fuer authenticated Phase 2.78',
+);
+requireText(
+  socialLoginMigration,
+  "u.raw_user_meta_data ? 'alias'",
+  'Selbstpruefung gegen echte Konten Phase 2.78',
+);
+requireText(socialLoginMigration, 'schema_version = 72', 'Migrationsguard Phase 2.78');
+if (/set\s+schema_version/.test(socialLoginMigration)) {
+  failures.push('Phase 2.78: der Strukturmarker bleibt bei 72 (keine Tabellenaenderung)');
+}
 const rewardCodePresetMigration = readFileSync(
   resolve(sqlDir, 'phase_2_63_reward_code_preset_grants.sql'),
   'utf8',

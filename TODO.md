@@ -260,6 +260,12 @@ Required-Reason-APIs (UserDefaults, SystemBootTime). Zu prüfen: IP-Adresse und
 Logs bei Supabase, Manifeste der Swift-Pakete, und die Labels in App Store
 Connect passend dazu eintragen.
 
+Seit ADR-0053 (Anmeldung mit Apple und Google, 2026-12-17) zusätzlich:
+E-Mail-Adresse und Anbieter-Kennung als erhobene Daten, das
+Privacy-Manifest des Pakets GoogleSignIn 10.1.0, und Google als
+Drittanbieter. Die Datenschutzseite (`site/datenschutz.html`) nennt Apple und
+Google bereits.
+
 ### N-11 — EU-Händlerstatus (DSA) entscheiden
 
 - [ ] **In App Store Connect angeben, ob „Händler“ oder nicht.**
@@ -310,7 +316,7 @@ Vorbedingung: N-01 bis N-14 erledigt.
 **Entschieden 2026-12-16: Variante C, Arena mit Stufen und Tagesregel
 (ADR-0052, `docs/ARENA_UMBAU_PLAN.md`).** Schritte 1 (Stufenwahl), 2
 (Tagesregel) und 3 (Tagesaufträge statt Sterne; Migration 2.75 eingespielt 2026-12-17) und 4
-(Tagesbestenliste, Allzeitliste ohne Stufenfilter; Migration 2.76 eingespielt 2026-12-17) und 5 (Aufräumen, 2026-12-17) umgesetzt. Offen: Gerätetest; „Standard“ und „Schnee“ sehen gleich aus.
+(Tagesbestenliste, Allzeitliste ohne Stufenfilter; Migration 2.76 eingespielt 2026-12-17) und 5 (Aufräumen, 2026-12-17) umgesetzt. Offen: Gerätetest. „Standard“ trägt seit 2026-12-17 einen eigenen Stahlton statt Weiß wie „Schnee“.
 
 Befund vom 2026-12-15 (Code gelesen, nicht gespielt):
 

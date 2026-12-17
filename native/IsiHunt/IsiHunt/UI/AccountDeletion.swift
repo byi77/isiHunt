@@ -46,6 +46,8 @@ struct VersionLabel: View {
 /// steht der Grund hier, und nichts auf dem Geraet wurde angefasst.
 struct DeleteAccountDialog: View {
     let alias: String?
+    /// Mit Apple verbunden: vor dem Loeschen kommt das Apple-Blatt (TN3194).
+    var appleConfirmation = false
     let busy: Bool
     let error: String?
     let tint: UInt32
@@ -80,6 +82,12 @@ struct DeleteAccountDialog: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if let alias, !alias.isEmpty {
                     nameField(alias: alias)
+                }
+                if appleConfirmation {
+                    Text(SocialLoginText.deleteAppleHint)
+                        .font(.system(size: PageStyle.toggleDetailSize, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color(hex: PaletteHex.inkDim))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let error {
                     Label(error, systemImage: "exclamationmark.triangle.fill")

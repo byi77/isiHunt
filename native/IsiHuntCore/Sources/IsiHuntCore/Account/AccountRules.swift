@@ -77,6 +77,17 @@ public enum AccountRules {
         return normalizeAlias(input) == normalizeAlias(alias)
     }
 
+    /// Der Name, unter dem das Konto erscheint und den "Konto loeschen"
+    /// verlangt: der Spielername aus dem Profil, sonst (Profil noch nicht
+    /// geladen) der Login-Alias eines Name+PIN-Kontos. Bei Apple/Google gibt
+    /// es keinen sinnvollen Ersatz - die Adresse ist ggf. eine
+    /// Weiterleitungsadresse.
+    public static func displayName(profileName: String, session: AccountSession) -> String? {
+        let name = PlayerName.sanitize(profileName)
+        if !name.isEmpty { return name }
+        return session.isPinAccount ? session.alias : nil
+    }
+
     /// TS `currentAlias`: der in den Metadaten hinterlegte Alias, sonst der
     /// Teil der internen Adresse vor dem `@`.
     public static func displayAlias(metadataAlias: String?, email: String?) -> String? {

@@ -113,6 +113,15 @@ enum ArenaRename {
         id == "world" && name == "Weltfarbe" ? "Standard" : name
     }
 
+    /// Die Referenz kennt fuer Standard und nicht gekaufte Farben den weissen
+    /// Rumpf; seit dem Arena-Aufraeumen traegt Standard einen eigenen Ton.
+    /// Nur dieser Rueckfall wird uebersetzt - eine gekaufte weisse Farbe
+    /// (Schnee) bleibt weiss.
+    static func hullTint(color: String, ownedShipColors: [String], _ reference: UInt32) -> UInt32 {
+        let fallsBack = !ownedShipColors.contains(color) || Shop.color(color).color == nil
+        return fallsBack ? Shop.defaultHullTint : reference
+    }
+
     /// Die Sterne je Welt entfielen mit Schritt 3 (Tagesauftraege). Die
     /// Fixtures nennen sie noch als Erfolge `star_<slug>_<1..3>`; die
     /// Vergleiche lassen genau diese IDs aus.

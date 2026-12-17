@@ -61,6 +61,7 @@ Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
 - [ ] App in App Store Connect, erster Upload (`npm run ios:testflight`), Beta-Pruefung (N-14)
 - [ ] Freigabe durch den Nutzer, TestFlight fuer Familie und Freunde per oeffentlichem Link (N-15)
 - [ ] Phase 6: serverseitige Zeitsperre fuer Endlos-Runden, App Store (N-19)
+- [ ] Anmeldung mit Apple und Google (ADR-0053): im Code fertig (2026-12-17); offen: Einrichtung bei Apple, Google und Supabase, Migration 2.78, Geraetetest
 
 ### Erste Jagd und Weltziele (2026-09-25)
 

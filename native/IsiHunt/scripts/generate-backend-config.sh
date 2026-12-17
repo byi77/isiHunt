@@ -42,9 +42,11 @@ read_value() {
 
 URL_VALUE=""
 KEY_VALUE=""
+GOOGLE_ID=""
 if [ -f "$ENV_FILE" ]; then
     URL_VALUE="$(read_value VITE_SUPABASE_URL)"
     KEY_VALUE="$(read_value VITE_SUPABASE_ANON_KEY)"
+    GOOGLE_ID="$(read_value GOOGLE_IOS_CLIENT_ID)"
 else
     echo "warning: $ENV_FILE fehlt - die App startet ohne Online-Dienst."
 fi
@@ -72,6 +74,31 @@ set_entry() {
 set_entry IsiHuntBackendURL "$URL_VALUE"
 set_entry IsiHuntBackendKey "$KEY_VALUE"
 
+# Google-Anmeldung (SOCIAL_LOGIN_PLAN.md Schritt 4): Das SDK liest die
+# Client-ID als `GIDClientID` und verlangt die umgekehrte Client-ID als
+# URL-Schema - sonst bricht es mit einer Ausnahme ab. Beide entstehen aus
+# einem Wert, damit sie nie auseinanderlaufen. Ohne Wert bleibt beides weg,
+# und die App blendet den Google-Knopf aus.
+"$BUDDY" -c "Delete :GIDClientID" "$PLIST" >/dev/null 2>&1 || true
+"$BUDDY" -c "Delete :CFBundleURLTypes" "$PLIST" >/dev/null 2>&1 || true
+case "$GOOGLE_ID" in
+    "") ;;
+    *.apps.googleusercontent.com)
+        if printf '%s' "$GOOGLE_ID" | grep -q '[^A-Za-z0-9.-]'; then
+            echo "error: GOOGLE_IOS_CLIENT_ID enthaelt unerwartete Zeichen."
+            exit 1
+        fi
+        # 123-abc.apps.googleusercontent.com -> com.googleusercontent.apps.123-abc
+        SCHEME="com.googleusercontent.apps.${GOOGLE_ID%.apps.googleusercontent.com}"
+        "$BUDDY" -c "Add :GIDClientID string $GOOGLE_ID" "$PLIST" >/dev/null
+        "$BUDDY" -c "Add :CFBundleURLTypes array" \
+            -c "Add :CFBundleURLTypes:0 dict" \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" \
+            -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string $SCHEME" "$PLIST" >/dev/null
+        ;;
+    *) echo "error: GOOGLE_IOS_CLIENT_ID muss auf .apps.googleusercontent.com enden."; exit 1 ;;
+esac
+
 mkdir -p "$(dirname "$STAMP")"
 touch "$STAMP"
-echo "note: Backend-Zugang eingetragen (URL gesetzt: $([ -n "$URL_VALUE" ] && echo ja || echo nein), Schluessel gesetzt: $([ -n "$KEY_VALUE" ] && echo ja || echo nein))."
+echo "note: Backend-Zugang eingetragen (URL gesetzt: $([ -n "$URL_VALUE" ] && echo ja || echo nein), Schluessel gesetzt: $([ -n "$KEY_VALUE" ] && echo ja || echo nein), Google-Client-ID gesetzt: $([ -n "$GOOGLE_ID" ] && echo ja || echo nein))."

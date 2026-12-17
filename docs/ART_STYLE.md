@@ -670,7 +670,9 @@ eine dunkle Plattform mit goldener Leuchtkante und einen kleinen Triebwerksschwe
 Manuelles Drehen ersetzt die automatische Shop-Rotation; nur das Schweben bewegt
 sich leicht. Reduzierte Bewegung friert Schweben und Aura auf ihr bestehendes
 Ruhebild ein; manuelles Drehen bleibt möglich. Rumpffarbe und Aura kommen aus
-den vorhandenen Kosmetikdefinitionen. Weltfarbe zeigt einen hellen Rumpf.
+den vorhandenen Kosmetikdefinitionen. „Standard“ (ID `world`) zeigt seit
+17.12.2026 einen stahlgrauen Rumpf (`Shop.defaultHullTint` `#9FB0C4`), vorher
+weiß und damit gleich der gekauften Farbe „Schnee“.
 Native Bedienelemente bleiben mindestens 44 CSS-Pixel hoch; Details scrollen,
 Kauf-/Ausrüstaktion und Rückweg bleiben fest erreichbar.
 

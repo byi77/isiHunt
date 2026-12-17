@@ -9,6 +9,17 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — sign in with Apple and Google (2026-12-17)
+
+- Sign in with Apple and with Google (GoogleSignIn 10.1.0); new players choose their player name in a follow-up step. Name and PIN stays as a secondary option. Existing accounts can connect Apple or Google under Options → Account (ADR-0053).
+- Deleting an Apple-connected account revokes the Apple connection via the new edge function `delete-account`.
+- Migration 2.78: renaming only rewrites the sign-in address for name-and-PIN accounts. Not yet applied.
+- Privacy policy names Apple and Google sign-in.
+
+### Changed — default ship colour (2026-12-17)
+
+- „Standard“ now has its own steel hull tone instead of white, which looked identical to the paid colour „Schnee“.
+
 ### Changed — arena cleanup (2026-12-17)
 
 - One arena backdrop everywhere (menu, run, all result pages, online duel); world colours remain only as stage marker colours. Collection shows stage badges S1–S10 instead of planets.

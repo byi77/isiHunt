@@ -2580,3 +2580,44 @@ weil die eingefrorenen Referenzdaten sie prüfen. Umbenannt sind nur sichtbare
 Texte (Erfolge „Arenakenner“, „Stufenwanderer“; Shop-Farbe „Standard“), die
 IDs bleiben, weil der Server sie prüft. `NextGoalSystem` ist entfernt; die
 Tagesaufträge haben seine Rolle übernommen.
+
+## ADR-0053 — Anmeldung mit Apple und Google, Name+PIN bleibt (17.12.2026)
+
+Status: angenommen durch den Nutzer am 17.12.2026. Plan:
+`docs/SOCIAL_LOGIN_PLAN.md`.
+
+**Kontext.** Bisher gab es nur Name+PIN: Wer die PIN vergisst, verliert das
+Konto, und ein neuer Spieler muss sich etwas ausdenken und merken. Apple und
+Google nehmen beides ab.
+
+**Entscheidung.**
+
+- Anmeldung mit Apple und Google; **Name+PIN bleibt** als nachrangiger Weg
+  (Admin-Konto, Demo-Konto für Apples Review, Spieler ohne Apple-/Google-Konto).
+- **Google mit dem Google-SDK** (GoogleSignIn-iOS, festgelegt auf 10.1.0) für
+  das native Anmeldeblatt. Apple über `AuthenticationServices`, nur der Bereich
+  `.email`; den Namen wählt der Spieler in der App.
+- Beide melden sich per `signInWithIdToken` an. Der Nonce geht gehasht an
+  Apple bzw. Google und roh an Supabase; laut GoTrue-Quelltext vergleicht
+  Supabase für beide Anbieter `sha256(roh)` mit dem Token. Deshalb bleibt
+  „Skip nonce check“ aus.
+- Erste Anmeldung legt **kein** Profil an, sondern führt in einen
+  Namensschritt. Bricht der Spieler ihn ab, wird abgemeldet (E9).
+- Bestehende Konten verbinden freiwillig unter Optionen → Konto
+  (`linkIdentity`, „Allow manual linking“). Kein Trennen: Ein Fehlgriff sähe
+  aus wie ein verlorenes Konto.
+- Gleiche E-Mail bei Apple und Google ergibt ein Konto (Supabase verknüpft
+  automatisch); Name+PIN-Adressen können damit nie kollidieren.
+- Löschen eines Apple-Kontos holt vorher eine frische Apple-Bestätigung; die
+  Edge-Funktion `delete-account` löscht erst und widerruft danach, damit ein
+  abgelehntes Löschen (Admin) die Apple-Verbindung nicht kappt. Apple-Tokens
+  werden nie gespeichert.
+- Migration 2.78: Umbenennen schreibt die Anmeldeadresse nur bei Name+PIN um.
+
+**Folgen.** Die App trägt die Berechtigung „Sign In with Apple“; ein
+Geräte-Build scheitert, bis sie an der App-ID eingeschaltet ist. Der Google-
+Knopf erscheint nur mit `GOOGLE_IOS_CLIENT_ID` in `.env.production`; das
+Build-Skript leitet daraus `GIDClientID` und das URL-Schema ab. Der Demo-Server
+kennt Schein-Anmeldungen für die UI-Tests. Echte Apple- und Google-Anmeldung
+ist nur auf dem Gerät prüfbar; Migration 2.78 und `delete-account` sind nie
+gegen den Server gelaufen. Die Datenschutzerklärung nennt Apple und Google.

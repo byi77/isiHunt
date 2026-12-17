@@ -149,8 +149,9 @@ die Relikte). Erfolge „Arenakenner“ und „Stufenwanderer“ (IDs und
 Bedingungen unverändert), Shop-Farbe `world` heißt „Standard“.
 `NextGoalSystem` samt Tests entfernt. Tageslauf-Seite zeigt die Regel; das
 Menü rechnet „HEUTE“ und die Aufträge beim Tageswechsel und beim Rückkehren
-in die App neu. Offen: „Standard“ und „Schnee“ sehen im Flug gleich aus
-(weißer Rumpf) – Entscheidung steht aus.
+in die App neu. Nachtrag: „Standard“ und „Schnee“ sahen im Flug gleich aus
+(weißer Rumpf); seit 2026-12-17 trägt „Standard“ einen Stahlton
+(`Shop.defaultHullTint`), Türkis wäre vor dem Polarlicht verschwommen.
 
 Ursprünglicher Plan:
 
