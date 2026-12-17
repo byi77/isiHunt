@@ -69,6 +69,7 @@ struct MenuView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: AccountModel
     @EnvironmentObject private var boosts: RunBoostModel
+    @EnvironmentObject private var push: DuelPushModel
     @StateObject private var stage = MenuStage()
     /// Login-Bonus (MenuScene.ts `showLoginBonusPopup`).
     @StateObject private var bonusFeedback = FeedbackModel()
@@ -130,8 +131,23 @@ struct MenuView: View {
                 }
             }
             FeedbackOverlay(model: bonusFeedback, tint: style.deep.bottom)
+            if push.showOptInCard, page == nil {
+                DuelOptInCard(accent: accent, tint: style.deep.bottom, busy: push.busy) { yes in
+                    Task { await push.answerPrompt(yes) }
+                }
+                .transition(.opacity)
+            }
         }
         .animation(.easeInOut(duration: PageStyle.pageFadeSec), value: page)
+        .animation(.easeInOut(duration: PageStyle.pageFadeSec), value: push.showOptInCard)
+        // Nach der Namenswahl bzw. beim ersten Start nach dem Update steht
+        // hier zum ersten Mal ein Konto mit Profil - dann einmal fragen.
+        .task { await push.refresh(accountId: ProgressOutbox.shared.activeAccountId) }
+        // "Annehmen" bzw. Antippen einer Duell-Einladung: direkt in den Kampf.
+        .onChange(of: push.pendingAccept, initial: true) { _, pending in
+            guard pending != nil, let id = push.takePendingAccept() else { return }
+            model.acceptPushInvitation(id)
+        }
         .onChange(of: account.loginBonusClaimed, initial: true) { _, claimed in
             guard claimed else { return }
             account.loginBonusClaimed = false

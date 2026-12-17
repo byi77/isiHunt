@@ -335,6 +335,30 @@ Im Dashboard außerdem: Provider Apple (Client ID = Bundle-ID) und Google
 (Web-Client-ID + Secret, Client IDs: Web-ID, dann iOS-ID; „Skip nonce check“
 aus), „Allow manual linking“ an.
 
+## Duell-Liste und Push-Einladung (Phase 2.79) — noch nicht eingespielt
+
+`phase_2_79_duel_push.sql` (ADR-0054): Tabellen `duel_list_members`
+(Opt-in), `duel_push_devices` (Push-Token mit Umgebung sandbox/production,
+Zeitzone, App-Version) und `duel_push_invitations`; RPCs zum Registrieren und
+Abmelden des Tokens, Opt-in, Zufallsgegner, gezielte Einladung, Annehmen,
+Ablehnen und Status. Die 30-s-Frist steht als `expires_at` auf der Einladung
+und wird gegen die Serveruhr geprüft; `cancel_duel_invitation` lehnt während
+der Frist ab. Grenzen und Nachtruhe stehen in `duel_push_settings()` und
+gleichen `DuelPushConfig.swift` (geprüft von `sql:check`). `anon` bekommt
+nichts. Verlangt Strukturmarker 72 und die Phasen 2.39, 2.55, 2.65; hängt
+nicht an 2.78. Keine Erweiterung nötig (kein `pg_net`). Nie gegen eine
+Datenbank gelaufen.
+
+Dazu die Edge-Funktion `functions/duel-push` (`index.ts`, `apns.ts`): Die App
+des Herausforderers ruft sie mit ihrer Sitzung direkt nach der Einladung;
+`claim_duel_push_delivery` (nur service_role) gibt die Geräte des Empfängers
+höchstens einmal frei, wenn die Einladung diesem Herausforderer gehört und
+offen ist. Versand per APNs mit Token-Auth. Secrets: `APNS_TEAM_ID`,
+`APNS_TOPIC` (Bundle-ID), `APNS_KEY_ID`, `APNS_PRIVATE_KEY` (wahlweise je
+Umgebung `_SANDBOX`/`_PRODUCTION`). Deploy mit Standard-JWT-Prüfung.
+`apns.ts` lief unter Node gegen einen eigenen Schlüssel; `index.ts` und der
+echte Versand (HTTP/2 aus der Edge-Laufzeit) sind ungeprüft.
+
 ## Einmalige Aufräumskripte
 
 Nicht Teil der Reihenfolge, nur bei Bedarf und bewusst:

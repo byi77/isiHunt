@@ -35,7 +35,18 @@ final class FakeDuelServer: @unchecked Sendable {
         var inviter: String
         var target: String
         var status = "pending"
+        /// Nur Push-Einladungen (Phase 2.79) haben eine Frist, die der
+        /// Server hier prueft.
+        var pushExpiresAt: Double?
+        var searchId: String?
     }
+
+    /// Duell-Liste fuer die Push-Einladung: Name -> was der Server weiss.
+    var pushMembers: [String: DuelPushRecipient] = [:]
+    /// Wer wem schon eine Push-Einladung geschickt hat (fuer die Limits).
+    private(set) var pushHistory: [DuelPushSent] = []
+    /// Kalenderzeit der Serveruhr - fuer Nachtruhe und Tageslimits.
+    var pushDate: Date { Date(timeIntervalSince1970: serverNow / 1_000) }
 
     let clock: ManualDuelScheduler
     /// So weit geht die Serveruhr gegenueber den Geraeten vor.
@@ -112,6 +123,8 @@ final class FakeDuelServer: @unchecked Sendable {
                 return index
             }
 
+            if let answer = try handlePush(function, params, caller: caller, reject: reject) { return answer }
+
             switch function {
             case "get_server_time":
                 return .string(Self.iso(serverNow))
@@ -162,6 +175,13 @@ final class FakeDuelServer: @unchecked Sendable {
                 let id = params["p_invitation_id"]!.stringValue!
                 guard var invitation = invitations[id], invitation.status == "pending" else {
                     throw reject("Einladung nicht mehr gueltig")
+                }
+                if let expires = invitation.pushExpiresAt {
+                    if function == "cancel_duel_invitation", serverNow < expires { throw reject(DuelPushRules.Message.stillRunning) }
+                    if function == "accept_duel_invitation", serverNow >= expires {
+                        settlePush(id)
+                        throw reject("Einladung abgelaufen")
+                    }
                 }
                 if function == "decline_duel_invitation" || function == "cancel_duel_invitation" {
                     invitation.status = function == "decline_duel_invitation" ? "declined" : "cancelled"
@@ -325,8 +345,98 @@ final class FakeDuelServer: @unchecked Sendable {
     }
 }
 
+// MARK: - Push-Einladung (Phase 2.79)
+
+extension FakeDuelServer {
+    /// Die Push-RPCs nach Phase 2.79 - so weit, wie die Session-Tests sie
+    /// brauchen. Die Regeln (Liste, Nachtruhe, Limits) kommen aus dem Core,
+    /// damit Test und Demo-Server dieselben pruefen.
+    fileprivate func handlePush(
+        _ function: String, _ params: [String: RawJSON], caller: String, reject: (String, String?) -> Rejection
+    ) throws -> RawJSON? {
+        switch function {
+        case "invite_random_duel_opponent":
+            let search = params["p_search_id"]?.stringValue ?? ""
+            let tried = Set(invitations.values.filter { $0.searchId == search && $0.inviter == caller }.map(\.target))
+            let candidate = pushMembers.values.sorted { $0.name < $1.name }.first { member in
+                member.name != caller && !tried.contains(member.name) && isFree(member.name)
+                    && DuelPushRules.blockReason(recipient: member, inviter: caller, at: pushDate, history: pushHistory) == nil
+            }
+            guard let candidate else { throw reject(DuelPushRules.Message.nobodyAvailable, "P0001") }
+            return createPush(caller: caller, target: candidate, worldId: params["p_world_id"]?.stringValue ?? "", search: search)
+
+        case "invite_duel_player_by_push":
+            let name = params["p_target_player_name"]?.stringValue ?? ""
+            guard let member = pushMembers.values.first(where: { $0.name.lowercased() == name.lowercased() }),
+                isFree(member.name),
+                DuelPushRules.blockReason(recipient: member, inviter: caller, at: pushDate, history: pushHistory) == nil
+            else { throw reject(DuelPushRules.Message.playerUnreachable, "P0001") }
+            return createPush(caller: caller, target: member, worldId: params["p_world_id"]?.stringValue ?? "", search: nil)
+
+        case "get_duel_push_invitation":
+            let id = params["p_invitation_id"]?.stringValue ?? ""
+            guard let invitation = invitations[id], invitation.inviter == caller, invitation.pushExpiresAt != nil else {
+                throw reject("Einladung nicht gefunden", "P0001")
+            }
+            settlePush(id)
+            let settled = invitations[id]!
+            return .object([
+                "status": .string(settled.status), "inviteeName": .string(settled.target),
+                "expiresAtMs": .number(settled.pushExpiresAt!), "serverNowMs": .number(serverNow),
+            ])
+
+        default:
+            return nil
+        }
+    }
+
+    private func isFree(_ name: String) -> Bool {
+        !invitations.values.contains { $0.status == "pending" && $0.target == name }
+            && !rooms.values.contains { room in !room.expired && room.participants.values.contains { $0.name == name } }
+    }
+
+    /// Wie Phase 2.79: immer ein frischer Raum, Frist `answerWindowSeconds`.
+    private func createPush(caller: String, target: DuelPushRecipient, worldId: String, search: String?) -> RawJSON {
+        for (code, room) in rooms where room.participants[0]?.name == caller && room.participants.count == 1 {
+            rooms[code]?.expired = true
+        }
+        var room = Room(code: nextCode(), seed: nextHex(64), worldId: worldId)
+        let hostToken = nextHex(64)
+        room.participants[0] = Participant(token: hostToken, name: caller)
+        rooms[room.code] = room
+        let id = "push-\(nextHex(8))"
+        let expires = serverNow + Double(DuelPushConfig.answerWindowSeconds) * 1_000
+        invitations[id] = Invitation(id: id, code: room.code, inviter: caller, target: target.name,
+                                     pushExpiresAt: expires, searchId: search)
+        let zone = DuelPushRules.timeZone(target.timeZone)
+        pushHistory.append(DuelPushSent(inviter: caller, invitee: target.name,
+                                        recipientDay: DuelPushRules.recipientDay(at: pushDate, timeZone: zone)))
+        return .object([
+            "invitationId": .string(id), "code": .string(room.code), "seed": .string(room.seed),
+            "worldId": .string(worldId), "participantToken": .string(hostToken), "inviterName": .string(caller),
+            "expiresAt": .string(Self.iso(expires)), "inviteeName": .string(target.name),
+            "expiresAtMs": .number(expires), "serverNowMs": .number(serverNow),
+        ])
+    }
+
+    /// Frist abrechnen und den leeren Raum schliessen - wie `get_duel_push_invitation`.
+    func settlePush(_ id: String) {
+        guard let invitation = invitations[id], invitation.status == "pending",
+            let expires = invitation.pushExpiresAt, serverNow >= expires
+        else { return }
+        invitations[id]?.status = "expired"
+        rooms[invitation.code]?.expired = true
+    }
+
+    /// Offene Push-Einladung an `name` - fuer Tests, die das Geraet des
+    /// Eingeladenen nicht nachbauen.
+    func pendingPushInvitation(for name: String) -> String? {
+        invitations.values.first { $0.target == name && $0.status == "pending" && $0.pushExpiresAt != nil }?.id
+    }
+}
+
 /// Die Sicht eines Geraets auf den Server - mit eigenem Funkloch.
-final class FakeDuelClient: DuelBackend, @unchecked Sendable {
+final class FakeDuelClient: DuelBackend, DuelPushBackend, @unchecked Sendable {
     let server: FakeDuelServer
     let name: String
     private let lock = NSLock()
@@ -360,6 +470,12 @@ final class FakeDuelClient: DuelBackend, @unchecked Sendable {
     }
 
     func calls(_ function: String) -> Int { lock.withLock { rpcLog.filter { $0 == function }.count } }
+
+    /// Der Versand per APNs ist hier nur ein Eintrag im Protokoll.
+    func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        lock.withLock { rpcLog.append("fn:\(name)") }
+        return FunctionResponse(status: 200, body: .object(["ok": .bool(true), "devices": .number(1)]))
+    }
 }
 
 /// Realtime: Kanaele je Topic, Presence und Broadcast zwischen Geraeten.

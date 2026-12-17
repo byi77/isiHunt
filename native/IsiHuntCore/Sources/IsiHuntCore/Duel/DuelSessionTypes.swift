@@ -7,6 +7,9 @@ public enum DuelSessionPhase: String, Sendable, Equatable {
     /// Globale Bereitschaftslobby: andere Spieler sehen, einladen, Einladungen
     /// annehmen.
     case browsing
+    /// Push-Einladung verschickt: Der Herausforderer wartet hoechstens
+    /// `DuelPushConfig.answerWindowSeconds` und kann nicht abbrechen.
+    case awaitingOpponent
     /// Im Raum, vor der Talentphase. Der Host startet ab zwei Spielern.
     case roomLobby
     /// Talentphase (20 s), danach automatisch bestaetigt.
@@ -70,6 +73,14 @@ public enum DuelNotice: Sendable, Equatable {
     case rematchQueued
     case resultsMissing
     case leaving
+    // Push-Einladung (Phase 2.79)
+    case searchingOpponent
+    case nobodyAvailable
+    case noFurtherOpponent
+    case pushNotAnswered(String)
+    case pushDeclined(String)
+    case pushStateUnknown
+    case pushInvitationGone
     case failure(DuelFailure)
 
     public var text: String {
@@ -104,6 +115,13 @@ public enum DuelNotice: Sendable, Equatable {
         case .rematchQueued: return "Dein Rematch ist vorgemerkt. Warte auf den Freund ..."
         case .resultsMissing: return "Kein Ergebnis vom Freund erhalten."
         case .leaving: return "Duell wird verlassen ..."
+        case .searchingOpponent: return "Suche einen Gegner aus der Duell-Liste ..."
+        case .nobodyAvailable: return "Gerade ist niemand aus der Duell-Liste erreichbar."
+        case .noFurtherOpponent: return "Niemand weiteres aus der Duell-Liste ist gerade erreichbar."
+        case .pushNotAnswered(let name): return "\(name) hat nicht angenommen."
+        case .pushDeclined(let name): return "\(name) hat abgelehnt."
+        case .pushStateUnknown: return "Keine Antwort vom Server - ob die Einladung angenommen wurde, ist offen."
+        case .pushInvitationGone: return "Die Einladung ist abgelaufen."
         case .failure(let failure): return failure.text
         }
     }
@@ -112,7 +130,7 @@ public enum DuelNotice: Sendable, Equatable {
     public var isError: Bool {
         switch self {
         case .lobbyUnreachable, .playerLeftLobby, .connectionError, .resultsMissing, .failure, .signInRequired, .roomNotFound,
-            .playerNameMissing:
+            .playerNameMissing, .pushStateUnknown, .pushInvitationGone:
             return true
         default:
             return false
@@ -133,6 +151,8 @@ public struct DuelSessionSnapshot: Sendable, Equatable {
     public var availablePlayers: [DuelLobbyPlayer] = []
     /// Eine eingegangene Einladung, die auf Annehmen/Ablehnen wartet.
     public var incomingInvitation: DuelInvitation?
+    /// Laufende Push-Einladung des Herausforderers (`.awaitingOpponent`).
+    public var pushWait: DuelPushWait?
 
     // Raum
     public var roomCode = ""
@@ -188,6 +208,10 @@ public struct DuelSessionSnapshot: Sendable, Equatable {
 
     /// Sieg durch Aufgabe: fertig, und kein Gegner hat bis zum Ende gespielt.
     public var wonByForfeit: Bool { isComplete && opponentsAllDeparted }
+
+    /// Verlassen ist jederzeit moeglich - ausser waehrend eine Push-
+    /// Einladung laeuft: Die darf der Herausforderer nicht zuruecknehmen.
+    public var canLeave: Bool { phase != .awaitingOpponent }
 
     /// Host darf die Talentphase oeffnen.
     public var canStart: Bool {

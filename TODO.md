@@ -260,6 +260,9 @@ Required-Reason-APIs (UserDefaults, SystemBootTime). Zu prüfen: IP-Adresse und
 Logs bei Supabase, Manifeste der Swift-Pakete, und die Labels in App Store
 Connect passend dazu eintragen.
 
+Seit ADR-0054 (Duell-Push, 2026-12-17) zusätzlich: Push-Token, Zeitzone und
+App-Version als erhobene Daten.
+
 Seit ADR-0053 (Anmeldung mit Apple und Google, 2026-12-17) zusätzlich:
 E-Mail-Adresse und Anbieter-Kennung als erhobene Daten, das
 Privacy-Manifest des Pakets GoogleSignIn 10.1.0, und Google als

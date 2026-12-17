@@ -133,6 +133,28 @@ serverzeitbasierte Startzeit. Waehrend der Runde werden die Gegnernamen und
 Punktestaende ueber den gemeinsamen Realtime-Kanal angezeigt. Die Ergebnisse
 werden serverseitig im Raum gespeichert und von allen Clients abgefragt.
 
+**Duell-Liste und Push-Einladung (seit 2026-12-17, ADR-0054).** Nach der
+Namenswahl fragt die App einmal „Möchtest du zu Duellen herausgefordert
+werden?“; nur bei Ja kommt man in die Duell-Liste, erst dann fragt iOS nach
+Mitteilungen. Ein Schalter unter Optionen → Mitteilungen nimmt einen heraus.
+Auf der Duellseite gibt es „Zufallsgegner“ (zufällig aus der Duell-Liste),
+gezielt per Spielername oder wie bisher aus dem Warteraum.
+
+| Regel                          | Wert                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| Frist für den Eingeladenen     | 30 Sekunden, auf dem Server gemessen                                   |
+| Herausforderer während Frist   | sieht Countdown, kann nicht abbrechen                                  |
+| Ablauf bei Zufallssuche        | automatisch nächster Gegner, nie derselbe in einer Suche               |
+| Ablauf bei gezielter Einladung | zurück in die Lobby: „<Name> hat nicht angenommen.“                    |
+| Grenzen je Empfänger           | 6 Push-Einladungen am Tag, davon 2 je Herausforderer                   |
+| Nachtruhe                      | 22–08 Uhr in der Zeitzone des Geräts (sonst Europe/Berlin)             |
+| Mitteilung                     | „<Name> lädt dich zum Duell ein – steig jetzt ein!“, Annehmen/Ablehnen |
+
+Ablehnen beendet das Warten des Herausforderers sofort. Gesperrte Spieler
+(Grenze, Nachtruhe) überspringt die Zufallssuche. Quelle der Zahlen:
+`Config/DuelPushConfig.swift` und `duel_push_settings()` (Phase 2.79), von
+`sql:check` gegeneinander geprüft.
+
 Der Raumcode bleibt als technischer bzw. automatisierter Fallback erhalten,
 ist aber im normalen Duell-Menue nicht sichtbar. Die sichtbare Einladung laeuft
 ueber die Bereitschaftslobby. Der aktuelle Backend-Vertrag steht in

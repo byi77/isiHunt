@@ -45,6 +45,12 @@ private enum DemoTiming {
     /// Punkte je Live-Takt, je Bot leicht verschieden.
     static let scorePerTick: [Double] = [9, 12, 15]
     static let botNames = ["Mira", "Tobi", "Ole"]
+    /// Spieler der Duell-Liste, die nicht in der Lobby stehen - nur per
+    /// Mitteilung erreichbar. Kai hat nie "Ja" gesagt.
+    static let pushPlayers: [(name: String, listed: Bool)] = [("Jonas", true), ("Lena", true), ("Kai", false)]
+    /// Bis ein Schein-Gegner auf die Mitteilung reagiert.
+    static let pushAcceptDelay: TimeInterval = 2
+    static let pushDeclineDelay: TimeInterval = 2
     /// Ab Rundenstart, bis der erste Bot in `leave` aussteigt.
     static let leaveAfterMs: Double = 12_000
 }
@@ -74,10 +80,12 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
     private var channels: [DemoChannel] = []
     private var botTimers: [Timer] = []
     private var counter = 0
+    private var push = DemoPush()
 
     init(demo: DuelDemo, localName: String) {
         self.demo = demo
         self.localName = localName
+        push.membership = DuelPushDemo.membership
         if demo == .guest {
             after(DemoTiming.inviteDelay) { [weak self] in self?.botInvites() }
         }
@@ -124,6 +132,7 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
     // swiftlint:disable:next cyclomatic_complexity function_body_length
     private func handle(_ function: String, _ params: [String: RawJSON]) throws -> RawJSON {
         func reject(_ message: String) -> DuelRPCRejection { DuelRPCRejection(code: "P0001", message: message) }
+        if let answer = try handlePush(function, params) { return answer }
         switch function {
         case "get_server_time":
             return .string(iso(now))
@@ -472,6 +481,202 @@ final class DebugDuelBackend: DuelBackend, @unchecked Sendable {
             }
             channel.deliver(.presenceSync(state))
         }
+    }
+}
+
+// MARK: - Duell-Liste und Push-Einladung (Phase 2.79)
+
+/// Schalter der Push-Vorfuehrung, ueber Umgebungsvariablen der UI-Tests:
+///
+/// - `ISIHUNT_PUSH_DEMO`: Reaktionen der eingeladenen Schein-Spieler, in
+///   Reihenfolge der Einladungen, z. B. `expire,accept` (der erste laesst
+///   die Frist ablaufen, der zweite nimmt an). Fehlt ein Eintrag, nimmt der
+///   Spieler an. Werte: `accept`, `decline`, `expire`.
+/// - `ISIHUNT_PUSH_WINDOW_SEC`: Antwortfrist der Vorfuehrung in Sekunden,
+///   damit ein Ablauf-Test nicht 30 s wartet. Die echte Frist steht in
+///   `DuelPushConfig.answerWindowSeconds` und auf dem Server.
+/// - `ISIHUNT_DUEL_LIST_DEMO`: eigener Stand in der Duell-Liste - `in`
+///   (Voreinstellung, damit die uebrigen Tests keine Karte sehen), `out`
+///   oder `unanswered` (die Karte erscheint).
+enum DuelPushDemo {
+    enum Reaction: String {
+        case accept, decline, expire
+    }
+
+    private static var environment: [String: String] { ProcessInfo.processInfo.environment }
+
+    static var reactions: [Reaction] {
+        (environment["ISIHUNT_PUSH_DEMO"] ?? "").split(separator: ",").compactMap {
+            Reaction(rawValue: $0.trimmingCharacters(in: .whitespaces))
+        }
+    }
+
+    static var windowSeconds: Double {
+        guard let value = Double(environment["ISIHUNT_PUSH_WINDOW_SEC"] ?? ""), value > 0 else {
+            return Double(DuelPushConfig.answerWindowSeconds)
+        }
+        return Swift.min(value, Double(DuelPushConfig.answerWindowSeconds))
+    }
+
+    static var membership: DuelListMembership {
+        switch environment["ISIHUNT_DUEL_LIST_DEMO"] {
+        case "unanswered": DuelListMembership(answered: false, optedIn: false)
+        case "out": DuelListMembership(answered: true, optedIn: false)
+        default: DuelListMembership(answered: true, optedIn: true)
+        }
+    }
+
+    /// Die Schein-Spieler wohnen dort, wo gerade Tag ist - sonst sperrte die
+    /// Nachtruhe sie, und die UI-Tests liefen nach 22 Uhr anders.
+    static var daytimeZone: String {
+        let candidates = [DuelPushConfig.fallbackTimeZone, "America/New_York", "Asia/Tokyo", "Pacific/Honolulu"]
+        return candidates.first { zone in
+            !DuelPushRules.isQuiet(at: Date(), timeZone: DuelPushRules.timeZone(zone))
+        } ?? DuelPushConfig.fallbackTimeZone
+    }
+}
+
+private struct DemoPush {
+    struct Invite {
+        var name: String
+        var roomCode: String
+        var expiresAtMs: Double
+        var status: DuelPushStatus
+    }
+
+    var membership = DuelListMembership(answered: true, optedIn: true)
+    var invites: [String: Invite] = [:]
+    var tried: [String: Set<String>] = [:]
+    var history: [DuelPushSent] = []
+    var sent = 0
+    let zone = DuelPushDemo.daytimeZone
+}
+
+extension DebugDuelBackend: DuelPushBackend {
+    /// Die Edge-Funktion `duel-push`: Die Vorfuehrung "verschickt" sofort.
+    func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        print("[DemoDuel] fn:\(name)")
+        if demo == .offline { throw BackendFailure.unreachable }
+        return FunctionResponse(status: 200, body: .object(["ok": .bool(true), "devices": .number(1)]))
+    }
+
+    /// RPCs der Phase 2.79; `nil` heisst "keiner von ihnen". Aufruf unter `lock`.
+    fileprivate func handlePush(_ function: String, _ params: [String: RawJSON]) throws -> RawJSON? {
+        func reject(_ message: String) -> DuelRPCRejection { DuelRPCRejection(code: "P0001", message: message) }
+        switch function {
+        case "get_duel_list_membership":
+            return membershipJSON
+        case "set_duel_list_membership":
+            push.membership = DuelListMembership(answered: true, optedIn: params["p_opted_in"] == .bool(true))
+            return membershipJSON
+        case "register_duel_push_device", "unregister_duel_push_device":
+            return .bool(true)
+        case "invite_random_duel_opponent":
+            let searchId = params["p_search_id"]?.stringValue ?? ""
+            let tried = push.tried[searchId] ?? []
+            guard let target = DemoTiming.pushPlayers.map(\.name).first(where: { !tried.contains($0) && canPush($0) }) else {
+                throw reject(DuelPushRules.Message.nobodyAvailable)
+            }
+            push.tried[searchId, default: []].insert(target)
+            return createPushInvite(target, worldId: params["p_world_id"]?.stringValue ?? "", mode: "random")
+        case "invite_duel_player_by_push":
+            let wanted = PlayerName.sanitize(params["p_target_player_name"]?.stringValue ?? "").lowercased()
+            guard let target = DemoTiming.pushPlayers.first(where: { $0.name.lowercased() == wanted })?.name else {
+                throw reject("Spieler nicht gefunden")
+            }
+            guard canPush(target) else { throw reject(DuelPushRules.Message.playerUnreachable) }
+            return createPushInvite(target, worldId: params["p_world_id"]?.stringValue ?? "", mode: "targeted")
+        case "get_duel_push_invitation":
+            let id = params["p_invitation_id"]?.stringValue ?? ""
+            guard var invite = push.invites[id] else { throw reject("Einladung nicht gefunden") }
+            if invite.status == .pending, now >= invite.expiresAtMs {
+                invite.status = .expired
+                push.invites[id] = invite
+                closePushRoom(invite.roomCode)
+            }
+            return .object([
+                "status": .string(invite.status.rawValue), "inviteeName": .string(invite.name),
+                "expiresAtMs": .number(invite.expiresAtMs), "serverNowMs": .number(now),
+            ])
+        case "cancel_duel_invitation":
+            // Wie Phase 2.79: Waehrend der Frist kein Zuruecknehmen.
+            let id = params["p_invitation_id"]?.stringValue ?? ""
+            if let invite = push.invites[id], invite.status == .pending, now < invite.expiresAtMs {
+                throw reject(DuelPushRules.Message.stillRunning)
+            }
+            return nil
+        default:
+            return nil
+        }
+    }
+
+    private var membershipJSON: RawJSON {
+        .object(["answered": .bool(push.membership.answered), "optedIn": .bool(push.membership.optedIn)])
+    }
+
+    private func canPush(_ name: String) -> Bool {
+        let listed = DemoTiming.pushPlayers.first { $0.name == name }?.listed ?? false
+        let recipient = DuelPushRecipient(name: name, listed: listed, hasDevice: true, timeZone: push.zone)
+        return DuelPushRules.blockReason(recipient: recipient, inviter: localName, at: Date(), history: push.history) == nil
+    }
+
+    /// Wie `create_duel_push_invitation_internal`: eigener, frischer Raum,
+    /// kurze Frist, Eintrag fuer die Tageslimits.
+    private func createPushInvite(_ target: String, worldId: String, mode: String) -> RawJSON {
+        var fresh = Room(code: demoCode(), seed: hex(64), worldId: worldId)
+        let hostToken = hex(64)
+        fresh.players[0] = localName
+        fresh.tokens[0] = hostToken
+        room = fresh
+        let id = "demo-push-\(hex(6))"
+        let expiresAt = now + DuelPushDemo.windowSeconds * 1_000
+        push.invites[id] = DemoPush.Invite(name: target, roomCode: fresh.code, expiresAtMs: expiresAt, status: .pending)
+        push.history.append(DuelPushSent(
+            inviter: localName, invitee: target,
+            recipientDay: DuelPushRules.recipientDay(at: Date(), timeZone: DuelPushRules.timeZone(push.zone))))
+        let reactions = DuelPushDemo.reactions
+        let reaction = push.sent < reactions.count ? reactions[push.sent] : .accept
+        push.sent += 1
+        log("Push an \(target): \(reaction.rawValue)")
+        // Ohne Zeitraffer: Die Frist laeuft auf der Wanduhr, und ein Mensch
+        // tippt auch im UI-Test nicht schneller - sonst waere die Warte-
+        // Ansicht schon weg, bevor ein Test sie sieht.
+        let answer: (TimeInterval, Bool)? = switch reaction {
+        case .accept: (DemoTiming.pushAcceptDelay, true)
+        case .decline: (DemoTiming.pushDeclineDelay, false)
+        case .expire: nil
+        }
+        if let (delay, accepted) = answer {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.pushPlayerAnswers(id, accepted: accepted)
+            }
+        }
+        return .object([
+            "invitationId": .string(id), "code": .string(fresh.code), "seed": .string(fresh.seed),
+            "worldId": .string(worldId), "participantToken": .string(hostToken),
+            "inviterName": .string(localName), "expiresAt": .string(iso(expiresAt)),
+            "expiresAtMs": .number(expiresAt), "serverNowMs": .number(now),
+            "inviteeName": .string(target), "mode": .string(mode),
+        ])
+    }
+
+    /// Der Schein-Spieler tippt "Annehmen" bzw. "Ablehnen" - in der Frist.
+    private func pushPlayerAnswers(_ id: String, accepted: Bool) {
+        lock.withLock {
+            guard var invite = push.invites[id], invite.status == .pending, now < invite.expiresAtMs else { return }
+            invite.status = accepted ? .accepted : .declined
+            push.invites[id] = invite
+            guard accepted else { return closePushRoom(invite.roomCode) }
+            guard var current = room, current.code == invite.roomCode, !current.expired else { return }
+            current.players[1] = invite.name
+            room = current
+            presenceJoin(key: "1", name: invite.name)
+            broadcastToLocal(event: DuelEventName.playerInfo, payload: ["playerIndex": .number(1), "playerName": .string(invite.name)])
+        }
+    }
+
+    private func closePushRoom(_ code: String) {
+        if room?.code == code { room?.expired = true }
     }
 }
 

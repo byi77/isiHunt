@@ -2621,3 +2621,41 @@ Build-Skript leitet daraus `GIDClientID` und das URL-Schema ab. Der Demo-Server
 kennt Schein-Anmeldungen für die UI-Tests. Echte Apple- und Google-Anmeldung
 ist nur auf dem Gerät prüfbar; Migration 2.78 und `delete-account` sind nie
 gegen den Server gelaufen. Die Datenschutzerklärung nennt Apple und Google.
+
+## ADR-0054 — Duell-Liste und Push-Einladung mit 30 Sekunden (17.12.2026)
+
+Status: angenommen durch den Nutzer am 17.12.2026. Plan:
+`docs/DUELL_PUSH_PLAN.md`. Ändert den ROADMAP-Grundsatz „erst Freunde, dann
+Push“ für Duell-Einladungen (Nutzerwunsch).
+
+**Kontext.** Ein Online-Duell kam nur zustande, wenn zwei Spieler gleichzeitig
+in der Lobby standen. Bei wenigen Spielern passiert das selten.
+
+**Entscheidung.**
+
+- Opt-in für alle: einmal nach der Namenswahl eine Karte; nur bei Ja kommt man
+  in die Duell-Liste und iOS fragt nach Mitteilungen. Schalter in den Optionen.
+- Duell: Zufallsgegner aus der Duell-Liste, gezielt per Name oder aus dem
+  Warteraum. Das Duell selbst bleibt live (Variante A).
+- Ein Eingeladener außerhalb der Lobby bekommt eine Push-Mitteilung und hat
+  30 Sekunden. Der Herausforderer sieht einen Countdown und kann nicht
+  abbrechen; der Eingeladene kann ablehnen. Nach Ablauf: bei Zufallssuche der
+  nächste Gegner, bei gezielter Einladung zurück in die Lobby.
+- Grenzen: 6 Push-Einladungen je Empfänger und Tag, 2 je Herausforderer,
+  Nachtruhe 22–08 Uhr. Interruption-Level „active“.
+- Versand direkt über APNs aus der Edge-Funktion `duel-push`, ausgelöst von der
+  App des Herausforderers nach der Einladung. Ein Minuten-Cron ist für 30 s zu
+  langsam; `pg_net` aus der Datenbank hätte den geheimen Schlüssel im Klartext
+  in `net.http_request_queue` abgelegt und wiederholt nicht. Ob gepusht werden
+  darf, entscheidet der Einlade-RPC; `claim_duel_push_delivery` gibt höchstens
+  einmal frei.
+
+**Folgen.** Die App trägt `aps-environment`; Geräte-Builds brauchen die
+Push-Capability an der App-ID (zusätzlich zu Sign In with Apple). Stirbt die
+App zwischen Einladung und Versand, kommt keine Mitteilung, die Einladung
+zählt trotzdem auf die Grenze. Eine während einer Runde angenommene
+Einladung wird erst im Menü verarbeitet und ist dann meist abgelaufen. „Nein“
+auf der Karte sperrt nicht gegen gezielte Einladungen aus der Lobby. Echte
+Zustellung, HTTP/2 aus der Edge-Laufzeit und Ablehnen bei gesperrtem Gerät sind
+ungeprüft. Die Datenschutzerklärung nennt Push-Token, Zeitzone und
+Duell-Liste.

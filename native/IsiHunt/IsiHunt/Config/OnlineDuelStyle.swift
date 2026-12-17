@@ -5,6 +5,9 @@ import Foundation
 /// `MenuStyle`/`PageStyle`/`ModeStyle`; hier steht nur, was diese Seiten
 /// zusaetzlich brauchen (CLAUDE.md Regel 1).
 enum OnlineDuelStyle {
+    /// Sekunden-Countdown beim Warten auf den per Mitteilung Eingeladenen -
+    /// gross, weil er das Einzige ist, was waehrenddessen geschieht.
+    static let pushCountdownSize: Double = 44
     /// Spielerzeile in Lobby und Einladeliste.
     static let playerRowSpacing: Double = 8
     static let playerNameSize: Double = 16

@@ -4,12 +4,14 @@ import SwiftUI
 
 @main
 struct IsiHuntApp: App {
+    /// Nur fuer das Geraete-Token der Duell-Einladung.
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var model = AppModel()
     @StateObject private var account = AccountModel()
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
-        DailyReminderModel.shared.installDelegate()
+        NotificationRouter.shared.install()
     }
 
     var body: some Scene {
@@ -20,6 +22,7 @@ struct IsiHuntApp: App {
                 .environmentObject(model.reminders)
                 .environmentObject(model.duel)
                 .environmentObject(model.boosts)
+                .environmentObject(model.push)
                 // Rueckkehr aus dem Google-Blatt (umgekehrte Client-ID als
                 // URL-Schema, generate-backend-config.sh).
                 .onOpenURL { url in _ = GIDSignIn.sharedInstance.handle(url) }
@@ -29,7 +32,11 @@ struct IsiHuntApp: App {
                     let model = model
                     let account = account
                     account.onSaveChanged = { model.reloadSave() }
-                    account.onLocalProfileCleared = { model.endlessRecord.clear() }
+                    account.onLocalProfileCleared = {
+                        model.endlessRecord.clear()
+                        model.push.clearAccount()
+                    }
+                    account.onBeforeSignOut = { await model.push.signOut() }
                     model.onMenuReturn = { account.menuReturned() }
                     model.account = account
                     model.boosts.account = account
@@ -96,6 +103,8 @@ final class AppModel: ObservableObject {
     let boosts = RunBoostModel()
     /// Lokale Tageslauf-Erinnerung.
     let reminders = DailyReminderModel.shared
+    /// Duell-Liste und Push-Einladung.
+    let push = DuelPushModel.shared
     /// Rueckkehr ins Menue - das Konto prueft dort Sitzung und Abgleich.
     var onMenuReturn: (() -> Void)?
     /// Upload, Bestwert und Bot-Match. Schwach: Das Konto lebt ohnehin so
@@ -106,6 +115,8 @@ final class AppModel: ObservableObject {
         save = SaveSystem.shared.load()
         duel.onPhaseChange = { [weak self] old, new in self?.duelPhaseChanged(from: old, to: new) }
         reminders.onOpenDaily = { [weak self] in self?.openDailyFromReminder() }
+        push.serviceProvider = { [weak self] in self?.pushService() }
+        push.onDecline = { [weak self] id in await self?.declinePushInvitation(id) }
     }
 
     /// Antippen einer Tageslauf-Erinnerung. Ueber `pendingPage`, damit eine
@@ -244,10 +255,32 @@ final class AppModel: ObservableObject {
     /// DuelSelectScene.ts, Karte "ONLINE": Bereitschaftslobby der Welt.
     func openOnlineDuel(worldId: String) {
         let account = account
-        duel.open(worldId: worldId, challenge: challenge) {
+        duel.open(worldId: worldId, challenge: challenge, makeBackend: {
             account?.makeDuelBackend(localName: SaveSystem.shared.load().playerName)
-        }
+        }, makePushBackend: { account?.makeDuelPushBackend(duel: $0) })
         screen = .onlineDuel
+    }
+
+    private func pushService() -> DuelPushService? {
+        guard let account else { return nil }
+        return duel.pushService(makeBackend: {
+            account.makeDuelBackend(localName: SaveSystem.shared.load().playerName)
+        }, makePushBackend: { account.makeDuelPushBackend(duel: $0) })
+    }
+
+    /// "Annehmen" in der Mitteilung: direkt in den Kampf. Die Lobby steht
+    /// dafuer kurz offen - die Einladung bringt ihre eigene Welt mit.
+    func acceptPushInvitation(_ invitationId: String) {
+        openOnlineDuel(worldId: ArenaStage.world(ArenaStage.stage(of: save.lastWorldId)).id)
+        guard let session = duel.session else { return }
+        Task { await session.acceptInvitation(id: invitationId) }
+    }
+
+    private func declinePushInvitation(_ invitationId: String) async {
+        guard let account else { return }
+        await duel.declineInvitation(id: invitationId, makeBackend: {
+            account.makeDuelBackend(localName: SaveSystem.shared.load().playerName)
+        }, makePushBackend: { account.makeDuelPushBackend(duel: $0) })
     }
 
     /// OnlineDuelScene.ts `beginRun`: Steht die Startzeit, geht es in die

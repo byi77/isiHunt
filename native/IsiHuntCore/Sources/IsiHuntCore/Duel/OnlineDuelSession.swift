@@ -30,6 +30,8 @@ public final class OnlineDuelSession {
     private let isSignedIn: @Sendable () -> Bool
     private let randomBytes: @Sendable (Int) -> [UInt8]
     private let log: @Sendable (DuelLogEntry) -> Void
+    /// Push-Einladung (Phase 2.79); `nil` = nur die Lobby wie bisher.
+    private let push: DuelPushService?
     private let work = WorkTracker()
 
     private var lobbyChannel: DuelLobbyChannel?
@@ -43,6 +45,11 @@ public final class OnlineDuelSession {
     private var liveTimer: DuelTimer?
     private var resultPollTimer: DuelTimer?
     private var rematchPollTimer: DuelTimer?
+    private var pushPollTimer: DuelTimer?
+    private var pushPollRunning = false
+    /// Raum, den die laufende Push-Einladung angelegt hat - betreten wird er
+    /// erst, wenn der Eingeladene angenommen hat.
+    private var pendingPushAccess: DuelRoomAccess?
 
     // Sperren aus der Web-Scene - dieselben Namen, dieselbe Bedeutung.
     private var busy = false
@@ -81,7 +88,8 @@ public final class OnlineDuelSession {
             var generator = SystemRandomNumberGenerator()
             return (0..<count).map { _ in UInt8.random(in: .min ... .max, using: &generator) }
         },
-        log: @escaping @Sendable (DuelLogEntry) -> Void = { _ in }
+        log: @escaping @Sendable (DuelLogEntry) -> Void = { _ in },
+        push: DuelPushService? = nil
     ) {
         self.service = service
         self.backend = backend
@@ -91,6 +99,7 @@ public final class OnlineDuelSession {
         self.isSignedIn = isSignedIn
         self.randomBytes = randomBytes
         self.log = log
+        self.push = push
     }
 
     /// Wartet, bis alle angestossenen Netz- und Timer-Rueckrufe durch sind.
@@ -264,6 +273,176 @@ public final class OnlineDuelSession {
                 code: access.code, seed: access.seed, worldId: access.worldId,
                 participantToken: access.participantToken, playerIndex: access.playerIndex,
                 playerCount: access.playerCount, maxPlayers: access.maxPlayers))
+        }
+    }
+
+    // MARK: - Push-Einladung (Phase 2.79)
+
+    /// Gibt es Zufallssuche und Einladung per Name? Ohne Push-Zugang bleibt
+    /// nur die Lobby.
+    public var supportsPushInvitations: Bool { push != nil }
+
+    private var canStartPushInvitation: Bool {
+        !busy && isSignedIn() && snapshot.phase == .browsing && snapshot.roomCode.isEmpty
+            && snapshot.incomingInvitation == nil
+    }
+
+    /// "Zufallsgegner": Der Server zieht jemanden aus der Duell-Liste, der
+    /// gerade erreichbar ist (Einwilligung, Geraet, Nachtruhe, Tageslimits).
+    public func inviteRandomOpponent() async {
+        guard push != nil, canStartPushInvitation else { return }
+        let searchId = DuelPushRules.searchId(bytes: randomBytes(OnlineDuelConfig.seedByteCount))
+        await sendPushInvitation(mode: .random(searchId: searchId), attempt: 1, targetName: nil)
+    }
+
+    /// Gezielt einladen. Wer in der Lobby steht, bekommt die gewohnte
+    /// Einladung - er sieht sie sofort. Wer nicht da ist, bekommt eine
+    /// Push-Mitteilung und hat `DuelPushConfig.answerWindowSeconds`.
+    public func invitePlayer(named raw: String) async {
+        let name = PlayerName.sanitize(raw)
+        guard !name.isEmpty else {
+            return notice(.failure(DuelFailure(.invalidInput, DuelRules.Message.invalidPlayerName)))
+        }
+        let inLobby = snapshot.availablePlayers.contains { $0.playerName.lowercased() == name.lowercased() }
+        if inLobby || push == nil || !snapshot.roomCode.isEmpty {
+            return await invite(playerName: name)
+        }
+        guard canStartPushInvitation else { return }
+        await sendPushInvitation(mode: .targeted, attempt: 1, targetName: name)
+    }
+
+    private func sendPushInvitation(mode: DuelPushMode, attempt: Int, targetName: String?) async {
+        guard let push else { return }
+        let current = generation
+        setBusy(true)
+        notice(targetName.map { DuelNotice.sendingInvitation($0) } ?? .searchingOpponent)
+        let requestStart = scheduler.now()
+        let result: Result<CreatedDuelPushInvitation, DuelFailure>
+        switch mode {
+        case .random(let searchId): result = await push.inviteRandom(worldId: snapshot.worldId, searchId: searchId)
+        case .targeted: result = await push.invite(worldId: snapshot.worldId, playerName: targetName ?? "")
+        }
+        let requestEnd = scheduler.now()
+        setBusy(false)
+        guard generation == current else { return }
+        switch result {
+        case .failure(let failure):
+            endPushWait()
+            if case .random = mode, DuelPushRules.isNobodyAvailable(failure) {
+                notice(attempt > 1 ? .noFurtherOpponent : .nobodyAvailable)
+            } else {
+                notice(.failure(failure))
+            }
+        case .success(let created):
+            let invitation = created.created
+            pendingPushAccess = DuelRoomAccess(
+                code: invitation.code, seed: invitation.seed, worldId: invitation.invitation.worldId,
+                participantToken: invitation.participantToken, playerIndex: OnlineDuelConfig.hostPlayerIndex,
+                playerCount: 1, maxPlayers: OnlineDuelConfig.maxPlayerCount, matchNumber: OnlineDuelConfig.firstMatchNumber)
+            let half = 2.0
+            snapshot.pushWait = DuelPushWait(
+                mode: mode, invitationId: invitation.invitation.id, inviteeName: created.inviteeName,
+                expiresAtServerMs: created.expiresAtMs,
+                clockOffsetMs: created.serverNowMs - (requestStart + requestEnd) / half, attempt: attempt)
+            snapshot.phase = .awaitingOpponent
+            notice(.none)
+            lobbyChannel?.setAvailability(.busy)
+            let id = invitation.invitation.id
+            let log = self.log
+            enqueue {
+                let delivery = await push.deliver(invitationId: id)
+                log(DuelLogEntry(label: "duel:push-delivery", detail: "\(delivery)", isError: {
+                    if case .failed = delivery { return true }
+                    return false
+                }()))
+            }
+            startPushPolling()
+        }
+    }
+
+    private func startPushPolling() {
+        guard pushPollTimer == nil else { return }
+        pushPollTimer = scheduler.every(DuelPushConfig.statusPollIntervalMs) { [weak self] in
+            self?.enqueue { await self?.pollPushInvitation() }
+        }
+    }
+
+    private func stopPushPolling() {
+        pushPollTimer?.cancel()
+        pushPollTimer = nil
+    }
+
+    private func pollPushInvitation() async {
+        guard let push, snapshot.phase == .awaitingOpponent, let wait = snapshot.pushWait, !pushPollRunning else { return }
+        pushPollRunning = true
+        defer { pushPollRunning = false }
+        let current = generation
+        let result = await push.state(invitationId: wait.invitationId)
+        guard generation == current, snapshot.phase == .awaitingOpponent,
+            snapshot.pushWait?.invitationId == wait.invitationId
+        else { return }
+        switch result {
+        case .success(let state):
+            await apply(wait.step(for: state.status), wait: wait)
+        case .failure(let failure):
+            log(DuelLogEntry(label: "duel:push-state", detail: failure.text, isError: true))
+            await apply(wait.stepWithoutAnswer(localNowMs: scheduler.now()), wait: wait)
+        }
+    }
+
+    private func apply(_ step: DuelPushStep, wait: DuelPushWait) async {
+        switch step {
+        case .keepWaiting:
+            return
+        case .enterRoom:
+            guard let access = pendingPushAccess else { return }
+            stopPushPolling()
+            pendingPushAccess = nil
+            snapshot.pushWait = nil
+            enterRoom(access)
+        case .inviteNext:
+            // Die Suche laeuft weiter, ohne Abbrechen: Die Seite bleibt beim
+            // Warten, nur ohne Countdown, bis der naechste eingeladen ist.
+            stopPushPolling()
+            pendingPushAccess = nil
+            snapshot.pushWait = nil
+            await sendPushInvitation(mode: wait.mode, attempt: wait.attempt + 1, targetName: nil)
+        case .giveUp(let reason):
+            endPushWait()
+            notice(reason)
+        }
+    }
+
+    /// Zurueck in die Lobby. Den Raum der Einladung schliesst der Server
+    /// selbst, wenn er die Frist abrechnet oder die Absage bucht.
+    private func endPushWait() {
+        stopPushPolling()
+        pendingPushAccess = nil
+        snapshot.pushWait = nil
+        if snapshot.phase == .awaitingOpponent {
+            snapshot.phase = .browsing
+            lobbyChannel?.setAvailability(.available)
+        }
+    }
+
+    /// Antippen der Mitteilung: genau diese Einladung annehmen - sie muss
+    /// dafuer nicht erst in der Lobby auftauchen. Die App oeffnet vorher die
+    /// Lobby (`openLobby`), damit der Raum seine Welt kennt.
+    public func acceptInvitation(id: String) async {
+        guard !busy, snapshot.phase == .browsing, snapshot.roomCode.isEmpty else { return }
+        setBusy(true)
+        notice(.acceptingInvitation)
+        let result = await service.acceptInvitation(id: id)
+        setBusy(false)
+        switch result {
+        case .failure(let failure):
+            // Nur bekannte Absagen heissen "vorbei"; ein Funkloch nicht -
+            // dann taucht die Einladung, solange sie lebt, in der Lobby auf.
+            notice(DuelPushRules.isFinalAcceptRejection(failure) ? .pushInvitationGone : .failure(failure))
+        case .success(let access):
+            snapshot.incomingInvitation = nil
+            lobbyChannel?.setAvailability(.busy)
+            enterRoom(access)
         }
     }
 
@@ -906,6 +1085,9 @@ public final class OnlineDuelSession {
     /// Raum verlassen (Server zuerst, damit der Platz frei wird), offene
     /// eigene Einladungen zurueckziehen, Kanaele schliessen, Duell vergessen.
     public func leave() async {
+        // Eine laufende Push-Einladung darf der Herausforderer nicht
+        // zuruecknehmen (Vorgabe des Nutzers) - auch nicht ueber "Verlassen".
+        guard snapshot.canLeave else { return }
         notice(.leaving)
         generation += 1
         let code = snapshot.roomCode
@@ -924,6 +1106,7 @@ public final class OnlineDuelSession {
 
     private func stopAllTimers() {
         stopLobbyTimers()
+        stopPushPolling()
         liveTimer?.cancel()
         liveTimer = nil
         stopResultPolling()
@@ -932,6 +1115,8 @@ public final class OnlineDuelSession {
     private func resetState() {
         participantToken = ""
         outgoingInvitationIds = []
+        pendingPushAccess = nil
+        pushPollRunning = false
         busy = false
         runStarted = false
         talentDraftStarted = false

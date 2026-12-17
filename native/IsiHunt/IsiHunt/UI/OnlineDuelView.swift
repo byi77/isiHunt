@@ -24,7 +24,10 @@ import SwiftUI
 struct OnlineDuelView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var duel: OnlineDuelModel
+    @EnvironmentObject private var push: DuelPushModel
     @StateObject private var stage = MenuStage()
+    /// Feld "Spielername" der gezielten Einladung.
+    @State private var targetName = ""
     /// Web `hasSuggestion`: Beim Oeffnen der Talentphase stand schon ein
     /// Build (Rematch) - der Knopf heisst dann "Vorschlag uebernehmen".
     @State private var draftHadSuggestion = false
@@ -47,6 +50,9 @@ struct OnlineDuelView: View {
                 OnlineDuelResultView(snapshot: snapshot, world: world, leaving: duel.leaving,
                                      onRematch: rematch, onLeave: leave)
                     .transition(.opacity)
+            } else if snapshot.phase == .awaitingOpponent {
+                pushWaitingPage
+                    .transition(.opacity)
             } else {
                 page
                     .transition(.opacity)
@@ -56,6 +62,11 @@ struct OnlineDuelView: View {
         .onChange(of: snapshot.phase, initial: true) { _, phase in
             guard phase == .talentDraft else { return }
             draftHadSuggestion = TalentAllocationSystem.talentPointsSpent(snapshot.talentDraft) > 0
+        }
+        // "Annehmen" in einer Mitteilung, waehrend diese Seite schon steht.
+        .onChange(of: push.pendingAccept, initial: true) { _, pending in
+            guard pending != nil, snapshot.phase == .browsing, let id = push.takePendingAccept() else { return }
+            Task { await session?.acceptInvitation(id: id) }
         }
     }
 
@@ -95,6 +106,7 @@ struct OnlineDuelView: View {
     private var title: String {
         switch snapshot.phase {
         case .idle, .browsing, .awaitingResults, .finished: OnlineDuelText.lobbyTitle
+        case .awaitingOpponent: DuelPushText.waitingTitle
         case .roomLobby, .talentDraft, .running: OnlineDuelText.roomTitle
         case .rematchWaiting: OnlineDuelText.rematchTitle
         }
@@ -141,7 +153,7 @@ struct OnlineDuelView: View {
         case .idle, .browsing: OnlineDuelText.lobbySubtitle
         case .roomLobby: snapshot.isHost ? OnlineDuelText.hostSubtitle : OnlineDuelText.guestSubtitle
         case .talentDraft: draftHadSuggestion ? OnlineDuelText.draftSuggestion : OnlineDuelText.draftIntro
-        case .running: nil
+        case .running, .awaitingOpponent: nil
         case .awaitingResults: OnlineDuelText.waitingSubtitle
         case .rematchWaiting: OnlineDuelText.rematchSubtitle(code: snapshot.roomCode)
         case .finished: nil
@@ -164,11 +176,17 @@ struct OnlineDuelView: View {
     @ViewBuilder
     private var phaseCards: some View {
         switch snapshot.phase {
-        case .idle:
+        case .idle, .awaitingOpponent:
             EmptyView()
         case .browsing:
-            playersCard(heading: OnlineDuelText.readyPlayersHeading, empty: OnlineDuelText.nobodyReady,
-                        limit: OnlineDuelConfig.visibleLobbyPlayers)
+            if session?.supportsPushInvitations == true {
+                challengeCard
+                playersCard(heading: DuelPushText.waitingRoomHeading, empty: OnlineDuelText.nobodyReady,
+                            limit: OnlineDuelConfig.visibleLobbyPlayers)
+            } else {
+                playersCard(heading: OnlineDuelText.readyPlayersHeading, empty: OnlineDuelText.nobodyReady,
+                            limit: OnlineDuelConfig.visibleLobbyPlayers)
+            }
         case .roomLobby:
             slotsCard
             if snapshot.isHost {
@@ -191,6 +209,117 @@ struct OnlineDuelView: View {
         case .rematchWaiting, .finished:
             EmptyView()
         }
+    }
+
+    // MARK: Herausfordern (Phase 2.79)
+
+    /// Zufallsgegner aus der Duell-Liste oder gezielt per Name. Wer per Name
+    /// in der Lobby steht, bekommt die gewohnte Einladung, sonst eine
+    /// Mitteilung (`OnlineDuelSession.invitePlayer(named:)`).
+    private var challengeCard: some View {
+        let name = PlayerName.sanitize(targetName)
+        return VStack(alignment: .leading, spacing: OnlineDuelStyle.playerRowSpacing) {
+            EyebrowText(DuelPushText.challengeHeading, color: accent)
+                .accessibilityAddTraits(.isHeader)
+            Text(DuelPushText.randomDetail)
+                .font(.system(size: PageStyle.cardMetaSize, weight: .medium, design: .rounded))
+                .foregroundStyle(Color(hex: PaletteHex.inkDim))
+                .fixedSize(horizontal: false, vertical: true)
+            AccentButton(title: DuelPushText.randomOpponent, icon: "dice.fill", accent: Color(hex: PaletteHex.gold),
+                         tint: tint, enabled: !locked, wide: true) {
+                Task { await session?.inviteRandomOpponent() }
+            }
+            .accessibilityIdentifier("duelRandomOpponent")
+            HStack(spacing: MenuStyle.chipSpacing) {
+                TextField("", text: $targetName,
+                          prompt: Text(DuelPushText.nameField).foregroundStyle(Color(hex: PaletteHex.inkDim)
+                              .opacity(AccountStyle.placeholderAlpha)))
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.send)
+                    .onSubmit { invite(name) }
+                    .disabled(locked)
+                    .font(.system(size: PageStyle.dialogFieldTextSize, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.ink))
+                    .tint(accent)
+                    .padding(.horizontal, MenuStyle.innerSpacing)
+                    .frame(height: PageStyle.dialogFieldHeight)
+                    .glassPanel(tint: tint, cornerRadius: AccountStyle.fieldCornerRadius)
+                    .accessibilityLabel(DuelPushText.nameField)
+                    .accessibilityIdentifier("duelTargetName")
+                AccentButton(title: DuelPushText.inviteByName, icon: "paperplane.fill", accent: accent, tint: tint,
+                             enabled: !locked && !name.isEmpty) {
+                    invite(name)
+                }
+                .accessibilityIdentifier("duelInviteByName")
+            }
+        }
+        .glassCard(tint: tint)
+    }
+
+    private func invite(_ name: String) {
+        guard !name.isEmpty, !locked else { return }
+        Task { await session?.invitePlayer(named: name) }
+    }
+
+    // MARK: Warten auf den Eingeladenen
+
+    /// Ohne Zurueck und ohne Abbrechen: Die Einladung laeuft ihre Frist zu
+    /// Ende (Vorgabe des Nutzers). Der Countdown rechnet mit der Serveruhr
+    /// (`DuelPushWait.remainingSeconds`), nicht mit der des Geraets.
+    private var pushWaitingPage: some View {
+        ZStack {
+            MenuStageLayer(stage: stage, look: ShipLook.neutral())
+            Color(hex: MenuPalette.shadow).opacity(PageStyle.dialogBackdropAlpha)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            VStack(spacing: PageStyle.dialogSpacing) {
+                Image(systemName: "bell.badge.fill")
+                    .font(.system(size: OnlineDuelStyle.invitationIconSize, weight: .semibold))
+                    .foregroundStyle(Color(hex: PaletteHex.gold))
+                EyebrowText(DuelPushText.waitingTitle, color: accent)
+                    .accessibilityAddTraits(.isHeader)
+                if let wait = snapshot.pushWait {
+                    Text(DuelPushText.waitingFor(wait.inviteeName))
+                        .font(.system(size: PageStyle.dialogTitleSize, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Color(hex: PaletteHex.ink))
+                        .multilineTextAlignment(.center)
+                        .accessibilityIdentifier("duelPushWaitingFor")
+                    TimelineView(.periodic(from: .now, by: ModeStyle.draftTickSec)) { context in
+                        let msPerSecond = 1000.0
+                        Text(DuelPushText.countdown(
+                            seconds: wait.remainingSeconds(localNowMs: context.date.timeIntervalSince1970 * msPerSecond)))
+                            .font(.system(size: OnlineDuelStyle.pushCountdownSize, weight: .heavy, design: .rounded)
+                                .monospacedDigit())
+                            .foregroundStyle(Color(hex: PaletteHex.gold))
+                            .accessibilityIdentifier("duelPushCountdown")
+                    }
+                    if wait.isRandom {
+                        Text(DuelPushText.attempt(wait.attempt))
+                            .font(.system(size: PageStyle.cardMetaSize, weight: .medium, design: .rounded))
+                            .foregroundStyle(Color(hex: PaletteHex.inkDim))
+                    }
+                } else {
+                    ProgressView().tint(accent)
+                    Text(DuelPushText.searching)
+                        .font(.system(size: PageStyle.cardBodySize, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Color(hex: PaletteHex.ink))
+                        .accessibilityIdentifier("duelPushSearching")
+                }
+                Text(DuelPushText.noCancel)
+                    .font(.system(size: PageStyle.cardMetaSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.inkDim))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("duelPushNoCancel")
+            }
+            .padding(PageStyle.dialogPadding)
+            .frame(maxWidth: OnlineDuelStyle.invitationMaxWidth)
+            .glassPanel(tint: tint)
+            .padding(.horizontal, MenuStyle.horizontalPadding)
+            .accessibilityElement(children: .contain)
+        }
+        .onAppear { stage.setHeroVisible(false) }
     }
 
     // MARK: Spielerlisten
@@ -434,7 +563,7 @@ struct OnlineDuelView: View {
     // MARK: Handlungen
 
     private func leave() {
-        guard !duel.leaving else { return }
+        guard !duel.leaving, snapshot.canLeave else { return }
         model.leaveOnlineDuel()
     }
 

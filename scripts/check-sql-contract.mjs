@@ -751,6 +751,171 @@ requireText(
   'from public, anon, authenticated',
   'Interner Fortschrittsimport bleibt gesperrt',
 );
+/*
+ * Phase 2.79: Duell-Einladung per Push. Geprueft werden Rechte (anon nichts,
+ * Versand nur service_role), die serverseitige Frist, das Stornierverbot und
+ * der Gleichlauf der Zahlen mit `DuelPushConfig.swift` - beide Seiten kennen
+ * Frist, Limits, Nachtruhe und Ersatz-Zeitzone, und eine Aenderung auf nur
+ * einer Seite liesse Countdown und Server auseinanderlaufen. Ob PostgreSQL
+ * die Regeln so rechnet, prueft die Selbstpruefung beim Einspielen.
+ */
+const duelPushMigration = readFileSync(resolve(sqlDir, 'phase_2_79_duel_push.sql'), 'utf8');
+const duelPushConfig = readFileSync(
+  resolve(root, 'native/IsiHuntCore/Sources/IsiHuntCore/Config/DuelPushConfig.swift'),
+  'utf8',
+);
+const duelPushRules = readFileSync(
+  resolve(root, 'native/IsiHuntCore/Sources/IsiHuntCore/Duel/DuelPushRules.swift'),
+  'utf8',
+);
+const duelPushFunction = readFileSync(resolve(sqlDir, 'functions/duel-push/apns.ts'), 'utf8');
+requireText(duelPushMigration, 'schema_version = 72', 'Migrationsguard Phase 2.79');
+if (/set\s+schema_version/.test(duelPushMigration)) {
+  failures.push('Phase 2.79: der Strukturmarker bleibt bei 72');
+}
+for (const signature of [
+  'get_duel_list_membership()',
+  'set_duel_list_membership(boolean)',
+  'register_duel_push_device(text, text, text, text)',
+  'unregister_duel_push_device(text)',
+  'invite_random_duel_opponent(text, uuid)',
+  'invite_duel_player_by_push(text, text)',
+  'get_duel_push_invitation(uuid)',
+  'cancel_duel_invitation(uuid)',
+]) {
+  requireText(
+    duelPushMigration,
+    `revoke execute on function public.${signature} from public, anon;`,
+    `Phase 2.79 ${signature} nicht fuer anon`,
+  );
+  requireText(
+    duelPushMigration,
+    `grant execute on function public.${signature} to authenticated;`,
+    `Phase 2.79 ${signature} fuer authenticated`,
+  );
+}
+for (const signature of [
+  'claim_duel_push_delivery(uuid, uuid)',
+  'report_duel_push_delivery(uuid, jsonb)',
+]) {
+  requireText(
+    duelPushMigration,
+    `revoke execute on function public.${signature} from public, anon, authenticated;`,
+    `Phase 2.79 ${signature} nicht fuer Konten`,
+  );
+  requireText(
+    duelPushMigration,
+    `grant execute on function public.${signature} to service_role;`,
+    `Phase 2.79 ${signature} fuer service_role`,
+  );
+}
+if (/grant[^;]*\bto\s+anon\b/i.test(duelPushMigration)) {
+  failures.push('Phase 2.79: anon bekommt nichts (Phase 2.77)');
+}
+for (const table of ['duel_list_members', 'duel_push_devices', 'duel_push_invitations']) {
+  requireText(
+    duelPushMigration,
+    `alter table public.${table} enable row level security;`,
+    `Phase 2.79 RLS ${table}`,
+  );
+  requireText(
+    duelPushMigration,
+    `revoke all on public.${table} from public, anon, authenticated;`,
+    `Phase 2.79 kein Tabellenzugriff ${table}`,
+  );
+}
+requireText(
+  duelPushMigration,
+  "auth.role() is distinct from 'service_role'",
+  'Phase 2.79 Versand nur ueber service_role',
+);
+requireText(
+  duelPushMigration,
+  'set expires_at = push_expires_at',
+  'Phase 2.79 Frist auf der Einladung selbst (accept prueft sie serverseitig)',
+);
+requireText(
+  duelPushMigration,
+  "raise exception 'Die Einladung laeuft noch'",
+  'Phase 2.79 kein Stornieren waehrend der Frist',
+);
+requireText(duelPushMigration, 'for update of m skip locked', 'Phase 2.79 Limits unter Sperre');
+requireText(
+  duelPushMigration,
+  'pi.search_id = p_search_id',
+  'Phase 2.79 niemand zweimal in derselben Suche',
+);
+
+// Gleichlauf der Zahlen: JSON aus `duel_push_settings()` gegen die Swift-Config.
+const settingsMatch =
+  /create or replace function public\.duel_push_settings\(\)[\s\S]*?'(\{[\s\S]*?\})'::jsonb/.exec(
+    duelPushMigration,
+  );
+let pushSettings = null;
+try {
+  pushSettings = settingsMatch ? JSON.parse(settingsMatch[1]) : null;
+} catch {
+  pushSettings = null;
+}
+if (!pushSettings) {
+  failures.push('Phase 2.79: duel_push_settings() ist nicht lesbar');
+} else {
+  const swiftNumber = (name) => {
+    const match = new RegExp(String.raw`static let ${name} = (\d+)\b`).exec(duelPushConfig);
+    return match ? Number(match[1]) : null;
+  };
+  const swiftTime = (name) => {
+    const match = new RegExp(
+      String.raw`static let ${name} = ReminderTime\(hour: (\d+), minute: (\d+)\)`,
+    ).exec(duelPushConfig);
+    return match ? { hour: Number(match[1]), minute: Number(match[2]) } : null;
+  };
+  const pairs = [
+    ['answerWindowSeconds', swiftNumber('answerWindowSeconds')],
+    ['maxInvitesPerRecipientPerDay', swiftNumber('maxInvitesPerRecipientPerDay')],
+    ['maxInvitesPerChallengerPerDay', swiftNumber('maxInvitesPerChallengerPerDay')],
+    ['maxDevicesPerAccount', swiftNumber('maxDevicesPerAccount')],
+    ['quietStartHour', swiftTime('quietStart')?.hour],
+    ['quietEndHour', swiftTime('quietEnd')?.hour],
+  ];
+  for (const [key, swiftValue] of pairs) {
+    if (pushSettings[key] !== swiftValue) {
+      failures.push(
+        `Phase 2.79: ${key} = ${pushSettings[key]} in SQL, ${swiftValue} in DuelPushConfig.swift`,
+      );
+    }
+  }
+  // Der Server rechnet die Nachtruhe in vollen Stunden.
+  for (const name of ['quietStart', 'quietEnd']) {
+    if (swiftTime(name)?.minute !== 0) {
+      failures.push(`Phase 2.79: DuelPushConfig.${name} muss auf volle Stunde fallen`);
+    }
+  }
+  const fallback = /static let fallbackTimeZone = "([^"]+)"/.exec(duelPushConfig)?.[1];
+  if (pushSettings.fallbackTimeZone !== fallback) {
+    failures.push(
+      `Phase 2.79: Ersatz-Zeitzone ${pushSettings.fallbackTimeZone} in SQL, ${fallback} in Swift`,
+    );
+  }
+}
+// Meldungen, an denen die App ihre Allowlist festmacht.
+for (const message of [
+  'Gerade ist niemand aus der Duell-Liste erreichbar',
+  'Spieler ist gerade nicht erreichbar',
+  'Die Einladung laeuft noch',
+]) {
+  requireText(duelPushMigration, message, 'Phase 2.79 Servermeldung');
+  requireText(duelPushRules, `"${message}"`, 'DuelPushRules.Message');
+}
+// Kennungen der Mitteilung: App und Edge-Funktion muessen dieselben nennen.
+for (const [swiftName, value] of [
+  ['categoryIdentifier', /export const categoryIdentifier = '([^']+)'/.exec(duelPushFunction)?.[1]],
+  ['payloadKind', /export const payloadKind = '([^']+)'/.exec(duelPushFunction)?.[1]],
+]) {
+  if (!value || !duelPushConfig.includes(`static let ${swiftName} = "${value}"`)) {
+    failures.push(`Phase 2.79: ${swiftName} weicht zwischen App und duel-push ab`);
+  }
+}
 
 if (failures.length > 0) {
   console.error('SQL-Vertragspruefung fehlgeschlagen:');

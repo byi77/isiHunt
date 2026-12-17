@@ -1,7 +1,17 @@
 # Plan: Duell-Einladung per Push und Tageslauf-Erinnerung — Entwurf 2026-12-17
 
 Stand: Repo `main` (`356305e`) plus nicht committete Änderungen (Phase 2.76/2.77
-liegen unversioniert im Arbeitsbaum). **Noch nichts umgesetzt.** Jede Aussage
+liegen unversioniert im Arbeitsbaum).
+
+> **Stand 2026-12-17: umgesetzt** (Tageslauf-Erinnerung lokal; Duell-Liste
+> und Push-Einladung, ADR-0054). Der Nutzer hat abweichend von Abschnitt 8
+> entschieden: Opt-in-Karte für alle nach der Namenswahl, Zufallsgegner aus der
+> Duell-Liste, **30 Sekunden** Frist ohne Abbruch durch den Herausforderer,
+> danach nächster Zufallsgegner; 6/Tag, 2 je Herausforderer, Nachtruhe 22–08.
+> Versand von der App des Herausforderers aus (kein Cron, kein `pg_net`).
+> Offen: Einrichtung bei Apple und Supabase, Migration 2.79, Gerätetest.
+
+Ursprünglicher Entwurf: Jede Aussage
 über den Code hat einen Beleg (Pfad:Zeile); was nur per Textsuche geprüft
 wurde, ist so markiert. Aussagen über Apple, Supabase und Dienste stützen sich
 auf die in Abschnitt 10 verlinkten Seiten (abgerufen am 2026-12-17). Was nicht

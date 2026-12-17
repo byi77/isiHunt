@@ -10,11 +10,10 @@ import UserNotifications
 /// Kein Server, keine Push-Capability: lokale Mitteilungen brauchen nur die
 /// Erlaubnis des Nutzers.
 @MainActor
-final class DailyReminderModel: NSObject, ObservableObject {
-    /// Eine Instanz fuer die ganze App: Der Delegate der Mitteilungszentrale
-    /// muss stehen, bevor die App fertig gestartet ist - sonst geht das
-    /// Antippen verloren, das die App erst gestartet hat. `AppModel` entsteht
-    /// dafuer zu spaet (`IsiHuntApp.init`).
+final class DailyReminderModel: ObservableObject {
+    /// Eine Instanz fuer die ganze App: Das Antippen kommt ueber
+    /// `NotificationRouter`, der stehen muss, bevor die App fertig gestartet
+    /// ist. `AppModel` entsteht dafuer zu spaet (`IsiHuntApp.init`).
     static let shared = DailyReminderModel()
 
     /// Hinweis unter dem Schalter, wenn iOS die Mitteilungen verweigert.
@@ -36,10 +35,6 @@ final class DailyReminderModel: NSObject, ObservableObject {
 
     private var openDailyPending = false
     private let center = UNUserNotificationCenter.current()
-
-    func installDelegate() {
-        center.delegate = self
-    }
 
     // MARK: Planen
 
@@ -133,35 +128,13 @@ final class DailyReminderModel: NSObject, ObservableObject {
 
     // MARK: Antippen
 
-    fileprivate func openDaily() {
+    /// Aufruf aus `NotificationRouter` beim Antippen einer Erinnerung.
+    func openDaily() {
         if let onOpenDaily {
             onOpenDaily()
         } else {
             openDailyPending = true
         }
-    }
-}
-
-extension DailyReminderModel: UNUserNotificationCenterDelegate {
-    /// Kommt eine Erinnerung, waehrend die App vorn ist, spielt der Spieler
-    /// gerade - dann wird sie nicht gezeigt.
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        let isReminder = notification.request.identifier.hasPrefix(DailyReminderConfig.identifierPrefix)
-        completionHandler(isReminder ? [] : [.banner, .list])
-    }
-
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
-        let isReminder = response.notification.request.identifier.hasPrefix(DailyReminderConfig.identifierPrefix)
-        let tapped = response.actionIdentifier == UNNotificationDefaultActionIdentifier
-        completionHandler()
-        guard isReminder, tapped else { return }
-        Task { @MainActor in DailyReminderModel.shared.openDaily() }
     }
 }
 

@@ -398,7 +398,8 @@ isiHunt/
 │   │                       Edge-Funktion, Ablage mit fester Request-ID), Account/BoostedRun (XP-Bonusrunde und
 │                       Laufeffekte ueber `boosted-run`, Ablagen je Konto, ADR-0051), Duel (Online-Duell: RPCs, Lobby- und
 │   │                       Raumkanal mit Web-Nutzlasten, OnlineDuelSession als Ablauf, Transport als Protokoll;
-│   │                       ADR-0049)
+│   │                       ADR-0049; DuelPushRules/-Service/-Text + Config/DuelPushConfig: Duell-Liste,
+│   │                       30-s-Push-Einladung, Zufallswechsel, Grenzen - ADR-0054)
 │   │   └── Tests/              Swift Testing (`npm run verify:native`); Tests/IsiHuntCoreTests/Fixtures/
 │   │                           sind seit ADR-0050 eingefrorene Referenzdaten (ehemals aus dem TS-Code
 │   │                           erzeugt, die Generatoren sind geloescht), neue Faelle entstehen in Swift
@@ -421,6 +422,8 @@ isiHunt/
 │           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
 │           │                   DailyReminderModel (UNUserNotificationCenter um den Planer, plant bei aktiv/
 │           │                   Hintergrund/Tageslauf-Ende neu, Antippen -> Tageslauf-Seite);
+│           │                   NotificationRouter (einziger Mitteilungs-Delegate + AppDelegate fuer das
+│           │                   Push-Token, verteilt an Erinnerung und Duell); DuelPushModel (Opt-in, Token);
 │           │                   AccountModel: Konto als Eingangstor, Outbox hochladen und Abgleich beim Start,
 │           │                   bei Netzrueckkehr, im Vordergrund und bei Menue-Rueckkehr (ADR-0047);
 │           │                   Konto loeschen ueber delete_own_account (ADR-0048); AppVersion fuer die Versionsanzeige;

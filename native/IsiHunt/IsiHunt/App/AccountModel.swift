@@ -74,6 +74,9 @@ final class AccountModel: ObservableObject {
     /// ausserhalb des Spielstands liegt (Endlos-Rekord), raeumt der Besitzer
     /// dabei mit ab - sonst saehe das naechste Konto den Rekord des vorigen.
     var onLocalProfileCleared: (() -> Void)?
+    /// Vor dem Abmelden, solange die Sitzung noch gilt - meldet das
+    /// Geraete-Token der Duell-Einladung ab (`DuelPushModel.signOut`).
+    var onBeforeSignOut: (() async -> Void)?
 
     private let flow: AccountFlow?
     /// Belohnungscodes (Phase 4c) - ueber dasselbe Backend wie `flow`.
@@ -565,6 +568,17 @@ final class AccountModel: ObservableObject {
         return (backend as? SupabaseAccountBackend)?.makeDuelBackend()
     }
 
+    /// Duell-Liste und Push-Einladung (Phase 2.79): RPCs ueber die
+    /// Duell-Verbindung, der Versand ueber die Edge-Funktion dieses Kontos.
+    /// Die Vorfuehrung baut beides selbst nach.
+    func makeDuelPushBackend(duel: DuelBackend) -> DuelPushBackend? {
+        #if DEBUG
+        if let demoBackend = duel as? DebugDuelBackend { return demoBackend }
+        #endif
+        guard let backend else { return nil }
+        return AccountDuelPushBackend(duel: duel, account: backend)
+    }
+
     // MARK: Bestenliste (LeaderboardScene.loadList)
 
     /// Laeufe dieses Kontos, die noch auf den Upload warten und deshalb in
@@ -804,6 +818,7 @@ final class AccountModel: ObservableObject {
         busy = true
         signOutError = nil
         signOutNote = SyncText.signOutSaving
+        await onBeforeSignOut?()
         let result = await flow.signOut(online: network.online)
         busy = false
         signOutNote = nil
@@ -887,5 +902,19 @@ final class AccountModel: ObservableObject {
 
     func clearDeleteError() {
         deleteError = nil
+    }
+}
+
+/// Steckt Duell-Verbindung und Funktions-Zugang des Kontos zusammen.
+private struct AccountDuelPushBackend: DuelPushBackend {
+    let duel: DuelBackend
+    let account: AccountBackend
+
+    func rpc(_ function: String, params: [String: RawJSON]) async throws -> RawJSON {
+        try await duel.rpc(function, params: params)
+    }
+
+    func invokeFunction(_ name: String, body: [String: RawJSON]) async throws -> FunctionResponse {
+        try await account.invokeFunction(name, body: body)
     }
 }

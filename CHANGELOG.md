@@ -9,6 +9,14 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — duel list and push invitations (2026-12-17)
+
+- Opt-in card after choosing a player name („Möchtest du zu Duellen herausgefordert werden?“) and a toggle under Options → Mitteilungen; only opted-in players join the duel list (ADR-0054).
+- Duel page: random opponent from the duel list, challenge by player name, or the waiting room as before.
+- Players outside the lobby get a push notification with Accept/Decline and 30 seconds to join; the challenger sees a countdown and cannot cancel. Afterwards the random search moves to the next opponent; a targeted invitation reports „hat nicht angenommen“.
+- Limits: 6 push invitations per recipient and day, 2 per challenger, quiet hours 22–08.
+- Migration 2.79 and edge function `duel-push` (APNs). Not yet applied or deployed.
+
 ### Added — sign in with Apple and Google (2026-12-17)
 
 - Sign in with Apple and with Google (GoogleSignIn 10.1.0); new players choose their player name in a follow-up step. Name and PIN stays as a secondary option. Existing accounts can connect Apple or Google under Options → Account (ADR-0053).

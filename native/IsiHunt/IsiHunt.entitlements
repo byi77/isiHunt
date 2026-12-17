@@ -8,5 +8,10 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- Duell-Einladung per Push (Phase 2.79). Die App-ID braucht dafuer die
+	     Capability "Push Notifications". "development" fuer Entwickler-Builds;
+	     beim Export fuer TestFlight/App Store setzt Xcode "production" ein. -->
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

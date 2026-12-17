@@ -29,6 +29,7 @@ struct SettingsPage: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: AccountModel
     @EnvironmentObject private var reminders: DailyReminderModel
+    @EnvironmentObject private var push: DuelPushModel
     @StateObject private var feedback = FeedbackModel()
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
@@ -52,6 +53,8 @@ struct SettingsPage: View {
                         }
                         section("MITTEILUNGEN") {
                             reminderRow
+                            Divider().overlay(.white.opacity(MenuStyle.trackAlpha))
+                            duelListRow
                         }
                         section("GRAFIK") {
                             pendingRow(title: "Effektstufe", detail: "Voll, Mittel, Sparsam - folgt, sobald die App Effekte abstuft.",
@@ -205,6 +208,33 @@ struct SettingsPage: View {
                             .frame(minHeight: MenuStyle.minTouchTarget, alignment: .leading)
                     }
                 }
+            }
+        }
+    }
+
+    /// Duell-Liste (Phase 2.79). Wie `reminderRow` zeigt der Schalter den
+    /// Stand des Servers, nicht den Wunsch: Einschalten kann am Netz oder an
+    /// der Erlaubnis von iOS scheitern.
+    private var duelListRow: some View {
+        let listed = push.membership?.optedIn ?? false
+        return VStack(alignment: .leading, spacing: MenuStyle.tightSpacing) {
+            Toggle(isOn: Binding(
+                get: { listed },
+                set: { wanted in Task { await push.setListed(wanted) } }
+            )) {
+                rowLabel(title: DuelPushText.toggleTitle, detail: DuelPushText.toggleDetail,
+                         icon: "person.2.wave.2.fill", dimmed: false)
+            }
+            .tint(accent)
+            .disabled(push.busy || push.membership == nil)
+            .frame(minHeight: MenuStyle.minTouchTarget)
+            .accessibilityIdentifier("duelListToggle")
+            if let hint = push.hint {
+                Label(hint, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: PageStyle.toggleDetailSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.gold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("duelListHint")
             }
         }
     }

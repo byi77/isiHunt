@@ -397,8 +397,9 @@ Online-Ablauf auf echten iPhone-/Android-Geraeten balancieren und abnehmen.
 
 - Live-Aktualisierung der Rangliste.
 - Rekord-Ereignisse im Spiel. Push: lokale Tageslauf-Erinnerung erledigt
-  (2026-12-17); Duell-Einladung an Offline-Spieler per Push geplant in
-  `docs/DUELL_PUSH_PLAN.md`.
+  (2026-12-17); Duell-Liste und Push-Einladung (30 s) im Code fertig
+  (2026-12-17, ADR-0054), offen: Einrichtung bei Apple/Supabase, Migration
+  2.79, Gerätetest.
 - Serverseitige Laufprüfung als Grundlage für Ranked.
 - Freundesliste mit Anfrage, Online-Status, Rekord und Coins.
 - Erweiterte Freundesfunktionen rund um die bestehende Duell-Lobby, sobald
@@ -434,6 +435,7 @@ sind in `TODO.md` gelistet und blockieren M4.1/M6/M7 nicht.
 - Eine Hand, Hochformat, keine Werbung und keine In-App-Käufe.
 - Kinderfeedback entscheidet vor Annahmen im Code.
 - Erst ein stabiles gemeinsames Profil, dann Freunde, Ranked und Push.
+  Ausnahme: Duell-Einladungen per Push vor Freunden (ADR-0054).
 - Jede konkrete Aufgabe, Entscheidung und Priorität gehört in die
   [`TODO.md`](../TODO.md).
 
