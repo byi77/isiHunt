@@ -9,6 +9,23 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added — daily run reminder (2026-12-17)
+
+- Optional local notification inviting to the daily run: off by default, toggle under Options → Mitteilungen, at most two per day (16:30 and 19:30, quiet 20:30–08:00), none once the daily run is played, the second only if the app was not opened after the first, scheduled three days ahead only. Tapping opens the daily run page.
+
+### Docs — plans (2026-12-17)
+
+- `docs/SOCIAL_LOGIN_PLAN.md` (sign in with Apple and Google) and `docs/DUELL_PUSH_PLAN.md` (duel invitations to offline players via push, daily reminder).
+
+### Added — daily leaderboard (2026-12-17, ADR-0052)
+
+- New leaderboard tab "Heute": best hunt or bonus run per player of the current Berlin day, one list with raw points and the stage as a badge. Built on read from the server-validated run receipts; migration `phase_2_76_daily_leaderboard.sql` (not yet applied).
+- The all-time list drops its stage filter and shows the stage of each best run instead.
+
+### Security — anonymous access (2026-12-17)
+
+- Migration `phase_2_77_revoke_anon_legacy.sql` withdraws anonymous access to duel and helper functions and limits the duel realtime policies to signed-in accounts; leaderboards and server time stay public.
+
 ### Changed — daily missions instead of stars (2026-12-16, ADR-0052)
 
 - Replace the 30 world stars with three daily missions, each completed within a single run (relics, series, rare+, epic+ or score scaled by stage). Each pays about 30 coins, all three another 30, plus 10 per consecutive previous day up to 70.

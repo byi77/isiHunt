@@ -99,6 +99,11 @@ public struct SaveData: Codable, Sendable, Equatable {
     public var effectsQualityAutoLowered: Bool
     /// Welche Effekt-Voreinstellung dieser Stand schon gesehen hat (ADR-0041).
     public var effectsDefaultRevision: Int
+    /// Lokale Tageslauf-Erinnerung (`DailyReminderPlanner`). Standardmaessig
+    /// aus: Mitteilungen nur nach ausdruecklicher Zustimmung. Eine
+    /// Geraeteeinstellung wie der Ton - sie haengt an der Mitteilungs-Erlaubnis
+    /// dieses Geraets und reist deshalb nicht mit dem Cloud-Stand.
+    public var dailyReminderEnabled: Bool
 
     /// Anzeigename im Profil und in der Bestenliste. Leer beim ersten Start.
     public var playerName: String
@@ -150,6 +155,7 @@ public struct SaveData: Codable, Sendable, Equatable {
         effectsQuality = .medium
         effectsQualityAutoLowered = false
         effectsDefaultRevision = SaveConfig.effectsDefaultRevision
+        dailyReminderEnabled = false
         playerName = ""
         pendingPlayerName = nil
         cloudId = nil
@@ -169,7 +175,7 @@ public struct SaveData: Codable, Sendable, Equatable {
         case ownedShipShapes, ownedShipColors, ownedShipAuras, shipShape, shipColor, shipAura
         case newCosmeticIds, lastPurchasedCosmetic
         case soundEnabled, hapticsEnabled, showFrameRate
-        case effectsQuality, effectsQualityAutoLowered, effectsDefaultRevision
+        case effectsQuality, effectsQualityAutoLowered, effectsDefaultRevision, dailyReminderEnabled
         case playerName, pendingPlayerName, cloudId, cloudUpdatedAt
     }
 
@@ -219,6 +225,7 @@ public struct SaveData: Codable, Sendable, Equatable {
         try c.encode(effectsQuality, forKey: .effectsQuality)
         try c.encode(effectsQualityAutoLowered, forKey: .effectsQualityAutoLowered)
         try c.encode(effectsDefaultRevision, forKey: .effectsDefaultRevision)
+        try c.encode(dailyReminderEnabled, forKey: .dailyReminderEnabled)
         try c.encode(playerName, forKey: .playerName)
         try c.encode(pendingPlayerName, forKey: .pendingPlayerName)
         try c.encode(cloudId, forKey: .cloudId)
@@ -306,6 +313,9 @@ public struct SaveData: Codable, Sendable, Equatable {
         result.hapticsEnabled = Reconcile.bool(field("hapticsEnabled"), base.hapticsEnabled)
         result.showFrameRate = Reconcile.bool(field("showFrameRate"), base.showFrameRate)
         Reconcile.effects(into: &result, source: source ?? [:], base: base)
+        // Neu nach dem Web-Stand: Alte Staende kennen das Feld nicht und
+        // bekommen hier "aus" - ohne Migration und ohne saveVersion-Sprung.
+        result.dailyReminderEnabled = Reconcile.bool(field("dailyReminderEnabled"), base.dailyReminderEnabled)
         result.playerName = PlayerName.sanitize(Reconcile.string(field("playerName"), base.playerName))
         result.pendingPlayerName = pendingNameRaw.map(PlayerName.sanitize)
         result.cloudId = Reconcile.nullableString(field("cloudId"), base.cloudId)

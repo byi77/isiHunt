@@ -115,7 +115,7 @@ final class AccountModel: ObservableObject {
         // Ein Demo-Konto darf nie den echten Server lesen: Seine Kennung
         // gibt es dort nicht, und gemischt waere die Vorfuehrung irrefuehrend.
         if let demo = LeaderboardDemo.current ?? (AccountDemo.current != nil ? .filled : nil) {
-            readBackend = DebugLeaderboardBackend(demo: demo)
+            readBackend = DebugLeaderboardBackend(demo: demo, account: backend as? DebugAccountBackend)
         } else {
             readBackend = backend as? LeaderboardBackend
         }

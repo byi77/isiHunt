@@ -9,7 +9,8 @@ public enum LeaderboardText {
 
     public static func tab(_ mode: LeaderboardMode) -> String {
         switch mode {
-        case .hunt: "Jagd"
+        case .today: "Heute"
+        case .hunt: "Alle Zeiten"
         case .endless: "Endlos"
         case .duel: "Duelle"
         }
@@ -17,9 +18,18 @@ public enum LeaderboardText {
 
     // MARK: Kopf je Wertung
 
-    public static let allWorlds = "ALLE STUFEN"
-    public static let filterHintAll = "Stufe antippen zum Filtern"
-    public static let filterHintFiltered = "Stern links antippen f\u{00FC}r alle Stufen"
+    /// Ohne Stufenfilter: eine Liste ueber alle Stufen, die Stufe des
+    /// Bestlaufs steht als Marke in der Zeile.
+    public static let allTimeTitle = "ALLE ZEITEN"
+    public static let allTimeSubtitle = "Bester Lauf je Spieler \u{00B7} alle Stufen, Punkte roh"
+    /// Kopf der Tagesbestenliste: welcher Tag gezeigt wird und wann er
+    /// endet - die Grenze ist Berlin-Zeit, nicht die Uhr des Geraets.
+    public static func todayTitle(day: String) -> String {
+        "HEUTE \u{00B7} \(DailyLeaderboardDay.display(day))"
+    }
+
+    public static let todaySubtitle =
+        "Bester Lauf je Spieler aus Jagd und Bonusrunde\nNeuer Tag um 0:00 Uhr (Berlin)"
     public static let endlessTitle = "ENDLOS-WERTUNG"
     public static let endlessSubtitle = "Bestes Endergebnis einer Endlos-Serie"
     public static let duelTitle = "DUELL-WERTUNG"
@@ -34,11 +44,11 @@ public enum LeaderboardText {
     public static let unknownDate = "DATUM UNBEKANNT"
 
     public static let emptyDuel = "Noch kein gewertetes Duell.\nSpielt ein Online-Match mit 2 bis 4 Spielern."
+    public static let emptyToday =
+        "Heute noch keine L\u{00E4}ufe.\nJagd und Bonusrunden z\u{00E4}hlen, der beste je Spieler."
     public static let emptyEndless = "Noch keine Endlos-Serie gewertet.\nStarte Endlos und sammle Punkte."
 
-    public static func emptyHunt(filtered: Bool) -> String {
-        "Noch kein Eintrag in \(filtered ? "dieser Stufe" : "den Stufen").\nSpiel einen Run mit Namen und sei dabei."
-    }
+    public static let emptyHunt = "Noch kein Eintrag.\nSpiel einen Run mit Namen und sei dabei."
 
     public static func pendingHunt(_ count: Int) -> String {
         "\(count) \(count == 1 ? "Jagdlauf" : "Jagdl\u{00E4}ufe") warten auf den Upload.\nDie Rangliste zeigt nur best\u{00E4}tigte Punkte."
@@ -57,6 +67,13 @@ public enum LeaderboardText {
 
     public static func huntDetail(level: String, date: String) -> String {
         "LEVEL \(level) \u{00B7} REKORD \(date)"
+    }
+
+    /// Ohne lesbare Uhrzeit nur das Level - ein erfundenes "00:00" waere
+    /// schlimmer als keine Angabe.
+    public static func todayDetail(level: String, time: String?) -> String {
+        guard let time else { return "LEVEL \(level)" }
+        return "LEVEL \(level) \u{00B7} \(time) UHR"
     }
 
     public static func endlessDetail(rounds: String, date: String) -> String {

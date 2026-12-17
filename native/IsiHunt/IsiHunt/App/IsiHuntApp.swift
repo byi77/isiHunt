@@ -7,11 +7,16 @@ struct IsiHuntApp: App {
     @StateObject private var account = AccountModel()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() {
+        DailyReminderModel.shared.installDelegate()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(model)
                 .environmentObject(account)
+                .environmentObject(model.reminders)
                 .environmentObject(model.duel)
                 .environmentObject(model.boosts)
                 .task {
@@ -34,6 +39,13 @@ struct IsiHuntApp: App {
                 account.pullIfDue(force: false)
                 // Gedrosselt ist nur das Lesen; wartende Laeufe gehen sofort.
                 account.requestUpload()
+            }
+            // Beide Richtungen planen neu: Vorn zaehlt "war nach der ersten
+            // Erinnerung in der App", beim Gehen der Spielstand von eben -
+            // so greift ein gespielter Tageslauf, ohne dass das Rundenende
+            // die Erinnerung kennen muss.
+            if phase == .active || phase == .background {
+                model.reminders.reschedule(save: SaveSystem.shared.load())
             }
         }
     }
@@ -78,6 +90,8 @@ final class AppModel: ObservableObject {
     let duel = OnlineDuelModel()
     /// Laufeffekte und XP-Bonusrunden der Solo-Jagd.
     let boosts = RunBoostModel()
+    /// Lokale Tageslauf-Erinnerung.
+    let reminders = DailyReminderModel.shared
     /// Rueckkehr ins Menue - das Konto prueft dort Sitzung und Abgleich.
     var onMenuReturn: (() -> Void)?
     /// Upload, Bestwert und Bot-Match. Schwach: Das Konto lebt ohnehin so
@@ -87,6 +101,14 @@ final class AppModel: ObservableObject {
     init() {
         save = SaveSystem.shared.load()
         duel.onPhaseChange = { [weak self] old, new in self?.duelPhaseChanged(from: old, to: new) }
+        reminders.onOpenDaily = { [weak self] in self?.openDailyFromReminder() }
+    }
+
+    /// Antippen einer Tageslauf-Erinnerung. Ueber `pendingPage`, damit eine
+    /// laufende Runde nicht abgebrochen wird: Das Menue oeffnet die Seite,
+    /// sobald es steht.
+    private func openDailyFromReminder() {
+        pendingPage = .daily
     }
 
     /// WorldInfoScene.ts `startMode('jagd')`: Angemeldet holt der Start
@@ -251,6 +273,8 @@ final class AppModel: ObservableObject {
     func showChallengeResult(_ summary: ChallengeSummary) {
         save = SaveSystem.shared.load()
         screen = .challengeResult(summary)
+        // Tageslauf verbucht (`lastDailyKey`): heutige Erinnerungen streichen.
+        if summary.kind == .daily { reminders.reschedule(save: save) }
     }
 
     func leaveChallenge() {

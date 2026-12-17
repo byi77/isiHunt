@@ -6,8 +6,9 @@
 -- PUBLIC frei, und spaetere Phasen haben Rechte teils pauschal entzogen.
 -- Deshalb fragt diese Abfrage den tatsaechlichen Stand der Datenbank ab.
 --
--- Aendert nichts. Im SQL-Editor des Supabase-Dashboards ausfuehren und die
--- drei Ergebnislisten zurueckmelden.
+-- Aendert nichts. Im SQL-Editor des Supabase-Dashboards ausfuehren und das
+-- Ergebnis zurueckmelden. Eine einzige Abfrage (union all), weil der Editor
+-- bei mehreren nur das letzte Ergebnis zeigt.
 
 -- 1. Funktionen im Schema public, die anon ausfuehren darf.
 select
@@ -18,7 +19,8 @@ from pg_proc p
 join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public'
   and has_function_privilege('anon', p.oid, 'EXECUTE')
-order by objekt;
+
+union all
 
 -- 2. Tabellenrechte von anon im Schema public.
 select
@@ -40,7 +42,8 @@ where n.nspname = 'public'
     or has_table_privilege('anon', c.oid, 'UPDATE')
     or has_table_privilege('anon', c.oid, 'DELETE')
   )
-order by objekt;
+
+union all
 
 -- 3. RLS-Policies, die fuer anon (oder alle Rollen) gelten.
 select
@@ -50,4 +53,5 @@ select
 from pg_policies
 where schemaname in ('public', 'realtime', 'storage')
   and (roles && array['anon', 'public']::name[])
-order by objekt;
+
+order by art, objekt;

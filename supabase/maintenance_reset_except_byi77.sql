@@ -82,6 +82,8 @@ begin
   delete from public.duel_rooms; -- samt duel_room_participants
   delete from public.duel_match_results;
   delete from public.duel_leaderboard;
+  -- Leert auch die Tagesbestenliste (Phase 2.76): Sie hat keine eigene
+  -- Tabelle, sondern liest die Laufbelege.
   delete from public.profile_progress_events;
   delete from public.scores;
   delete from public.saves; -- samt sync_codes; Web-Staende gibt es seit ADR-0050 nicht mehr

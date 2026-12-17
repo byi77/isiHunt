@@ -12,7 +12,8 @@ import IsiHuntCore
 /// Laeuft eine Konto-Vorfuehrung ohne dieses Argument, gilt `filled` - sonst
 /// fragte ein Demo-Konto den echten Server.
 enum LeaderboardDemo: String, CaseIterable {
-    /// Volle Listen in allen drei Wertungen, "Nina" ist hervorgehoben.
+    /// Volle Listen in allen Wertungen, "Nina" ist hervorgehoben (unter
+    /// "Heute" erst nach einem gebuchten Lauf).
     case filled
     /// Alle Listen leer.
     case empty
@@ -38,9 +39,14 @@ enum LeaderboardDemo: String, CaseIterable {
 
 actor DebugLeaderboardBackend: LeaderboardBackend {
     private let demo: LeaderboardDemo
+    /// Der Demo-Server des Kontos, falls einer laeuft: Unter "Heute" steht
+    /// der eigene Eintrag nur, wenn dort heute ein Lauf gebucht wurde - so
+    /// prueft der UI-Test den Weg vom Lauf bis in die Liste.
+    private let account: DebugAccountBackend?
 
-    init(demo: LeaderboardDemo) {
+    init(demo: LeaderboardDemo, account: DebugAccountBackend? = nil) {
         self.demo = demo
+        self.account = account
     }
 
     private static var isOffline: Bool {
@@ -70,6 +76,8 @@ actor DebugLeaderboardBackend: LeaderboardBackend {
                  "created_at": .string(row.date), "world_id": .string(row.world),
                  "is_own": .bool(row.name == Self.ownName)]
             })
+        case "get_daily_leaderboard":
+            return await dailyRows(day: params["p_day"]?.stringValue ?? DailyLeaderboardDay.key(at: Date()))
         case "get_endless_leaderboard":
             return .array(Self.endless.enumerated().map { index, row in
                 ["rank": .number(Double(index + 1)), "player_name": .string(row.name),
@@ -89,7 +97,35 @@ actor DebugLeaderboardBackend: LeaderboardBackend {
         }
     }
 
+    /// Fremde Eintraege von heute plus der eigene beste Lauf, sortiert und
+    /// nummeriert wie `get_daily_leaderboard`.
+    private func dailyRows(day: String) async -> RawJSON {
+        let nowMs = Date().timeIntervalSince1970 * 1_000
+        var rows: [[String: RawJSON]] = Self.today.map { row in
+            ["player_name": .string(row.name), "player_level": .number(Double(row.level)),
+             "world_id": .string(row.world), "score": .number(Double(row.score)),
+             "best_combo": .number(Double(row.combo)),
+             "created_at": .string(JSDate.isoString(ms: nowMs - Double(row.minutesAgo) * 60_000) ?? ""),
+             "is_own": false]
+        }
+        if let own = await account?.dailyBoardRow(day: day) { rows.append(own) }
+        rows.sort { RawJSON.toNumber($0["score"]) > RawJSON.toNumber($1["score"]) }
+        return .array(rows.prefix(LeaderboardConfig.limit).enumerated().map { index, row in
+            var ranked = row
+            ranked["rank"] = .number(Double(index + 1))
+            return .object(ranked)
+        })
+    }
+
     // MARK: Beispieldaten
+
+    /// Heutige Laeufe der anderen; Nina fehlt bewusst, ihr Eintrag kommt
+    /// nur aus einem gebuchten Lauf.
+    private static let today: [(name: String, level: Int, score: Int, combo: Int, world: String, minutesAgo: Int)] = [
+        ("Mira", 27, 9_840, 28, "frostzinne", 12),
+        ("Ole", 31, 7_420, 24, "glutmark", 95),
+        ("Pia", 11, 3_310, 12, "silberhain", 40),
+    ]
 
     /// Wie das Demo-Konto in `DebugAccountBackend`.
     private static let ownName = "Nina"

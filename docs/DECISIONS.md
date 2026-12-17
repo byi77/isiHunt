@@ -2542,3 +2542,29 @@ zurückgesetzt), ältere Builds dürfen scheitern, Coins „mittel“ (30 je Auf
 Folgen: Der Spielstand wächst um bis zu vier IDs pro Tag; eine Größengrenze
 für `profile_progress` ist nicht bekannt. Outbox-Läufe, die mehr als einen
 Tag zu spät ankommen, bekommen keinen Auftrag.
+
+**Nachtrag (17.12.2026, Schritt 4: Tagesbestenliste, Allzeitliste ohne
+Filter).** Entscheidungen des Nutzers, alle abweichend von der Empfehlung:
+bester Lauf des Tages statt nur erster Versuch, Tagesgrenze Mitternacht
+Europe/Berlin statt Gerätekalender, eine gemeinsame Liste mit Rohpunkten statt
+je Stufe, Jagd und Bonusrunde statt nur Jagd. Zugleich entfällt der
+Stufenfilter der Allzeitliste (`GAME_DESIGN.md` 7.3b).
+
+- **Keine eigene Tabelle:** `get_daily_leaderboard` bildet die Liste beim
+  Lesen aus `profile_progress_events` – Laufbelegen, die
+  `submit_progress_event` bzw. `finish_boosted_run_internal` schon geprüft
+  hat. Ein eigener Tageseintrag hätte beide Funktionen neu fassen müssen, und
+  `create or replace` setzt dabei Rechte zurück (Phase 2.53). Ohne Schreibweg
+  kann niemand Werte direkt in die Liste schreiben; ältere Builds sind nicht
+  betroffen. Vorbild ist die Endlos-Rangliste (Phase 2.70).
+- **Ausschluss:** Tageslauf über `daily_key`, Endlos über
+  `endless_session_id`; Duelle legen keine Laufbelege an.
+- **Tag = Buchungszeitpunkt auf dem Server**, weil
+  `submit_progress_event` keinen Laufzeitpunkt bekommt, der sich nicht nach
+  hinten datieren ließe.
+- **Kein Aufräumen nötig:** Die Liste hat keine eigenen Zeilen; Kontolöschung
+  und Reset leeren sie über die Laufbelege mit.
+- **Migration `phase_2_76`:** Teilindex und zwei Funktionen, Strukturmarker
+  bleibt 72, `get_daily_leaderboard` wie die anderen Bestenlisten auch für
+  `anon` lesbar (verträglich mit Phase 2.77). Nicht eingespielt und nie gegen
+  eine Datenbank gelaufen.

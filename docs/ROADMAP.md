@@ -18,7 +18,7 @@ App ist das einzige Spiel. Schritte laut `docs/WEB_AUSBAU_PLAN.md`, Abschnitt 3
 - [x] Schritt 6: Capacitor und Codemagic entfernt
 - [x] Schritt 7: Pages liefert nur noch `site/` (Hinweisseite „jetzt als App“, Datenschutz, `sw.js`)
 - [x] Schritt 8: `src/`, Vite/Vitest/ESLint/TypeScript und Web-Skripte gelöscht
-- [ ] Schritt 9: Server aufräumen — Migration `supabase/phase_2_74_drop_web_only_rpcs.sql` eingespielt 2026-12-17; Beleg mit `verify_migration_state.sql` steht aus
+- [x] Schritt 9: Server aufräumen — Migration `supabase/phase_2_74_drop_web_only_rpcs.sql` eingespielt 2026-12-17, mit `verify_migration_state.sql` belegt
 - [x] Schritt 10: Doku nachziehen (diese Datei, `TODO.md`, ARCHITECTURE, CODE_STYLE, README, CONTRIBUTING, SETUP_NEUER_RECHNER; `CLAUDE.md`/`CHANGELOG.md` getrennt)
 - [x] Admin-Bildschirm in der App (E4) — Optionen, dreimal auf die Versionsnummer tippen; der Server prüft `is_admin`
 
@@ -52,7 +52,7 @@ abgeschlossen sind und der Nutzer mit dem Spiel zufrieden ist. Bis dahin ist
 Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
 
 - [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App (App-Web entfaellt mit ADR-0050), Konto loeschen mit Wegwerfkonto; gefundene Fehler beheben (N-13)
-- [ ] Welten, Balance und Levelspiel umbauen (N-16) - entschieden: Arena mit Stufen und Tagesregel (ADR-0052); Stufenwahl, Tagesregel und Tagesauftraege fertig (2026-12-16; Migration 2.75 eingespielt 2026-12-17), offen: Tagesbestenliste, Aufraeumen
+- [ ] Welten, Balance und Levelspiel umbauen (N-16) - entschieden: Arena mit Stufen und Tagesregel (ADR-0052); Stufenwahl, Tagesregel und Tagesauftraege fertig (2026-12-16; Migration 2.75 eingespielt 2026-12-17) und Tagesbestenliste (2026-12-17; Migration 2.76 noch einspielen), offen: Aufraeumen
 - [x] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen (N-17, 2026-12-16, ADR-0051)
 - [ ] Gate: Nutzer ist mit dem Spiel an sich zufrieden
 - [ ] Pre-Beta: neuer Name - Markenrecherche, Bundle-ID vor dem ersten App-Store-Connect-Eintrag festlegen, Umbenennung umsetzen (N-01, N-02)
@@ -395,8 +395,9 @@ Online-Ablauf auf echten iPhone-/Android-Geraeten balancieren und abnehmen.
 ### M6 — Freunde, Wettbewerb und Realtime
 
 - Live-Aktualisierung der Rangliste.
-- Rekord-Ereignisse im Spiel und später optional Web-Push für installierte
-  Apps.
+- Rekord-Ereignisse im Spiel. Push: lokale Tageslauf-Erinnerung erledigt
+  (2026-12-17); Duell-Einladung an Offline-Spieler per Push geplant in
+  `docs/DUELL_PUSH_PLAN.md`.
 - Serverseitige Laufprüfung als Grundlage für Ranked.
 - Freundesliste mit Anfrage, Online-Status, Rekord und Coins.
 - Erweiterte Freundesfunktionen rund um die bestehende Duell-Lobby, sobald

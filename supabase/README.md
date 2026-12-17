@@ -88,6 +88,36 @@ Eingespielt am 2026-12-17 im SQL-Editor ohne Fehler, also auch mit
 bestandener Selbstprüfung - vor dem ersten Build mit Tagesaufträgen, weil
 Konten und Bestenliste ohnehin zurückgesetzt wurden.
 
+## Tagesbestenliste (Phase 2.76) — noch nicht eingespielt
+
+`phase_2_76_daily_leaderboard.sql` ergänzt die Lesefunktion
+`get_daily_leaderboard(p_day date default null, p_limit integer default 100)`
+(ADR-0052, Arena-Umbau Schritt 4): je Spieler der beste Lauf eines Tages,
+eine Liste über alle Stufen, Punkte roh, mit Stufe (`world_id`) des besten
+Laufs. Es zählen Jagd und XP-Bonusrunde; Tageslauf (`daily_key` gesetzt),
+Endlos (`endless_session_id` gesetzt) und Duelle (kein Laufbeleg) nicht. Der
+Tag endet um Mitternacht Europe/Berlin und richtet sich nach dem
+Buchungszeitpunkt auf dem Server (`created_at`), nicht nach einem
+Client-Zeitpunkt; `p_day` null heißt heute in Berlin.
+
+Keine neue Tabelle: Die Liste wird beim Lesen aus `profile_progress_events`
+gebildet wie die Endlos-Rangliste, also nur aus Läufen, die
+`submit_progress_event` geprüft hat. Dazu ein Teilindex auf `created_at` und
+die interne Hilfsfunktion `daily_leaderboard_window(date)`. Kein Aufräumen
+nötig; Konto löschen, Admin-Reset und `maintenance_reset_except_byi77.sql`
+leeren die Liste über die Laufbelege mit. Lesen dürfen `anon` und
+`authenticated` wie bei `get_public_leaderboard`.
+
+**Reihenfolge:** setzt Schema **72** voraus und gehört nach Phase 2.75
+eingespielt (inhaltlich unabhängig von 2.73 bis 2.75). Der Strukturmarker
+bleibt bei **72**. Eine Selbstprüfung am Ende bricht die Transaktion ab, wenn
+die Tagesgrenzen (Winter, Sommer, beide Umstellungstage) nicht den
+Referenzwerten von `DailyLeaderboardDayTests` entsprechen. **Zusammen mit dem
+ersten App-Build mit Reiter „Heute“ einspielen:** Ohne die Migration zeigt der
+Reiter dauerhaft „Bestenliste nicht erreichbar“ (Funktion fehlt); ältere
+Builds rufen die Funktion nie. Nicht eingespielt und nie gegen eine Datenbank
+gelaufen.
+
 ## Reihenfolge
 
 **Der Zahlenteil im Dateinamen ist die Reihenfolge, nicht die
@@ -264,6 +294,22 @@ Spielstand-Versionsfehler, den `phase_2_18` behebt.
 
 **Beim Ersetzen einer Funktion deshalb prüfen:** Welche anderen Funktionen der
 Vorgängerdatei teilen dieselbe Konstante?
+
+## Altfreigaben für anon entziehen (Phase 2.77) — eingespielt 2026-12-17
+
+`phase_2_77_revoke_anon_legacy.sql` entzieht `anon` (ohne Anmeldung) die
+Duellfunktionen, `purge_expired_duel_rooms` und vier Hilfsfunktionen und
+beschränkt die beiden Realtime-Regeln des Duellkanals auf `authenticated`.
+Grundlage ist die Bestandsaufnahme mit `verify_anon_access.sql` vom
+2026-12-17. Offen bleiben die Bestenlisten (auch `get_daily_leaderboard` aus
+2.76) und `get_server_time`. Wer als `authenticated` ausführen durfte, behält
+das Recht. Eine Selbstprüfung bricht ab, wenn danach noch etwas anderes für
+`anon` offen ist. Unabhängig von 2.76; Strukturmarker bleibt **72**. Danach
+`verify_anon_access.sql` erneut ausführen. Eingespielt am 2026-12-17 im
+SQL-Editor (Rückmeldung des Nutzers); die Selbstprüfung lief damit durch.
+Gegenprobe mit `verify_anon_access.sql` am selben Tag: nur noch
+`get_public_leaderboard`, `get_endless_leaderboard`, `get_duel_leaderboard`
+und `get_server_time`, keine Tabellenrechte, keine Regeln.
 
 ## Einmalige Aufräumskripte
 

@@ -559,6 +559,41 @@ if (/set\s+schema_version/.test(dailyMissionsMigration)) {
   failures.push('Phase 2.75: der Strukturmarker bleibt bei 72 (keine Tabellenaenderung)');
 }
 /*
+ * Phase 2.76: Tagesbestenliste. Textpruefung der tragenden Teile: Lesen fuer
+ * alle wie die anderen Ranglisten, Tageslauf und Endlos ausgeschlossen,
+ * Berlin-Tag, keine Tabellenaenderung. Ob PostgreSQL die Tagesgrenzen so
+ * rechnet, prueft die Selbstpruefung am Ende der Migration beim Einspielen.
+ */
+const dailyLeaderboardMigration = readFileSync(
+  resolve(sqlDir, 'phase_2_76_daily_leaderboard.sql'),
+  'utf8',
+);
+requireText(
+  dailyLeaderboardMigration,
+  'grant execute on function public.get_daily_leaderboard(date, integer) to anon, authenticated;',
+  'Tagesbestenliste lesbar wie die anderen Listen Phase 2.76',
+);
+requireText(
+  dailyLeaderboardMigration,
+  'revoke execute on function public.daily_leaderboard_window(date) from public, anon, authenticated;',
+  'Tagesgrenzen intern Phase 2.76',
+);
+requireText(
+  dailyLeaderboardMigration,
+  'and e.daily_key is null',
+  'Tageslauf zaehlt nicht Phase 2.76',
+);
+requireText(
+  dailyLeaderboardMigration,
+  'and e.endless_session_id is null',
+  'Endlos zaehlt nicht Phase 2.76',
+);
+requireText(dailyLeaderboardMigration, "at time zone 'Europe/Berlin'", 'Berlin-Tag Phase 2.76');
+requireText(dailyLeaderboardMigration, 'schema_version = 72', 'Migrationsguard Phase 2.76');
+if (/set\s+schema_version/.test(dailyLeaderboardMigration)) {
+  failures.push('Phase 2.76: der Strukturmarker bleibt bei 72 (keine Tabellenaenderung)');
+}
+/*
  * Phase 2.73: Konto loeschen (Apple 5.1.1(v)). Geprueft wird, was ein
  * Textvergleich leisten kann: Rechte, Admin-Schutz, die Loeschreihenfolge
  * vor den ON-DELETE-RESTRICT-Bezuegen und dass der Marker bei 72 bleibt.

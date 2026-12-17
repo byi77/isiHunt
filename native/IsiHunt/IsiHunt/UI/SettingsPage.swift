@@ -6,6 +6,7 @@ import SwiftUI
 ///
 /// - Ton: `RunSetup` reicht `soundEnabled` an `SoundPlayer` weiter.
 /// - Haptik: `RunSetup` an `Haptics`, das Menue an `sensoryFeedback`.
+/// - Tageslauf-Erinnerung: `DailyReminderModel` plant lokale Mitteilungen.
 ///
 /// Effektstufe und "Bildrate anzeigen" stehen im Spielstand, aber keine
 /// native Stelle liest sie bisher - ein Schalter ohne Wirkung waere eine
@@ -27,6 +28,7 @@ struct SettingsPage: View {
 
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: AccountModel
+    @EnvironmentObject private var reminders: DailyReminderModel
     @StateObject private var feedback = FeedbackModel()
     @State private var confirmSignOut = false
     @State private var confirmDelete = false
@@ -47,6 +49,9 @@ struct SettingsPage: View {
                             Divider().overlay(.white.opacity(MenuStyle.trackAlpha))
                             toggleRow(title: "Haptik", detail: "Vibration bei Treffern und Aktionen",
                                       icon: "iphone.radiowaves.left.and.right", isOn: save.hapticsEnabled) { $0.hapticsEnabled.toggle() }
+                        }
+                        section("MITTEILUNGEN") {
+                            reminderRow
                         }
                         section("GRAFIK") {
                             pendingRow(title: "Effektstufe", detail: "Voll, Mittel, Sparsam - folgt, sobald die App Effekte abstuft.",
@@ -163,6 +168,43 @@ struct SettingsPage: View {
         }
         .animation(.spring(duration: MenuStyle.pressSpring), value: confirmSignOut)
         .animation(.spring(duration: MenuStyle.pressSpring), value: confirmDelete)
+    }
+
+    /// Tageslauf-Erinnerung (`DailyReminderModel`). Kein `toggleRow`: Das
+    /// Einschalten wartet auf die Erlaubnis von iOS und kann scheitern -
+    /// der Schalter zeigt deshalb immer den gespeicherten Stand, nie den
+    /// gewuenschten.
+    private var reminderRow: some View {
+        let enabled = save.dailyReminderEnabled
+        var detail = DailyReminderCopy.detail
+        if enabled, let next = reminders.nextReminder { detail += "\n" + DailyReminderCopy.next(next) }
+        return VStack(alignment: .leading, spacing: MenuStyle.tightSpacing) {
+            Toggle(isOn: Binding(
+                get: { enabled },
+                set: { wanted in Task { await reminders.setEnabled(wanted, model: model) } }
+            )) {
+                rowLabel(title: DailyReminderCopy.title, detail: detail, icon: "bell.badge.fill", dimmed: false)
+            }
+            .tint(accent)
+            .disabled(reminders.requesting)
+            .frame(minHeight: MenuStyle.minTouchTarget)
+            .accessibilityIdentifier("dailyReminderToggle")
+            if let hint = reminders.permissionHint {
+                Label(hint, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: PageStyle.toggleDetailSize, weight: .medium, design: .rounded))
+                    .foregroundStyle(Color(hex: PaletteHex.gold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("dailyReminderHint")
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                    Link(destination: url) {
+                        Label(DailyReminderCopy.openSettings, systemImage: "gearshape.fill")
+                            .font(.system(size: PageStyle.cardBodySize, weight: .semibold, design: .rounded))
+                            .foregroundStyle(accent)
+                            .frame(minHeight: MenuStyle.minTouchTarget, alignment: .leading)
+                    }
+                }
+            }
+        }
     }
 
     /// "Angemeldet als <Name>" - der Name wie in `ProfileScene.ts`

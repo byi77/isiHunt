@@ -71,6 +71,10 @@ struct LeaderboardFixtureTests {
                 ["rank": .number($0.rank), "playerName": .string($0.playerName), "score": .number($0.score),
                  "rounds": .number($0.rounds), "createdAt": .string($0.createdAt), "isOwn": .bool($0.isOwn)]
             })
+        case .today:
+            // Die Fixtures stammen aus dem Web, das keine Tagesliste kannte;
+            // `DailyLeaderboardTests` prueft sie direkt in Swift.
+            return .null
         case .duel(let entries):
             return .array(entries.map {
                 ["rank": .number($0.rank), "playerName": .string($0.playerName), "rating": .number($0.rating),
@@ -192,32 +196,30 @@ struct LeaderboardRulesTests {
 
     @Test("Leerzustand je Wertung, mit und ohne wartende Laeufe")
     func emptyStates() {
-        #expect(LeaderboardRules.content(.success(.hunt([])), filtered: false, pending: 0)
-            == .empty("Noch kein Eintrag in den Stufen.\nSpiel einen Run mit Namen und sei dabei."))
-        #expect(LeaderboardRules.content(.success(.hunt([])), filtered: true, pending: 0)
-            == .empty("Noch kein Eintrag in dieser Stufe.\nSpiel einen Run mit Namen und sei dabei."))
-        #expect(LeaderboardRules.content(.success(.hunt([])), filtered: false, pending: 2)
+        #expect(LeaderboardRules.content(.success(.hunt([])), pending: 0)
+            == .empty("Noch kein Eintrag.\nSpiel einen Run mit Namen und sei dabei."))
+        #expect(LeaderboardRules.content(.success(.hunt([])), pending: 2)
             == .empty(LeaderboardText.pendingHunt(2)))
-        #expect(LeaderboardRules.content(.success(.endless([])), filtered: false, pending: 1)
+        #expect(LeaderboardRules.content(.success(.endless([])), pending: 1)
             == .empty("1 Endlos-Runde warten auf den Upload.\nDie Rangliste zeigt nur best\u{00E4}tigte Punkte."))
-        #expect(LeaderboardRules.content(.success(.duel([])), filtered: false, pending: 3)
+        #expect(LeaderboardRules.content(.success(.duel([])), pending: 3)
             == .empty(LeaderboardText.emptyDuel))
     }
 
     @Test("Roter Hinweis nur bei wartenden Laeufen und nie beim Duell")
     func pendingStatus() {
         let list = LeaderboardList.hunt([hunt("A", score: 1)])
-        guard case .rows(_, let status) = LeaderboardRules.content(.success(list), filtered: false, pending: 2) else {
+        guard case .rows(_, let status) = LeaderboardRules.content(.success(list), pending: 2) else {
             Issue.record("keine Liste"); return
         }
         #expect(status == "2 Laufbelege offen \u{00B7} nur best\u{00E4}tigte Punkte")
-        guard case .rows(_, let none) = LeaderboardRules.content(.success(list), filtered: false, pending: 0) else {
+        guard case .rows(_, let none) = LeaderboardRules.content(.success(list), pending: 0) else {
             Issue.record("keine Liste"); return
         }
         #expect(none == nil)
         let duel = LeaderboardList.duel([DuelLeaderboardEntry(rank: 1, playerName: "A", rating: 1_000, matches: 1,
                                                               wins: 1, losses: 0, draws: 0, isOwn: false)])
-        guard case .rows(_, let duelStatus) = LeaderboardRules.content(.success(duel), filtered: false, pending: 4)
+        guard case .rows(_, let duelStatus) = LeaderboardRules.content(.success(duel), pending: 4)
         else { Issue.record("keine Liste"); return }
         #expect(duelStatus == nil)
     }
@@ -250,7 +252,17 @@ struct LeaderboardRulesTests {
     @Test("Fehler wird zur Fehlerkarte, nicht zum Leerzustand")
     func failureContent() {
         let failure = LeaderboardFailure(.offline)
-        #expect(LeaderboardRules.content(.failure(failure), filtered: false, pending: 0) == .failed(failure))
+        #expect(LeaderboardRules.content(.failure(failure), pending: 0) == .failed(failure))
+    }
+
+    /// Die App filtert nicht mehr nach Stufe; der Parameter bleibt nur fuer
+    /// die Fixtures und geht ohne Welt als `null` an den Server.
+    @Test("Allzeitliste ohne Stufenfilter fragt p_world_id null an")
+    func allTimeWithoutFilter() {
+        let call = LeaderboardRules.call(LeaderboardQuery(mode: .hunt), accessToken: nil)
+        #expect(call.function == "get_public_leaderboard")
+        #expect(call.params["p_world_id"] == .null)
+        #expect(LeaderboardText.tab(.hunt) == "Alle Zeiten")
     }
 
     @Test("Weltfilter nur fuer die Jagd")

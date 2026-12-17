@@ -1,28 +1,25 @@
 import IsiHuntCore
 import SwiftUI
 
-/// Rangliste nach dem Vorbild `LeaderboardScene.ts`: drei getrennte
-/// Wertungen (Jagd, Endlos, Duelle), fuer die Jagd ein Weltfilter mit "alle
-/// Welten" als Voreinstellung, eigene Eintraege in Gold, dazu Laden,
-/// Leerzustand und Fehler mit "Wiederholen".
+/// Rangliste nach dem Vorbild `LeaderboardScene.ts`: getrennte Wertungen
+/// (Heute, Alle Zeiten, Endlos, Duelle), eigene Eintraege in Gold, dazu
+/// Laden, Leerzustand und Fehler mit "Wiederholen".
 ///
 /// Regeln, Texte und Auswertung liegen in `LeaderboardRules` (Core,
 /// getestet); hier bleibt nur die Darstellung.
 ///
-/// Abweichungen vom Web: Der Hintergrund wechselt beim Stufenfilter nicht mit
-/// (die Kulisse ist die eine Menue-Szene), und die Liste laesst sich zum
-/// Neuladen herunterziehen. Gefiltert wird weiter nach Welt-ID; der Spieler
-/// sieht sie als Stufe (Arena, N-16).
+/// Abweichungen vom Web: kein Stufenfilter mehr (Arena-Umbau Schritt 4 -
+/// `scores` haelt nur den Allzeit-Bestwert je Spieler, ein Filter zeigte nur,
+/// wessen Bestwert zufaellig auf der Stufe lag); die Stufe des Laufs steht
+/// stattdessen als Marke in der Zeile. Die Liste laesst sich zum Neuladen
+/// herunterziehen.
 struct LeaderboardPage: View {
     let accent: Color
     let tint: UInt32
     let onBack: () -> Void
 
-    @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var account: AccountModel
-    @State private var mode = LeaderboardMode.hunt
-    /// `nil` heisst: alle Stufen zusammen - der Normalfall im Web.
-    @State private var filter: String?
+    @State private var mode = LeaderboardMode.today
     /// `nil`, solange geladen wird.
     @State private var content: LeaderboardContent?
     @State private var loadingText = LeaderboardText.loading
@@ -36,7 +33,12 @@ struct LeaderboardPage: View {
         let attempt: Int
     }
 
-    private var query: LeaderboardQuery { LeaderboardQuery(mode: mode, worldId: filter) }
+    /// "Heute" fragt den Berlin-Tag nach der Uhr des Geraets an, damit
+    /// Kopfzeile und Liste denselben Tag nennen. Der Tag eines Laufs selbst
+    /// steht auf dem Server fest (Buchungszeitpunkt, Phase 2.76).
+    private var query: LeaderboardQuery {
+        LeaderboardQuery(mode: mode, day: mode == .today ? DailyLeaderboardDay.key(at: Date()) : nil)
+    }
 
     var body: some View {
         PageScaffold(title: LeaderboardText.title, tint: tint, accent: accent, onBack: onBack) {
@@ -56,7 +58,6 @@ struct LeaderboardPage: View {
                 .refreshable { await load() }
             }
         }
-        .onChange(of: mode) { _, _ in filter = nil }
         .task(id: LoadKey(query: query, attempt: attempt)) { await load() }
     }
 
@@ -84,7 +85,7 @@ struct LeaderboardPage: View {
         // Zwischenzeitlich Wertung oder Welt gewechselt - diese Antwort ist
         // nicht mehr die aktuelle.
         guard id == requestId, !Task.isCancelled else { return }
-        content = LeaderboardRules.content(result, filtered: query.worldId != nil, pending: pending)
+        content = LeaderboardRules.content(result, pending: pending)
     }
 
     // MARK: Kopf je Wertung
@@ -93,7 +94,10 @@ struct LeaderboardPage: View {
     private var header: some View {
         switch mode {
         case .hunt:
-            WorldFilter(filter: $filter, level: model.save.level, accent: accent, tint: tint)
+            intro(LeaderboardText.allTimeTitle, LeaderboardText.allTimeSubtitle)
+        case .today:
+            intro(LeaderboardText.todayTitle(day: query.day ?? DailyLeaderboardDay.key(at: Date())),
+                  LeaderboardText.todaySubtitle)
         case .endless:
             intro(LeaderboardText.endlessTitle, LeaderboardText.endlessSubtitle)
         case .duel:
@@ -104,11 +108,11 @@ struct LeaderboardPage: View {
     private func intro(_ title: String, _ subtitle: String) -> some View {
         VStack(spacing: MenuStyle.lineSpacing) {
             Text(title)
-                .font(.system(size: LeaderboardStyle.filterTitleSize, weight: .heavy, design: .rounded))
+                .font(.system(size: LeaderboardStyle.introTitleSize, weight: .heavy, design: .rounded))
                 .kerning(PageStyle.cardMetaKern)
                 .foregroundStyle(Color(hex: PaletteHex.ink))
             Text(subtitle)
-                .font(.system(size: LeaderboardStyle.filterHintSize, weight: .medium, design: .rounded))
+                .font(.system(size: LeaderboardStyle.introHintSize, weight: .medium, design: .rounded))
                 .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
                 .multilineTextAlignment(.center)
         }
@@ -159,82 +163,6 @@ struct LeaderboardPage: View {
             .foregroundStyle(color)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-// MARK: Stufenfilter
-
-/// Stern fuer "alle Stufen", danach je Stufe eine Marke - wie `buildWorldTabs`.
-/// Nur freigeschaltete Stufen sind waehlbar; gesperrte stehen blass da,
-/// damit man sieht, was noch kommt.
-private struct WorldFilter: View {
-    @Binding var filter: String?
-    let level: Int
-    let accent: Color
-    let tint: UInt32
-
-    var body: some View {
-        let selected = filter.map(Worlds.get)
-        VStack(spacing: MenuStyle.lineSpacing) {
-            ScrollView(.horizontal) {
-                HStack(spacing: LeaderboardStyle.filterSpacing) {
-                    allButton
-                    ForEach(Worlds.all, id: \.id) { world in
-                        worldButton(world)
-                    }
-                }
-                .padding(.horizontal, PageStyle.segmentInset)
-            }
-            .scrollIndicators(.hidden)
-            .frame(height: LeaderboardStyle.filterHitSize + PageStyle.segmentInset * 2)
-            .glassPanel(tint: tint, cornerRadius: (LeaderboardStyle.filterHitSize + PageStyle.segmentInset * 2) / 2)
-            Text(selected.map { ArenaStage.label(worldId: $0.id) } ?? LeaderboardText.allWorlds)
-                .font(.system(size: LeaderboardStyle.filterTitleSize, weight: .heavy, design: .rounded))
-                .kerning(PageStyle.cardMetaKern)
-                .foregroundStyle(selected.map { Color(hex: WorldStyle.of($0.id).deep.auroraA) } ?? Color(hex: PaletteHex.ink))
-            Text(selected == nil ? LeaderboardText.filterHintAll : LeaderboardText.filterHintFiltered)
-                .font(.system(size: LeaderboardStyle.filterHintSize, weight: .medium, design: .rounded))
-                .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.dimTextAlpha))
-        }
-    }
-
-    private var allButton: some View {
-        let active = filter == nil
-        return Button {
-            filter = nil
-        } label: {
-            Image(systemName: "star.fill")
-                .font(.system(size: active ? LeaderboardStyle.filterStarSelectedSize : LeaderboardStyle.filterStarSize,
-                              weight: .bold))
-                .foregroundStyle(Color(hex: PaletteHex.gold))
-                .opacity(active ? 1 : LeaderboardStyle.filterUnselectedAlpha)
-                .frame(width: LeaderboardStyle.filterHitSize, height: LeaderboardStyle.filterHitSize)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressScale())
-        .accessibilityLabel("Alle Stufen")
-        .accessibilityAddTraits(active ? [.isSelected] : [])
-    }
-
-    private func worldButton(_ world: WorldDef) -> some View {
-        let open = world.unlockLevel <= level
-        let active = world.id == filter
-        let style = WorldStyle.of(world.id)
-        let size = active ? LeaderboardStyle.filterSelectedIconSize : LeaderboardStyle.filterIconSize
-        return Button {
-            filter = world.id
-        } label: {
-            StageBadge(stage: ArenaStage.stage(of: world.id), color: style.deep.auroraA, size: size)
-                .opacity(open ? (active ? 1 : LeaderboardStyle.filterUnselectedAlpha) : LeaderboardStyle.filterLockedAlpha)
-                .saturation(open ? 1 : 0)
-                .frame(width: LeaderboardStyle.filterHitSize, height: LeaderboardStyle.filterHitSize)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(PressScale())
-        .disabled(!open)
-        .accessibilityLabel(open ? ArenaStage.name(worldId: world.id)
-            : "\(ArenaStage.name(worldId: world.id)), ab Level \(world.unlockLevel)")
-        .accessibilityAddTraits(active ? [.isSelected] : [])
     }
 }
 
@@ -355,6 +283,9 @@ private struct LeaderboardRowView: View {
     private var accessibilityText: String {
         var parts = ["Platz \(row.rank)", row.name]
         if let value = row.value { parts.append("\(value) Punkte") }
+        // Dieses Label ersetzt das der Kinder, also auch das der
+        // Stufenmarke - ohne diesen Teil fehlte die Stufe.
+        if let worldId = row.worldId { parts.append(ArenaStage.name(worldId: worldId)) }
         parts.append(row.detail)
         if row.isOwn { parts.append("dein Eintrag") }
         return parts.joined(separator: ", ")

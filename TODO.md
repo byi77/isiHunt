@@ -75,9 +75,8 @@ E1–E6: `docs/WEB_AUSBAU_PLAN.md`.
 - [x] Schritte 0–8 des Plans umgesetzt (Rechtstexte in `site/`, eine
   Balance-Quelle, Fixtures eingefroren, `verify` ohne Web-Gates,
   Capacitor/Codemagic weg, Pages nur `site/`, Web-Code gelöscht)
-- [ ] **Schritt 9:** `supabase/phase_2_74_drop_web_only_rpcs.sql` einspielen und
-  mit `verify_migration_state.sql` belegen — **eingespielt 2026-12-17**, Beleg
-  steht aus
+- [x] **Schritt 9:** `supabase/phase_2_74_drop_web_only_rpcs.sql` eingespielt
+  und mit `verify_migration_state.sql` belegt (2026-12-17)
 - [ ] **Admin-Bildschirm in der App** (E4, nur `is_admin`) — in Arbeit
 - [ ] Schritt 10: restliche Doku (`CLAUDE.md`, `CHANGELOG.md`) nachziehen
 
@@ -310,8 +309,9 @@ Vorbedingung: N-01 bis N-14 erledigt.
 
 **Entschieden 2026-12-16: Variante C, Arena mit Stufen und Tagesregel
 (ADR-0052, `docs/ARENA_UMBAU_PLAN.md`).** Schritte 1 (Stufenwahl), 2
-(Tagesregel) und 3 (Tagesaufträge statt Sterne; Migration 2.75 eingespielt 2026-12-17)
-umgesetzt; offen: Tagesbestenliste, Aufräumen.
+(Tagesregel) und 3 (Tagesaufträge statt Sterne; Migration 2.75 eingespielt 2026-12-17) und 4
+(Tagesbestenliste, Allzeitliste ohne Stufenfilter; Migration 2.76 noch
+nicht eingespielt) umgesetzt; offen: Aufräumen.
 
 Befund vom 2026-12-15 (Code gelesen, nicht gespielt):
 

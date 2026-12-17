@@ -120,6 +120,10 @@ actor DebugAccountBackend: AccountBackend {
     /// `boost_run_attempts`, je Request-ID und je Runde.
     private var boostRequests: [String: String] = [:]
     private var boostRuns: [String: DemoBoostRun] = [:]
+    /// Jagd- und Bonuslaeufe mit Berlin-Tag der Buchung - daraus liest
+    /// `DebugLeaderboardBackend` den eigenen Eintrag unter "Heute", wie
+    /// `get_daily_leaderboard` aus `profile_progress_events` (Phase 2.76).
+    private var dailyBoardRuns: [(day: String, worldId: String, score: Int, combo: Int, at: String)] = []
 
     private struct DemoBoostRun {
         let worldId: String
@@ -254,6 +258,9 @@ actor DebugAccountBackend: AccountBackend {
                 // Endlos nimmt wie `submit_endless_round` keine Auftraege an.
                 if function == "submit_progress_event" {
                     bookDailyMissions(Self.strings(params["p_achievement_ids"]), run: stats)
+                    // Ein Tageslauf traegt seinen Schluessel und zaehlt wie
+                    // auf dem Server nicht zur Tagesbestenliste.
+                    if (Self.text(params["p_daily_key"]) ?? "").isEmpty { recordDailyBoardRun(stats) }
                 }
             }
             return try profileRow()
@@ -335,6 +342,24 @@ actor DebugAccountBackend: AccountBackend {
         default:
             throw BackendFailure.rejected("Demo kennt \(function) nicht")
         }
+    }
+
+    private func recordDailyBoardRun(_ run: RunStats) {
+        let now = Date()
+        dailyBoardRuns.append((day: DailyLeaderboardDay.key(at: now), worldId: run.worldId, score: run.score,
+                               combo: run.bestCombo,
+                               at: JSDate.isoString(ms: now.timeIntervalSince1970 * 1_000) ?? ""))
+    }
+
+    /// Bester eigener Lauf des Tages als Zeile von `get_daily_leaderboard`
+    /// (ohne Rang - den vergibt die Liste), `nil` ohne Lauf mit Punkten.
+    func dailyBoardRow(day: String) -> [String: RawJSON]? {
+        let best = dailyBoardRuns.filter { $0.day == day && $0.score > 0 }
+            .max { $0.score < $1.score }
+        guard let best else { return nil }
+        return ["player_name": .string(server.playerName), "player_level": .number(Double(server.level)),
+                "world_id": .string(best.worldId), "score": .number(Double(best.score)),
+                "best_combo": .number(Double(best.combo)), "created_at": .string(best.at), "is_own": true]
     }
 
     /// Wie `submit_progress_event` ab Phase 2.75: Tagesauftraege aus den
@@ -570,6 +595,7 @@ actor DebugAccountBackend: AccountBackend {
             missed: 0, xpGained: baseXp, durationMs: Double(Self.int(body["durationMs"])))
         _ = ProgressionSystem.applyRun(stats, to: &server)
         bookDailyMissions(Self.strings(body["achievementIds"]), run: stats)
+        recordDailyBoardRun(stats)
         _ = ProgressionSystem.applyDailyBonus(coins: 0, xp: Double(bonusXp), to: &server)
         run.status = "settled"
         run.fingerprint = fingerprint

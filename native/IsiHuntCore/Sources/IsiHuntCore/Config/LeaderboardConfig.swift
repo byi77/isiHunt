@@ -24,6 +24,12 @@ public enum LeaderboardConfig {
     /// Startwert eines Duell-Ratings, falls das Feld ganz fehlt.
     public static let fallbackDuelRating: Double = 1_000
 
+    /// Zeitzone der Tagesbestenliste (Phase 2.76): Der Tag endet fuer alle
+    /// um Mitternacht in Berlin, nicht nach dem Kalender des Geraets - sonst
+    /// saehen Spieler in verschiedenen Zeitzonen verschiedene "Heute"-Listen.
+    /// Muss zu `'Europe/Berlin'` in `get_daily_leaderboard` passen.
+    public static let dailyTimeZoneId = "Europe/Berlin"
+
     /// Gold fuer die ersten drei (`isPodium` bzw. `rank <= 3` im Web).
     public static let podiumSize = 3
 

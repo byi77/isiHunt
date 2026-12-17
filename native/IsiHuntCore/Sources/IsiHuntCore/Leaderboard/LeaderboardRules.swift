@@ -2,21 +2,33 @@ import Foundation
 
 // MARK: - Eintraege (TS `LeaderboardEntry`, `EndlessLeaderboardEntry`, `DuelLeaderboardEntry`)
 
-/// Die drei getrennten Wertungen der Ranglisten-Seite (`LeaderboardScene.ts`).
+/// Die getrennten Wertungen der Ranglisten-Seite (`LeaderboardScene.ts`),
+/// dazu seit Arena-Umbau Schritt 4 die Tagesbestenliste `today`. Die
+/// Reihenfolge ist die der Reiter: Heute zuerst, dann die Allzeitliste
+/// (`hunt`, Rohwert bleibt fuer die eingefrorenen Fixtures).
 public enum LeaderboardMode: String, Sendable, CaseIterable, Hashable {
-    case hunt, endless, duel
+    case today, hunt, endless, duel
 }
 
-/// Was geladen werden soll. Die Welt filtert nur die Jagd-Wertung - Endlos
-/// und Duell kennen im Web keinen Weltfilter.
+/// Was geladen werden soll.
+///
+/// `worldId` bleibt nur, weil `get_public_leaderboard` den Parameter hat und
+/// die eingefrorenen Fixtures ihn pruefen. Die App setzt ihn nie: `scores`
+/// haelt je Spieler nur den Allzeit-Bestwert, ein Stufenfilter zeigte also
+/// nur, wessen Bestwert zufaellig auf dieser Stufe lag (Filter abgeschafft,
+/// Arena-Umbau Schritt 4).
 public struct LeaderboardQuery: Sendable, Equatable, Hashable {
     public let mode: LeaderboardMode
     /// `nil` heisst: alle Welten zusammen - der Normalfall im Web.
     public let worldId: String?
+    /// Nur Tagesbestenliste: Berlin-Tag "JJJJ-MM-TT"
+    /// (`DailyLeaderboardDay.key`). `nil` laesst den Server "heute" waehlen.
+    public let day: String?
 
-    public init(mode: LeaderboardMode, worldId: String? = nil) {
+    public init(mode: LeaderboardMode, worldId: String? = nil, day: String? = nil) {
         self.mode = mode
         self.worldId = mode == .hunt ? worldId : nil
+        self.day = mode == .today ? day : nil
     }
 }
 
@@ -30,6 +42,20 @@ public struct HuntLeaderboardEntry: Sendable, Equatable {
     public let bestCombo: Double
     public let createdAt: String
     public let worldId: String
+    public let isOwn: Bool
+}
+
+/// Eine Zeile aus `get_daily_leaderboard` (Phase 2.76): der beste Lauf
+/// eines Spielers an diesem Tag.
+public struct DailyLeaderboardEntry: Sendable, Equatable {
+    public let rank: Double
+    public let playerName: String
+    public let level: Double
+    /// Stufe des besten Laufs, als Welt-ID wie ueberall auf dem Server.
+    public let worldId: String
+    public let score: Double
+    public let bestCombo: Double
+    public let createdAt: String
     public let isOwn: Bool
 }
 
@@ -55,12 +81,14 @@ public struct DuelLeaderboardEntry: Sendable, Equatable {
 
 public enum LeaderboardList: Sendable, Equatable {
     case hunt([HuntLeaderboardEntry])
+    case today([DailyLeaderboardEntry])
     case endless([EndlessLeaderboardEntry])
     case duel([DuelLeaderboardEntry])
 
     public var isEmpty: Bool {
         switch self {
         case .hunt(let entries): entries.isEmpty
+        case .today(let entries): entries.isEmpty
         case .endless(let entries): entries.isEmpty
         case .duel(let entries): entries.isEmpty
         }
@@ -144,6 +172,11 @@ public enum LeaderboardRules {
                 "p_access_token": accessToken.map(RawJSON.string) ?? .null,
                 "p_limit": limit,
             ])
+        case .today:
+            return Call(function: "get_daily_leaderboard", params: [
+                "p_day": query.day.map(RawJSON.string) ?? .null,
+                "p_limit": limit,
+            ])
         case .endless:
             return Call(function: "get_endless_leaderboard", params: ["p_limit": limit])
         case .duel:
@@ -185,6 +218,20 @@ public enum LeaderboardRules {
                     bestCombo: finiteNonNegative(row["best_combo"]),
                     createdAt: jsString(row["created_at"]),
                     worldId: jsString(row["world_id"]),
+                    isOwn: row["is_own"] == .bool(true))
+            })
+        case .today:
+            return .today(rows.map { row in
+                DailyLeaderboardEntry(
+                    rank: Swift.max(LeaderboardConfig.minRank,
+                                    finiteNonNegative(row["rank"], fallback: LeaderboardConfig.minRank)),
+                    playerName: jsString(row["player_name"]),
+                    level: Swift.max(LeaderboardConfig.minLevel,
+                                     finiteNonNegative(row["player_level"], fallback: LeaderboardConfig.minLevel)),
+                    worldId: jsString(row["world_id"]),
+                    score: finiteNonNegative(row["score"]),
+                    bestCombo: finiteNonNegative(row["best_combo"]),
+                    createdAt: jsString(row["created_at"]),
                     isOwn: row["is_own"] == .bool(true))
             })
         case .endless:
@@ -237,11 +284,13 @@ public enum LeaderboardRules {
     /// den Upload warten und deshalb in der Liste fehlen. Tageslaeufe zaehlen
     /// nicht zur Jagd-Wertung; ein leerer `dailyKey` gilt wie im Web
     /// (`!event.dailyKey`) als keiner. Duelle laufen nicht ueber die Outbox.
+    /// Die Tagesbestenliste zaehlt dieselben Laeufe wie die Jagd; Bonusrunden
+    /// gehen nicht ueber die Outbox und fehlen hier wie dort.
     public static func pendingCount(_ events: [ProgressEvent], mode: LeaderboardMode) -> Int {
         switch mode {
         case .duel: return 0
         case .endless: return events.filter { $0.endlessRound != nil }.count
-        case .hunt: return events.filter { $0.endlessRound == nil && ($0.dailyKey ?? "").isEmpty }.count
+        case .hunt, .today: return events.filter { $0.endlessRound == nil && ($0.dailyKey ?? "").isEmpty }.count
         }
     }
 }
@@ -257,7 +306,7 @@ public struct LeaderboardRow: Sendable, Equatable, Identifiable {
     public let detail: String
     /// Rechts stehender Wert; Duelle zeigen keinen (das Rating steht im Detail).
     public let value: String?
-    /// Nur Jagd: Welt des Rekords, fuer das Planetensymbol.
+    /// Jagd und Tagesbestenliste: Welt des Laufs, fuer die Stufenmarke.
     public let worldId: String?
     public let isOwn: Bool
     public let isPodium: Bool
@@ -312,6 +361,16 @@ extension LeaderboardRules {
                     value: LeaderboardFormat.number(entry.score), worldId: entry.worldId,
                     isOwn: entry.isOwn, isPodium: index < LeaderboardConfig.podiumSize)
             }
+        case .today(let entries):
+            return entries.enumerated().map { index, entry in
+                LeaderboardRow(
+                    id: index, rank: LeaderboardFormat.plain(entry.rank), name: entry.playerName,
+                    detail: LeaderboardText.todayDetail(
+                        level: LeaderboardFormat.plain(entry.level),
+                        time: DailyLeaderboardDay.time(entry.createdAt)),
+                    value: LeaderboardFormat.number(entry.score), worldId: entry.worldId,
+                    isOwn: entry.isOwn, isPodium: entry.rank <= Double(LeaderboardConfig.podiumSize))
+            }
         case .endless(let entries):
             return entries.enumerated().map { index, entry in
                 LeaderboardRow(
@@ -335,10 +394,8 @@ extension LeaderboardRules {
     /// `LeaderboardScene.loadList` nach der Antwort: Fehler, Leerzustand
     /// (mit Hinweis auf wartende Laeufe) oder Liste samt rotem Hinweis.
     ///
-    /// - Parameter filtered: Jagd mit Weltfilter - der Leertext sagt dann
-    ///   "dieser Welt" statt "den Welten".
     public static func content(
-        _ result: Result<LeaderboardList, LeaderboardFailure>, filtered: Bool, pending: Int,
+        _ result: Result<LeaderboardList, LeaderboardFailure>, pending: Int,
         timeZone: TimeZone = .current
     ) -> LeaderboardContent {
         let list: LeaderboardList
@@ -349,9 +406,10 @@ extension LeaderboardRules {
         if list.isEmpty {
             switch list {
             case .duel: return .empty(LeaderboardText.emptyDuel)
+            case .today: return .empty(pending > 0 ? LeaderboardText.pendingHunt(pending) : LeaderboardText.emptyToday)
             case .endless: return .empty(pending > 0 ? LeaderboardText.pendingEndless(pending) : LeaderboardText.emptyEndless)
             case .hunt:
-                return .empty(pending > 0 ? LeaderboardText.pendingHunt(pending) : LeaderboardText.emptyHunt(filtered: filtered))
+                return .empty(pending > 0 ? LeaderboardText.pendingHunt(pending) : LeaderboardText.emptyHunt)
             }
         }
         let status: String?
@@ -364,7 +422,7 @@ extension LeaderboardRules {
 
 /// Lesender Zugang zu den Ranglisten.
 ///
-/// Getrennt von `AccountBackend.rpc`, weil der Server diese drei Funktionen
+/// Getrennt von `AccountBackend.rpc`, weil der Server diese Funktionen
 /// auch `anon` freigibt und supabase-js im Web ohne Sitzung schlicht den
 /// Projektschluessel schickt. Eine abgelaufene Sitzung soll die Liste deshalb
 /// nicht leeren, sondern nur die eigene Hervorhebung kosten.

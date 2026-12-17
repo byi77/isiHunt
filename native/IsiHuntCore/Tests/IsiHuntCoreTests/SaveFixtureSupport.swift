@@ -39,12 +39,25 @@ func saveRaw(_ save: SaveData) -> RawJSON {
     return try! JSONDecoder().decode(RawJSON.self, from: data)
 }
 
+/// Felder, die erst nach dem Einfrieren der TypeScript-Referenz (ADR-0050)
+/// in `SaveData` kamen.
+let nativeOnlySaveKeys = ["dailyReminderEnabled"]
+
 /// Vergleicht zwei Staende Feld fuer Feld, damit ein Fehler das Feld nennt
 /// statt zweier Riesen-Objekte.
 func expectSameSave(_ actual: RawJSON, _ expected: RawJSON?, _ label: String, sourceLocation: SourceLocation = #_sourceLocation) {
-    guard case .object(let have) = actual, case .object(let want)? = expected else {
+    guard case .object(var have) = actual, case .object(let want)? = expected else {
         #expect(actual == expected, "\(label)", sourceLocation: sourceLocation)
         return
+    }
+    // Die Referenzdaten sind eingefroren (ADR-0050) und kennen spaeter
+    // hinzugekommene Felder nicht. Solche Felder muessen dort, wo die
+    // Referenz sie nicht nennt, auf dem Standard stehen - dann sagt der
+    // Vergleich ueber den Rest weiter dasselbe wie vorher.
+    let defaults = saveRaw(SaveData()).fields
+    for key in nativeOnlySaveKeys where want[key] == nil {
+        #expect(have[key] == defaults[key], "\(label): \(key) nicht auf dem Standard", sourceLocation: sourceLocation)
+        have[key] = nil
     }
     #expect(Set(have.keys) == Set(want.keys), "\(label): Schluessel", sourceLocation: sourceLocation)
     for key in want.keys.sorted() where have[key] != want[key] {

@@ -134,6 +134,13 @@ struct MenuView: View {
             model.pendingPage = nil
             page = pending
         }
+        // Steht das Menue schon, wenn eine Seite angefordert wird (Antippen
+        // der Tageslauf-Erinnerung), kommt kein neues `onAppear`.
+        .onChange(of: model.pendingPage) { _, pending in
+            guard let pending else { return }
+            model.pendingPage = nil
+            page = pending
+        }
         .sensoryFeedback(.selection, trigger: world.id) { _, _ in save.hapticsEnabled }
         .onChange(of: page) { _, newPage in
             stage.setHeroVisible(newPage?.showsHero ?? true)

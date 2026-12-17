@@ -128,6 +128,7 @@ public final class SaveSystem: @unchecked Sendable {
         fresh.effectsQuality = save.effectsQuality
         fresh.effectsQualityAutoLowered = save.effectsQualityAutoLowered
         fresh.effectsDefaultRevision = save.effectsDefaultRevision
+        fresh.dailyReminderEnabled = save.dailyReminderEnabled
         return fresh
     }
 
@@ -346,6 +347,7 @@ public final class SaveSystem: @unchecked Sendable {
         fresh.effectsQuality = current.effectsQuality
         fresh.effectsQualityAutoLowered = current.effectsQualityAutoLowered
         fresh.effectsDefaultRevision = current.effectsDefaultRevision
+        fresh.dailyReminderEnabled = current.dailyReminderEnabled
         clearCloudAccessToken()
         save(fresh)
         return fresh
@@ -620,8 +622,9 @@ public final class SaveSystem: @unchecked Sendable {
         return merged
     }
 
-    /// Ein nicht bestaetigter Offline-Name und ein offener Tagesbonus duerfen
-    /// einen Remote-Pull nicht verlieren.
+    /// Ein nicht bestaetigter Offline-Name, ein offener Tagesbonus und die
+    /// Geraeteeinstellung der Tageslauf-Erinnerung duerfen einen Remote-Pull
+    /// nicht verlieren.
     private static func preservePendingLocalMarkers(_ local: SaveData, _ merged: SaveData) -> SaveData {
         var result = merged
         if let pendingName = local.pendingPlayerName, !pendingName.isEmpty {
@@ -637,6 +640,10 @@ public final class SaveSystem: @unchecked Sendable {
             result.pendingDailyCoins = local.pendingDailyCoins
             result.pendingDailyScore = local.pendingDailyScore
         }
+        // Der Cloud-Stand kennt die Erinnerung nicht (Geraeteeinstellung,
+        // `SaveData.dailyReminderEnabled`); uebernommen fiele sie bei jedem
+        // Abgleich still auf "aus" zurueck.
+        result.dailyReminderEnabled = local.dailyReminderEnabled
         return result
     }
 

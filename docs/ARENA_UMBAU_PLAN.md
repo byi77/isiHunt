@@ -125,7 +125,15 @@ eine Datenbank gelaufen. Details: `GAME_DESIGN.md` 7.3a, ADR-0052-Nachtrag.
   nicht abgelehnt werden. Sammlung zeigt sie unter „Archiv“ oder gar nicht
   (Entscheidung offen).
 
-### Schritt 4 — Tagesbestenliste (mit Migration)
+### Schritt 4 — Tagesbestenliste (mit Migration) ✅ 2026-12-17
+
+Umgesetzt mit den Entscheidungen des Nutzers, abweichend von A3 und vom
+Entwurf: bester Lauf des Tages, Tagesgrenze Mitternacht Berlin, **eine**
+Liste mit Rohpunkten, Jagd und Bonusrunde. Keine eigene Tabelle – die Liste
+entsteht beim Lesen aus `profile_progress_events`. Zugleich entfiel der
+Stufenfilter der Allzeitliste. Migration `phase_2_76_daily_leaderboard.sql`
+geschrieben, **nicht eingespielt**. Details: `GAME_DESIGN.md` 7.3b,
+ADR-0052-Nachtrag.
 
 - Eigene Liste je Tag und Stufe (wie Spelunky/Slay the Spire, Abschnitt 7).
   Heute gibt es keine Tageslauf-Tabelle mit Welt; `scores` hat
@@ -145,7 +153,7 @@ eine Datenbank gelaufen. Details: `GAME_DESIGN.md` 7.3a, ADR-0052-Nachtrag.
 | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A1 ✅ (umgesetzt wie vorgeschlagen; Duelle über den Seed der Runde)                            | Gilt die Tagesregel auch in Endlos und Duellen?            | Endlos: ja, für die ganze Sitzung die Regel des Starttags. Duelle: Regel des Raums (beim Anlegen festgelegt, sonst sähen Spieler über Mitternacht verschiedene Regeln) |
 | A2 ✅ entschieden: Sterne ganz entfernen (Konten und Bestenliste werden ohnehin zurückgesetzt) | Was passiert mit den alten Sternen in der Sammlung?        | Unter „Archiv“ zeigen, nicht mehr vergeben                                                                                                                             |
-| A3                                                                                             | Tagesbestenliste: nur der erste Versuch?                   | Ja für die Tagesliste, Allzeit-Liste wie heute                                                                                                                         |
+| A3 ✅ entschieden: bester Lauf des Tages, eine Liste, Berlin-Tag                               | Tagesbestenliste: nur der erste Versuch?                   | Ja für die Tagesliste, Allzeit-Liste wie heute                                                                                                                         |
 | A4 ✅ entschieden: ja                                                                          | Dürfen ältere App-Builds ab Schritt 3 scheitern?           | Ja (Pre-Beta, nur TestFlight); bis Schritt 2 laufen sie ohnehin weiter                                                                                                 |
 | A5 ✅ entschieden: mittel, 30 je Auftrag, 30 für alle drei, Serie +10/Tag bis 7                | Wie viele Coins je Tagesauftrag, wie groß der Serienbonus? | Erst nach Schritt 1–2 festlegen, mit `docs/GAME_DESIGN.md` und `balance-data.json`                                                                                     |
 

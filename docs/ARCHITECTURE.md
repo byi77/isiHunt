@@ -387,10 +387,12 @@ isiHunt/
 │   │   │                       Config/ArenaStage (Stufe 1-10 = Welt-ID) und Config/ArenaRule (Tagesregel per
 │   │   │                       FNV-1a ueber Tag oder Duell-Seed), Config/DailyMissions + Systems/DailyMissionSystem
 │   │   │                       (drei Tagesauftraege als Erfolge daily_<Tag>_1|2|3|all, ersetzen die Sterne) - ADR-0052,
+│   │   │                       Config/DailyReminderConfig + Systems/DailyReminderPlanner (lokale Tageslauf-
+│   │   │                       Erinnerung: reine Planung, welche Mitteilung wann - DUELL_PUSH_PLAN.md 6),
 │   │   │                       Admin (Wartung: Dashboard, Boost, Reset, Codekampagnen - ADR-0050, E4),
 │   │   │                       Account (Name+PIN → Supabase-Auth, Sperre, Abgleich Server → SaveData, ADR-0046),
 │   │   │                       Sync (Outbox je Konto, Allowlist der Ablehnungen, Nutzlasten wie CloudSystem.ts, ADR-0047),
-│   │                       Leaderboard (Bestenlisten lesen, auch ohne Sitzung), Account/Profile + Rename
+│   │                       Leaderboard (Bestenlisten lesen, auch ohne Sitzung; DailyLeaderboardDay: Berlin-Tag der Tagesliste, ADR-0052), Account/Profile + Rename
 │   │                       (Namensaenderung, offline vorgemerkt), Account/RewardCode (Einloesen ueber die
 │   │                       Edge-Funktion, Ablage mit fester Request-ID), Account/BoostedRun (XP-Bonusrunde und
 │                       Laufeffekte ueber `boosted-run`, Ablagen je Konto, ADR-0051), Duel (Online-Duell: RPCs, Lobby- und
@@ -416,6 +418,8 @@ isiHunt/
 │       └── IsiHunt/
 │           ├── App/            @main, Bildschirmwechsel Menue → Run → Ergebnis; AppModel.change() schreibt
 │           │                   den Spielstand genau einmal je Aktion; EndlessRecordStore (Rekord nur lokal);
+│           │                   DailyReminderModel (UNUserNotificationCenter um den Planer, plant bei aktiv/
+│           │                   Hintergrund/Tageslauf-Ende neu, Antippen -> Tageslauf-Seite);
 │           │                   AccountModel: Konto als Eingangstor, Outbox hochladen und Abgleich beim Start,
 │           │                   bei Netzrueckkehr, im Vordergrund und bei Menue-Rueckkehr (ADR-0047);
 │           │                   Konto loeschen ueber delete_own_account (ADR-0048); AppVersion fuer die Versionsanzeige;

@@ -702,6 +702,33 @@ Vortage. Der Spielstand wächst dadurch um bis zu vier IDs pro Tag.
 nicht mehr. Quelle: `Config/DailyMissions.swift`,
 `Systems/DailyMissionSystem.swift`, `supabase/phase_2_75_daily_missions.sql`.
 
+### 7.3b Bestenlisten (seit 2026-12-17)
+
+Die Rangliste hat vier Reiter: **Heute** (Voreinstellung), **Alle Zeiten**,
+Endlos und Duelle.
+
+| Liste       | Wer steht drin                                | Wertung                              |
+| ----------- | --------------------------------------------- | ------------------------------------ |
+| Heute       | Jagd und Bonusrunde des Berliner Tages        | bester Lauf des Tages je Spieler     |
+| Alle Zeiten | bester Lauf je Spieler seit dem letzten Reset | ein Eintrag je Spieler, nur steigend |
+
+Beide sind **eine gemeinsame Liste mit Rohpunkten** über alle Stufen; die Stufe
+des Laufs steht als Marke („S4“) in der Zeile. Höhere Stufen geben mehr
+Punkte (7.3) – das ist gewollt: Wer oben stehen will, muss die schwere Stufe
+schaffen. Einen Stufenfilter gibt es nicht mehr: `scores` hält je Spieler nur
+den Allzeit-Bestlauf, ein Filter „S3“ zeigte also nur Spieler, deren Bestwert
+zufällig auf Stufe 3 lag.
+
+**Heute** zählt Jagd und Bonusrunde, nicht Tageslauf, Endlos, Duelle und Läufe
+mit 0 Punkten. Der Tag wechselt um **Mitternacht Europe/Berlin**, für alle
+gleich; maßgeblich ist der Zeitpunkt, an dem der Server den Lauf bucht. Ein
+Lauf kurz vor Mitternacht oder aus der Warteschlange zählt deshalb für den Tag
+seiner Ankunft. Tagesregel und Tagesaufträge wechseln dagegen mit dem Kalender
+des Geräts (7.3, 7.3a) – außerhalb Berlins zu einer anderen Stunde.
+
+Quelle: `supabase/phase_2_76_daily_leaderboard.sql` (Liste wird beim Lesen aus
+den geprüften Laufbelegen gebildet), `Leaderboard/DailyLeaderboardDay.swift`.
+
 ### 7.4 Erfolge
 
 62 Erfolge in mehreren Gruppen: erste Male, Combo-Schwellen, Tagesläufe,
@@ -759,6 +786,32 @@ bildet. Deshalb dürfen die Bedingungen auch nur aus `collected` und
 
 Quelle: `src/systems/RunBonusSystem.ts`, Zahlen in
 `native/IsiHuntCore/Sources/IsiHuntCore/Resources/balance-data.json` unter `runBonus`.
+
+### 7.4b Tageslauf-Erinnerung (seit 2026-12-17)
+
+Eine lokale Mitteilung lädt in den Tageslauf ein – ohne Server, ohne Push.
+Vorgabe des Nutzers: „maximal 2 mal am Tag, nicht nerven“.
+
+- **Standardmäßig aus.** Schalter „Tageslauf-Erinnerung“ unter Optionen →
+  Mitteilungen; iOS fragt erst beim Einschalten (nur Banner, kein Ton).
+- **Höchstens zwei pro Tag**, um 16:30 und 19:30 Uhr Ortszeit; Ruhe von 20:30
+  bis 08:00.
+- **Keine**, wenn der Tageslauf des Tages schon gespielt ist (Gerätekalender wie
+  beim Tageslauf selbst).
+- **Die zweite nur ohne Reaktion:** Wer die App nach der ersten öffnet, bekommt
+  für den Tag keine mehr.
+- **Hört von selbst auf:** Geplant werden nur die nächsten drei Tage; ohne
+  App-Start kommt danach nichts mehr.
+- **Texte:** „Heute: <Tagesregel> – dein Tageslauf wartet.“ bzw. „3 neue
+  Tagesaufträge – schaffst du alle?“ (wechselnd je Tag), abends „Dein
+  Tageslauf läuft nur noch heute. Eine Runde, 90 Sekunden.“ Keine
+  Coin-Versprechen. Antippen öffnet die Tageslauf-Seite.
+
+Die Einstellung lebt im Spielstand (`dailyReminderEnabled`) und bleibt beim
+Abgleich mit dem Server und beim Abmelden auf dem Gerät erhalten.
+Zustellung und Antippen sind nur auf dem iPhone prüfbar. Begründung und
+Alternativen: `docs/DUELL_PUSH_PLAN.md`, Abschnitt 6. Quelle:
+`Config/DailyReminderConfig.swift`, `Systems/DailyReminderPlanner.swift`.
 
 ## 7.5 Einen Run verlassen
 
