@@ -418,9 +418,9 @@ enum Textures {
     /// Alles, was eine Runde zeichnet, vor dem Countdown auf die GPU legen -
     /// sonst kostet der erste Fang einer Seltenheit einen Ruckler.
     @MainActor
-    static func preloadRun(world: WorldStyle, completion: @escaping () -> Void) {
+    static func preloadRun(style: ArenaStyle, completion: @escaping () -> Void) {
         var textures: [SKTexture] = [core, glow, mote, ring, corona, star, mineBody, mineOutlinePenalty,
-                                     mineOutlineBrake, topFade, vignette, planetSurface(world.deep.planet)]
+                                     mineOutlineBrake, topFade, vignette, planetSurface(style.deep.planet)]
         textures += flameFrames
         for rarity in RarityId.allCases {
             textures.append(planetSurface(RelicPlanets.image(rarity), grade: RelicPlanets.grade(rarity)))

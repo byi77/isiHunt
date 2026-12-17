@@ -40,7 +40,7 @@ public struct ShipColorDef: Sendable, Equatable {
     public let id: String
     public let name: String
     public let cost: Int
-    /// `nil` = die Farbe der gewaehlten Welt.
+    /// `nil` = keine eigene Farbe: heller Rumpf (`shipHullTint`).
     public let color: UInt32?
 
     init(id: String, name: String, referenceCost: Double, color: UInt32?) {
@@ -87,7 +87,10 @@ public enum Shop {
     }()
 
     public static let colors: [ShipColorDef] = [
-        ShipColorDef(id: "world", name: "Weltfarbe", referenceCost: 0, color: nil),
+        // Die ID "world" bleibt, der Server prueft sie (phase_2_12). Der Name
+        // folgt der Arena (ADR-0052): Es gibt keine Weltfarbe mehr, die die
+        // Farbe tragen koennte - in der App ist sie der helle Grundrumpf.
+        ShipColorDef(id: "world", name: "Standard", referenceCost: 0, color: nil),
         ShipColorDef(id: "gold", name: "Gold", referenceCost: 200, color: 0xFFD479),
         ShipColorDef(id: "ember", name: "Glut", referenceCost: 300, color: 0xFF7A3C),
         ShipColorDef(id: "crimson", name: "Karmin", referenceCost: 300, color: 0xFF4D5E),
@@ -194,13 +197,13 @@ public enum Shop {
         (50, "twin"), (75, "star"), (100, "crown"),
     ]
 
-    /// Tint von Aura und Halo; die Weltfarbe ist der Rueckfall.
+    /// Tint von Aura und Halo; die uebergebene Akzentfarbe ist der Rueckfall.
     public static func shipTint(shipColor: String, ownedShipColors: [String], worldAccent: UInt32) -> UInt32 {
         guard ownedShipColors.contains(shipColor) else { return worldAccent }
         return color(shipColor).color ?? worldAccent
     }
 
-    /// Rumpffarbe: die Weltfarbe bleibt weiss, weil eine gruene Figur auf
+    /// Rumpffarbe: "Standard" bleibt weiss, weil eine gruene Figur auf
     /// gruenem Grund im Gewuehl kaum zu sehen ist.
     public static func shipHullTint(shipColor: String, ownedShipColors: [String]) -> UInt32 {
         guard ownedShipColors.contains(shipColor) else { return whiteTint }

@@ -841,7 +841,7 @@ nicht schwaecher, nur unauffaelliger.
 | Kategorie | Was sie aendert         | Anzahl | Preisspanne\*  | Gratis dabei |
 | --------- | ----------------------- | ------ | -------------- | ------------ |
 | Form      | Silhouette (Textur)     | 35     | 300 – 2 800    | Pfeil        |
-| Farbe     | Rumpf, Aura, Halo       | 13     | 200 – 900      | Weltfarbe    |
+| Farbe     | Rumpf, Aura, Halo       | 13     | 200 – 900      | Standard     |
 | Aura      | Bewegung, den Run ueber | 10     | 4 000 – 25 000 | Keine        |
 
 \* Referenzwerte. Die tatsaechlichen Preise skalieren mit der Einnahmenrate

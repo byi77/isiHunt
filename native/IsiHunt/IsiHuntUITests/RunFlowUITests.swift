@@ -37,6 +37,11 @@ final class RunFlowUITests: IsiHuntUITestCase {
         let start = button("Tageslauf starten")
         // Schon verbucht heisst: kein Start mehr - dann zeigt die Seite das.
         if start.waitForExistence(timeout: Self.screenTimeout), start.isEnabled {
+            // Die Regel des Tageslaufs steht vor dem Start auf der Seite.
+            let rule = app.descendants(matching: .any)["dailyRule"]
+            XCTAssertTrue(rule.waitForExistence(timeout: Self.screenTimeout), "Regel des Tageslaufs fehlt")
+            XCTAssertTrue(rule.label.contains("REGEL:"), "Regel des Tageslaufs: \(rule.label)")
+            attachScreenshot(named: "Tageslauf-Seite")
             tap("Tageslauf starten")
             expect("TAGESLAUF BEENDET", timeout: Self.runTimeout)
             attachScreenshot(named: "Tageslauf-Ergebnis")

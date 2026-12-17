@@ -108,8 +108,7 @@ Seltenheit, eine andere Verteilung ist darin enthalten.
 
 Umgesetzt mit den Entscheidungen A2, A4, A5 (unten) und abweichend vom
 Entwurf: **Sterne entfallen ganz** statt Archiv. Migration
-`phase_2_75_daily_missions.sql` geschrieben, **nicht eingespielt** und nie gegen
-eine Datenbank gelaufen. Details: `GAME_DESIGN.md` 7.3a, ADR-0052-Nachtrag.
+`phase_2_75_daily_missions.sql` geschrieben und am 2026-12-17 eingespielt. Details: `GAME_DESIGN.md` 7.3a, ADR-0052-Nachtrag.
 
 - Je Tag drei Aufträge aus den heutigen Sternzielen
   (`WorldStarDef.goalMetric`: gesammelt, selten+, episch+, Serie, Punkte;
@@ -132,7 +131,7 @@ Entwurf: bester Lauf des Tages, Tagesgrenze Mitternacht Berlin, **eine**
 Liste mit Rohpunkten, Jagd und Bonusrunde. Keine eigene Tabelle – die Liste
 entsteht beim Lesen aus `profile_progress_events`. Zugleich entfiel der
 Stufenfilter der Allzeitliste. Migration `phase_2_76_daily_leaderboard.sql`
-geschrieben, **nicht eingespielt**. Details: `GAME_DESIGN.md` 7.3b,
+geschrieben, am 2026-12-17 eingespielt. Details: `GAME_DESIGN.md` 7.3b,
 ADR-0052-Nachtrag.
 
 - Eigene Liste je Tag und Stufe (wie Spelunky/Slay the Spire, Abschnitt 7).
@@ -140,7 +139,20 @@ ADR-0052-Nachtrag.
   `world_id`, aber keinen Tag (`supabase/schema.sql:61, 87-88`).
 - Ob nur der erste Versuch zählt: Entscheidung offen.
 
-### Schritt 5 — Aufräumen und Doku
+### Schritt 5 — Aufräumen und Doku ✅ (2026-12-17)
+
+Umgesetzt: eine Arena-Kulisse überall (`ArenaStyle.arena`, ersetzt
+`WorldStyle`), auch in der Runde; Weltfarben nur noch als Kennfarbe der
+Stufenmarken (`ArenaStyle.stageAccent`); Sammlung mit Marken S1–S10 statt
+Planeten; `planet-glutnebel.webp` gelöscht (die übrigen vier Planeten nutzen
+die Relikte). Erfolge „Arenakenner“ und „Stufenwanderer“ (IDs und
+Bedingungen unverändert), Shop-Farbe `world` heißt „Standard“.
+`NextGoalSystem` samt Tests entfernt. Tageslauf-Seite zeigt die Regel; das
+Menü rechnet „HEUTE“ und die Aufträge beim Tageswechsel und beim Rückkehren
+in die App neu. Offen: „Standard“ und „Schnee“ sehen im Flug gleich aus
+(weißer Rumpf) – Entscheidung steht aus.
+
+Ursprünglicher Plan:
 
 - Welt-Texte und -Bilder entfernen, die keine Rolle mehr haben
   (`WorldStyle`, Planeten der Sammlung).

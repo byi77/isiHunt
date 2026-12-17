@@ -310,8 +310,7 @@ Vorbedingung: N-01 bis N-14 erledigt.
 **Entschieden 2026-12-16: Variante C, Arena mit Stufen und Tagesregel
 (ADR-0052, `docs/ARENA_UMBAU_PLAN.md`).** Schritte 1 (Stufenwahl), 2
 (Tagesregel) und 3 (Tagesaufträge statt Sterne; Migration 2.75 eingespielt 2026-12-17) und 4
-(Tagesbestenliste, Allzeitliste ohne Stufenfilter; Migration 2.76 noch
-nicht eingespielt) umgesetzt; offen: Aufräumen.
+(Tagesbestenliste, Allzeitliste ohne Stufenfilter; Migration 2.76 eingespielt 2026-12-17) und 5 (Aufräumen, 2026-12-17) umgesetzt. Offen: Gerätetest; „Standard“ und „Schnee“ sehen gleich aus.
 
 Befund vom 2026-12-15 (Code gelesen, nicht gespielt):
 

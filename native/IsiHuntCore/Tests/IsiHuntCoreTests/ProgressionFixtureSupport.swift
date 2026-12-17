@@ -99,16 +99,6 @@ struct ProgressionFixture: Decodable {
         let categoryLabels: [String: CategoryLabel]
     }
 
-    struct NextGoalCase: Decodable {
-        let save: SaveData
-        let goal: NextGoal
-    }
-
-    struct NextGoalPart: Decodable {
-        let shapes: [ShapeOffer]
-        let cases: [NextGoalCase]
-    }
-
     struct RewardConstants: Decodable {
         let maxCoins: Int
         let maxLevel: Int
@@ -131,7 +121,6 @@ struct ProgressionFixture: Decodable {
     let scenarios: [Scenario]
     let coinCases: [CoinCase]
     let achievementProgress: AchievementPart
-    let nextGoal: NextGoalPart
     let rewardPackage: RewardPart
 
     static let shared: ProgressionFixture = {

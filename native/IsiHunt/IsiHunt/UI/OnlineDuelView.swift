@@ -35,7 +35,7 @@ struct OnlineDuelView: View {
         Worlds.get(snapshot.worldId.isEmpty ? model.save.lastWorldId : snapshot.worldId)
     }
 
-    private var style: WorldStyle { WorldStyle.of(world.id) }
+    private var style: ArenaStyle { .arena }
     private var accent: Color { Color(hex: style.deep.auroraA) }
     private var tint: UInt32 { style.deep.bottom }
     /// Waehrend des Verlassens und eines laufenden Aufrufs nichts anstossen.
@@ -63,7 +63,7 @@ struct OnlineDuelView: View {
 
     private var page: some View {
         ZStack {
-            MenuStageLayer(stage: stage, worldId: world.id, look: ShipLook.neutral(worldStyle: style))
+            MenuStageLayer(stage: stage, look: ShipLook.neutral())
             Color(hex: MenuPalette.shadow).opacity(PageStyle.listDimAlpha)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
@@ -505,7 +505,7 @@ struct OnlineDuelResultView: View {
     let onRematch: () -> Void
     let onLeave: () -> Void
 
-    private var style: WorldStyle { WorldStyle.of(world.id) }
+    private var style: ArenaStyle { .arena }
     private var accent: Color { Color(hex: style.deep.auroraA) }
     private var tint: UInt32 { style.deep.bottom }
     private var verdict: DuelVerdict { DuelStandings.verdict(snapshot) }
@@ -525,7 +525,7 @@ struct OnlineDuelResultView: View {
     }
 
     var body: some View {
-        ResultLayout(worldId: world.id) { _ in
+        ResultLayout { _ in
             ResultHeader(eyebrow: OnlineDuelText.resultEyebrow, worldName: ArenaStage.label(worldId: world.id), accent: accent)
         } hero: { compact in
             VStack(spacing: ResultStyle.headerSpacing) {

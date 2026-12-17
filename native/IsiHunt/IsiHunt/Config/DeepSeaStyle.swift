@@ -10,9 +10,10 @@ import IsiHuntCore
 
 // MARK: Planetenbilder
 
-/// Die fuenf gemalten Planeten aus `public/assets/planet-*.webp`.
+/// Die gemalten Planeten aus `Resources/Planets/planet-*.webp`. Glutnebel
+/// zeigte nur eine Weltkulisse und entfiel mit der Arena (ADR-0052).
 enum PlanetImage: String, CaseIterable {
-    case sternenweide, eisring, glutnebel, nullsektor, sonnenkrone
+    case sternenweide, eisring, nullsektor, sonnenkrone
 
     var fileName: String { "planet-\(rawValue)" }
 
@@ -24,7 +25,6 @@ enum PlanetImage: String, CaseIterable {
         switch self {
         case .sternenweide: (0.502, 0.516, 0.86)
         case .eisring: (0.498, 0.52, 0.78)
-        case .glutnebel: (0.5, 0.5, 0.88)
         case .nullsektor: (0.512, 0.506, 0.86)
         case .sonnenkrone: (0.494, 0.506, 0.85)
         }
@@ -276,7 +276,7 @@ enum ShipStyle {
     static let fillLightLevel: Double = 0.6
     static let fillLightColor: UInt32 = 0x9fb8d8
     static let fillLightPosition: [Double] = [3, 1.5, 2]
-    /// Randlicht flach von hinten rechts, in Weltfarbe.
+    /// Randlicht flach von hinten rechts, in Arenafarbe.
     static let rimLightLevel: Double = 2.2
     static let rimLightPosition: [Double] = [3, 0.3, 3]
     /// Wie stark die Shop-Farbe den MTL-Lack faerbt (0 = reiner Lack).

@@ -6,7 +6,15 @@ Gilt nur für die native App (`native/IsiHunt`, ADR-0043/0044); die
 eingefrorene Web-Version bleibt unverändert. Abgenommen als statische
 Vorschau „D · Tiefsee mit echten Planeten“, Umsetzung Phase 2b. Alle Zahlen
 stehen in `native/IsiHunt/IsiHunt/Config/DeepSeaStyle.swift` und
-`WorldStyle.swift`.
+`ArenaStyle.swift`.
+
+> **Seit 17.12.2026 (ADR-0052, Arena-Schritt 5):** Es gibt nur noch eine
+> Kulisse, die Arena (`ArenaStyle.arena`, Grundton Sternenweide), in Menü,
+> Runde und allen Ergebnisseiten. Weltfarben leben nur noch als Kennfarbe der
+> Stufen 1–10 (`ArenaStyle.stageAccent`) an Stufenmarken. Wo dieser Text
+> unten von Weltfarbe, Weltplanet oder Weltkulisse spricht, ist für die App
+> die Arenafarbe bzw. die Arena gemeint; „Glutnebel“ als Planetenbild gibt es
+> nicht mehr.
 
 **Kulisse.** Radialer Verlauf, oben mittig hell: Sternenweide `#0d3346` →
 `#061b2a` → `#020b13`. Zwei weiche Polarlichtbänder (`#2fd6a8`, `#23b7c4`,

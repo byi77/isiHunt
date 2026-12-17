@@ -88,7 +88,7 @@ Eingespielt am 2026-12-17 im SQL-Editor ohne Fehler, also auch mit
 bestandener Selbstprüfung - vor dem ersten Build mit Tagesaufträgen, weil
 Konten und Bestenliste ohnehin zurückgesetzt wurden.
 
-## Tagesbestenliste (Phase 2.76) — noch nicht eingespielt
+## Tagesbestenliste (Phase 2.76) — eingespielt 2026-12-17
 
 `phase_2_76_daily_leaderboard.sql` ergänzt die Lesefunktion
 `get_daily_leaderboard(p_day date default null, p_limit integer default 100)`
@@ -115,8 +115,8 @@ die Tagesgrenzen (Winter, Sommer, beide Umstellungstage) nicht den
 Referenzwerten von `DailyLeaderboardDayTests` entsprechen. **Zusammen mit dem
 ersten App-Build mit Reiter „Heute“ einspielen:** Ohne die Migration zeigt der
 Reiter dauerhaft „Bestenliste nicht erreichbar“ (Funktion fehlt); ältere
-Builds rufen die Funktion nie. Nicht eingespielt und nie gegen eine Datenbank
-gelaufen.
+Builds rufen die Funktion nie. Eingespielt am 2026-12-17 im SQL-Editor ohne
+Fehler (Rückmeldung des Nutzers), also mit bestandener Selbstprüfung.
 
 ## Reihenfolge
 

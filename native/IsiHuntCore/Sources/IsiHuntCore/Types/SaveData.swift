@@ -78,7 +78,7 @@ public struct SaveData: Codable, Sendable, Equatable {
 
     /// Gekaufte Schiffsformen. Der Pfeil ist immer dabei.
     public var ownedShipShapes: [String]
-    /// Gekaufte Farben. Die Weltfarbe ist immer dabei.
+    /// Gekaufte Farben. "Standard" (`world`) ist immer dabei.
     public var ownedShipColors: [String]
     /// Gekaufte Auren. "Keine" ist immer dabei.
     public var ownedShipAuras: [String]
@@ -299,7 +299,7 @@ public struct SaveData: Codable, Sendable, Equatable {
         result.collected = collected
         result.unlockedAchievements = Reconcile.stringArray(field("unlockedAchievements"), base.unlockedAchievements)
         result.lastWorldId = Reconcile.string(field("lastWorldId"), base.lastWorldId)
-        // Der Pfeil und die Weltfarbe gehoeren immer dazu - sonst stuende ein
+        // Der Pfeil und die Standardfarbe gehoeren immer dazu - sonst stuende ein
         // Spieler ohne Schiff da, wenn eine Liste beschaedigt ankommt.
         result.ownedShipShapes = ownedShipShapes
         result.ownedShipColors = ownedShipColors

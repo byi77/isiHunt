@@ -51,9 +51,6 @@ enum MenuSceneStyle {
     /// Dunkler Bildrand, damit die Glasflaechen am Rand nicht im Polarlicht
     /// verschwimmen.
     static let vignetteAlpha: Double = 0.55
-    /// Weltwechsel: Ueberblendung und Einwachsen des neuen Planeten.
-    static let worldFadeSec: Double = 0.45
-    static let worldPlanetStartScale: Double = 0.92
     /// Planet und Schiff beim Seitenwechsel aus- und wieder einblenden.
     static let heroFadeSec: Double = 0.3
     /// Ab dieser Verschiebung (Szenenpunkte) gilt eine neue Planetenflaeche

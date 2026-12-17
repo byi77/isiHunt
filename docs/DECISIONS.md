@@ -2568,3 +2568,15 @@ Stufenfilter der Allzeitliste (`GAME_DESIGN.md` 7.3b).
   bleibt 72, `get_daily_leaderboard` wie die anderen Bestenlisten auch für
   `anon` lesbar (verträglich mit Phase 2.77). Nicht eingespielt und nie gegen
   eine Datenbank gelaufen.
+
+**Nachtrag 17.12.2026 — Schritt 5 (Aufräumen).** Weil die Eigenheit einer
+Runde aus der Tagesregel kommt, trug die Weltkulisse keine Information mehr;
+sie hätte nur suggeriert, die Stufe sei eine eigene Welt. Deshalb gibt es eine
+einzige Arena-Kulisse (`ArenaStyle.arena`) in Menü, Runde und allen
+Ergebnisseiten. Die zehn Weltfarben bleiben nur als Kennfarbe der Stufe
+(`ArenaStyle.stageAccent`), damit Marken in Rangliste und Sammlung
+unterscheidbar sind. Interne Welt-IDs, `WorldDef.name` und `.modifier` bleiben,
+weil die eingefrorenen Referenzdaten sie prüfen. Umbenannt sind nur sichtbare
+Texte (Erfolge „Arenakenner“, „Stufenwanderer“; Shop-Farbe „Standard“), die
+IDs bleiben, weil der Server sie prüft. `NextGoalSystem` ist entfernt; die
+Tagesaufträge haben seine Rolle übernommen.

@@ -115,7 +115,7 @@ struct CosmeticFixtureTests {
         #expect(Shop.colors.count == colors.count)
         for (color, entry) in zip(Shop.colors, colors) {
             #expect(color.id == entry["id"].string)
-            #expect(color.name == entry["name"].string, "\(color.id)")
+            #expect(color.name == ArenaRename.shopColorName(id: color.id, entry["name"].string), "\(color.id)")
             #expect(color.cost == entry["cost"].int, "\(color.id) Preis")
             #expect(color.color.map(Double.init) == entry["color"].saveOptionalDouble, "\(color.id)")
         }

@@ -4,7 +4,7 @@ import SceneKit
 import SceneKit.ModelIO
 import SpriteKit
 
-/// Wie das Schiff eines Spielstands aussieht - aus Shop-Auswahl und Welt.
+/// Wie das Schiff eines Spielstands aussieht - aus Shop-Auswahl und Arena.
 struct ShipLook: Equatable {
     /// Nummer des CC0-Modells `ship1...ship9.obj`.
     let model: Int
@@ -14,7 +14,7 @@ struct ShipLook: Equatable {
     /// Die Formen `cc0-3d-ship-N` tragen ihr Modell im Shop (`threeDAssetId`).
     /// Alle anderen Formen sind in der Web-Version 2D-Zeichnungen; sie fliegen
     /// hier mit dem ersten Modell, bis die Formen nativ nachgebaut sind.
-    static func of(save: SaveData, worldStyle: WorldStyle) -> ShipLook {
+    static func of(save: SaveData) -> ShipLook {
         let shape = Shop.shape(save.shipShape)
         let prefix = modelPrefix
         var model = ShipStyle.fallbackModel
@@ -22,27 +22,28 @@ struct ShipLook: Equatable {
            let number = Int(asset.dropFirst(prefix.count)), (1...ShipStyle.modelCount).contains(number) {
             model = number
         }
-        // Rumpf nach `shipHullTint`, nicht nach der Weltfarbe: Ein tuerkis
+        // Rumpf nach `shipHullTint`, nicht nach der Arenafarbe: Ein tuerkis
         // eingefaerbtes Modell verschwamm vor dem tuerkisen Polarlicht zu einer
-        // flachen Silhouette. Die Weltfarbe traegt der Schein darunter.
+        // flachen Silhouette. Die Arenafarbe traegt der Schein darunter.
         let tint = Shop.shipHullTint(shipColor: save.shipColor, ownedShipColors: save.ownedShipColors)
-        return ShipLook(model: model, hullTint: tint, glow: worldStyle.deep.auroraA)
+        return ShipLook(model: model, hullTint: tint, glow: ArenaStyle.arena.deep.auroraA)
     }
 
-    /// Duell: Grundform, ungefaerbt, Schein in der Weltfarbe - wie
+    /// Duell: Grundform, ungefaerbt, Schein in der Arenafarbe - wie
     /// `versteckeKosmetik` in GameScene.ts.
-    static func neutral(worldStyle: WorldStyle) -> ShipLook {
-        ShipLook(model: ShipStyle.fallbackModel, hullTint: ShipStyle.neutralHullTint, glow: worldStyle.deep.auroraA)
+    static func neutral() -> ShipLook {
+        ShipLook(model: ShipStyle.fallbackModel, hullTint: ShipStyle.neutralHullTint,
+                 glow: ArenaStyle.arena.deep.auroraA)
     }
 
     /// Anprobe im Shop: Form und Farbe ohne Besitzpruefung - man soll auch
     /// sehen koennen, was man noch nicht hat.
-    static func preview(shapeId: String, colorId: String, worldStyle: WorldStyle) -> ShipLook {
+    static func preview(shapeId: String, colorId: String) -> ShipLook {
         var trial = SaveData()
         trial.shipShape = shapeId
         trial.shipColor = colorId
         trial.ownedShipColors = [colorId]
-        return of(save: trial, worldStyle: worldStyle)
+        return of(save: trial)
     }
 
     /// Ob die Form ein eigenes 3D-Modell traegt. Die uebrigen Formen sind im
@@ -261,7 +262,7 @@ final class ShipNode: SKNode {
 
         // Drei Lichter wie im Studio: Fuehrungslicht links oben (dieselbe Seite
         // wie das Licht der Planeten, PlanetShading), ein schwaches kuehles
-        // Fuelllicht von rechts unten und ein flaches Randlicht in Weltfarbe -
+        // Fuelllicht von rechts unten und ein flaches Randlicht in Arenafarbe -
         // es zeichnet die Kanten nach, ohne den Rumpf einzufaerben.
         let ambient = SCNNode()
         ambient.light = SCNLight()

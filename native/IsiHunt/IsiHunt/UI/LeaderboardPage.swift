@@ -131,11 +131,11 @@ struct LeaderboardPage: View {
                 message(loadingText, color: Color(hex: PaletteHex.inkDim))
             }
         case .empty(let text)?:
-            StateCard(planet: WorldStyle.arena.deep.planet, tint: tint) {
+            StateCard(planet: ArenaStyle.arena.deep.planet, tint: tint) {
                 message(text, color: Color(hex: PaletteHex.inkDim))
             }
         case .failed(let failure)?:
-            StateCard(planet: WorldStyle.arena.deep.planet, tint: tint) {
+            StateCard(planet: ArenaStyle.arena.deep.planet, tint: tint) {
                 message(failure.text, color: Color(hex: PaletteHex.danger))
                 if failure.isRetryable {
                     AccentButton(title: LeaderboardText.retry, icon: "arrow.clockwise", accent: accent, tint: tint) {
@@ -189,7 +189,8 @@ private struct PlanetIcon: View {
 /// Stufe als Marke "S3" - ersetzt die Planeten, seit der Spieler Stufen
 /// statt Welten waehlt. Die Farbe bleibt die der Welt hinter der Stufe, so
 /// unterscheiden sich die Marken auch ohne Lesen.
-private struct StageBadge: View {
+/// Stufenmarke ("S4") in der Kennfarbe der Stufe - auch in der Sammlung.
+struct StageBadge: View {
     let stage: Int
     let color: UInt32
     let size: Double
@@ -243,7 +244,7 @@ private struct LeaderboardRowView: View {
                 .minimumScaleFactor(MenuStyle.minTextScale)
                 .lineLimit(1)
             if let worldId = row.worldId {
-                StageBadge(stage: ArenaStage.stage(of: worldId), color: WorldStyle.of(worldId).deep.auroraA,
+                StageBadge(stage: ArenaStage.stage(of: worldId), color: ArenaStyle.stageAccent(worldId: worldId),
                            size: LeaderboardStyle.worldIconSize)
                     .accessibilityLabel(ArenaStage.name(worldId: worldId))
             }

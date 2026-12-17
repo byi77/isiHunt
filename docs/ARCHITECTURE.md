@@ -431,7 +431,7 @@ isiHunt/
 │           │                   DebugLeaderboardBackend, DebugDuelBackend (simulierte Mitspieler)
 │           ├── Assets.xcassets AppIcon (1024 px ohne Alphakanal, erzeugt von scripts/generate-icons.mjs)
 │           ├── Audio/          SoundPlayer: AVAudioEngine, vorverkabelte Stimmen, Feedback-Gate (Port SoundSystem.ts)
-│           ├── Config/         App-seitige Zahlen mit TS-Quelle: Darstellung, Entity-Regeln, Weltfarben;
+│           ├── Config/         App-seitige Zahlen mit TS-Quelle: Darstellung, Entity-Regeln, ArenaStyle (eine Kulisse, Stufenfarben);
 │           │                   DeepSeaStyle (Stil D, ADR-0044), AudioCatalog (Port config/audio.ts);
 │           │                   MenuStyle, PageStyle, ModeStyle (Menues, Seiten, Modi, Ergebnis);
 │           │                   LeaderboardStyle, ProfileStyle, OnlineDuelStyle

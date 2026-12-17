@@ -19,7 +19,7 @@ struct GlassPanel: ViewModifier {
             .background {
                 ZStack {
                     shape.fill(.ultraThinMaterial)
-                    // Das Material allein waere grau-hell; die Weltfarbe darunter
+                    // Das Material allein waere grau-hell; die Arenafarbe darunter
                     // haelt es in der Tiefsee.
                     shape.fill(Color(hex: tint).opacity(MenuStyle.panelTintAlpha))
                     shape.fill(LinearGradient(colors: [.white.opacity(MenuStyle.sheenAlpha), .clear],
@@ -304,7 +304,7 @@ struct BackButton: View {
     }
 }
 
-/// Reiter als Glasleiste, die Auswahl leuchtet in der Weltfarbe.
+/// Reiter als Glasleiste, die Auswahl leuchtet in der Arenafarbe.
 struct GlassSegments<ID: Hashable>: View {
     let options: [(id: ID, label: String)]
     @Binding var selection: ID

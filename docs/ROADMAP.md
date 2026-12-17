@@ -52,7 +52,7 @@ abgeschlossen sind und der Nutzer mit dem Spiel zufrieden ist. Bis dahin ist
 Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
 
 - [ ] Geraetetest gegen den echten Server: Bestenlisten, Umbenennen + Anmelden mit neuem Namen, Code einloesen, Online-Duell App-App (App-Web entfaellt mit ADR-0050), Konto loeschen mit Wegwerfkonto; gefundene Fehler beheben (N-13)
-- [ ] Welten, Balance und Levelspiel umbauen (N-16) - entschieden: Arena mit Stufen und Tagesregel (ADR-0052); Stufenwahl, Tagesregel und Tagesauftraege fertig (2026-12-16; Migration 2.75 eingespielt 2026-12-17) und Tagesbestenliste (2026-12-17; Migration 2.76 noch einspielen), offen: Aufraeumen
+- [ ] Welten, Balance und Levelspiel umbauen (N-16) - entschieden: Arena mit Stufen und Tagesregel (ADR-0052); Stufenwahl, Tagesregel und Tagesauftraege fertig (2026-12-16; Migration 2.75 eingespielt 2026-12-17) und Tagesbestenliste (2026-12-17; Migration 2.76 eingespielt 2026-12-17) und Aufraeumen (2026-12-17); offen: Geraetetest
 - [x] Bonusrunden (`boosted-run`) und Laufeffekte nativ anwenden, Boost-Guthaben anzeigen (N-17, 2026-12-16, ADR-0051)
 - [ ] Gate: Nutzer ist mit dem Spiel an sich zufrieden
 - [ ] Pre-Beta: neuer Name - Markenrecherche, Bundle-ID vor dem ersten App-Store-Connect-Eintrag festlegen, Umbenennung umsetzen (N-01, N-02)

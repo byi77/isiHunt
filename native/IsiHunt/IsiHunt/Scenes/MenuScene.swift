@@ -2,7 +2,7 @@ import IsiHuntCore
 import SpriteKit
 
 /// Die lebende Kulisse hinter dem SwiftUI-Hauptmenue: dieselbe Tiefsee wie in
-/// der Runde, davor gross der Planet der gewaehlten Welt und das 3D-Schiff des
+/// der Runde, davor gross der Planet der Arena und das 3D-Schiff des
 /// Spielers.
 ///
 /// Warum SpriteKit hinter SwiftUI statt einer gemalten Grafik: Kulisse,
@@ -21,10 +21,9 @@ final class MenuScene: SKScene {
     private let sceneHeight: Double
     /// Szenenpunkte je Punkt der SwiftUI-View.
     private let viewToScene: Double
-    private var world: WorldStyle
     private var look: ShipLook
 
-    private var layer: WorldLayer
+    private let layer: WorldLayer
     /// Freier Bereich fuer Planet und Schiff in Szenenkoordinaten (y nach oben).
     private var heroCenter: CGPoint
     private var heroSide: Double
@@ -38,12 +37,11 @@ final class MenuScene: SKScene {
     private var clock = FrameClock()
     private var elapsedMs = 0.0
 
-    init(viewSize: CGSize, world: WorldStyle, look: ShipLook) {
+    init(viewSize: CGSize, world: ArenaStyle, look: ShipLook) {
         sceneWidth = GameConfig.gameWidth
         viewToScene = viewSize.width > 0 ? sceneWidth / Double(viewSize.width) : 1
         sceneHeight = Double(viewSize.height) * viewToScene
         let sceneSize = CGSize(width: sceneWidth, height: sceneHeight)
-        self.world = world
         self.look = look
         heroCenter = CGPoint(x: sceneWidth / 2, y: sceneHeight / 2)
         heroSide = sceneWidth * MenuSceneStyle.planetMaxWidthFraction
@@ -103,7 +101,7 @@ final class MenuScene: SKScene {
         }
     }
 
-    /// Tauscht nur das Schiff - die Welt bleibt stehen (Anprobe im Shop).
+    /// Tauscht nur das Schiff - die Kulisse bleibt stehen (Anprobe im Shop).
     func setLook(_ newLook: ShipLook) {
         guard newLook != look else { return }
         look = newLook
@@ -114,27 +112,6 @@ final class MenuScene: SKScene {
         guard visible != heroVisible else { return }
         heroVisible = visible
         layer.fadeHero(in: visible, from: nil, duration: MenuSceneStyle.heroFadeSec)
-    }
-
-    /// Weltwechsel: neue Ebene einblenden, alte ausblenden.
-    func show(world newWorld: WorldStyle, look newLook: ShipLook) {
-        world = newWorld
-        look = newLook
-        let old = layer
-        let fresh = WorldLayer(size: size, world: newWorld, look: newLook)
-        layer = fresh
-        attach(fresh)
-        place(fresh)
-        if !heroVisible { fresh.fadeHero(in: false, from: nil, duration: 0) }
-        fresh.alpha = 0
-        fresh.hero.setScale(MenuSceneStyle.worldPlanetStartScale)
-        let fade = MenuSceneStyle.worldFadeSec
-        fresh.run(.fadeIn(withDuration: fade))
-        let grow = SKAction.scale(to: 1, duration: fade)
-        grow.timingMode = .easeOut
-        fresh.hero.run(grow)
-        old.run(.sequence([.fadeOut(withDuration: fade), .removeFromParent()]))
-        backgroundColor = UIColor(hex: newWorld.deep.bottom)
     }
 
     private func attach(_ layer: WorldLayer) {
@@ -164,8 +141,8 @@ final class MenuScene: SKScene {
     }
 }
 
-/// Alles, was zu einer Welt gehoert - so laesst sich beim Wechsel die ganze
-/// Ebene ueberblenden statt jedes Teil einzeln.
+/// Kulisse, Planet und Schiff als eine Ebene - so blendet `fadeHero` Planet
+/// und Schiff gemeinsam aus und ein.
 private final class WorldLayer: SKNode {
     let backdrop: DeepSeaBackdrop
     /// Planet, Schein und Ring - waechst beim Weltwechsel ein.
@@ -190,7 +167,7 @@ private final class WorldLayer: SKNode {
         static let ship: CGFloat = 6
     }
 
-    init(size: CGSize, world: WorldStyle, look: ShipLook) {
+    init(size: CGSize, world: ArenaStyle, look: ShipLook) {
         backdrop = DeepSeaBackdrop(size: size, palette: world.deep, showsPlanet: false)
         planet = PlanetSprite(
             image: world.deep.planet, grade: .none, discDiameter: 1,

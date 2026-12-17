@@ -14,12 +14,12 @@ struct ResultView: View {
     private var progression: ProgressionResult { summary.progression }
     /// ResultScene.ts: Endlos zeigt die Summen der Sitzung statt der letzten Runde.
     private var endless: EndlessState? { summary.endless }
-    private var style: WorldStyle { WorldStyle.of(stats.worldId) }
+    private var style: ArenaStyle { .arena }
     private var accent: Color { Color(hex: style.deep.auroraA) }
     private var tint: UInt32 { style.deep.bottom }
 
     var body: some View {
-        ResultLayout(worldId: stats.worldId) { compact in
+        ResultLayout { compact in
             ResultHeader(eyebrow: endless.map { "ENDLOS \u{00B7} RUNDE \($0.round)" }
                              ?? (summary.boost != nil ? BoostedRunText.eyebrow : "RUN BEENDET"),
                          worldName: summary.worldName, accent: accent)
@@ -136,7 +136,6 @@ struct ResultView: View {
 /// Solo, Endlos, Tageslauf und Duell teilen ihn, damit sie wie aus einem Guss
 /// wirken.
 struct ResultLayout<Header: View, Hero: View, Cards: View, Actions: View>: View {
-    let worldId: String
     @ViewBuilder let header: (Bool) -> Header
     @ViewBuilder let hero: (Bool) -> Hero
     @ViewBuilder let cards: () -> Cards
@@ -144,8 +143,6 @@ struct ResultLayout<Header: View, Hero: View, Cards: View, Actions: View>: View 
 
     @EnvironmentObject private var model: AppModel
     @StateObject private var stage = MenuStage()
-
-    private var style: WorldStyle { WorldStyle.of(worldId) }
 
     var body: some View {
         ZStack {
@@ -195,7 +192,7 @@ struct ResultLayout<Header: View, Hero: View, Cards: View, Actions: View>: View 
 
     private var stageLayer: some View {
         ZStack {
-            MenuStageLayer(stage: stage, worldId: worldId, look: ShipLook.of(save: model.save, worldStyle: style))
+            MenuStageLayer(stage: stage, look: ShipLook.of(save: model.save))
             LinearGradient(colors: [Color(hex: MenuPalette.shadow).opacity(ResultStyle.stageDimTopAlpha),
                                     Color(hex: MenuPalette.shadow).opacity(ResultStyle.stageDimBottomAlpha)],
                            startPoint: .top, endPoint: .bottom)
@@ -206,7 +203,7 @@ struct ResultLayout<Header: View, Hero: View, Cards: View, Actions: View>: View 
     }
 }
 
-/// "RUN BEENDET" klein in der Weltfarbe, darunter die Stufe mit Schein -
+/// "RUN BEENDET" klein in der Arenafarbe, darunter die Stufe mit Schein -
 /// wie die Stufe im Hauptmenue.
 struct ResultHeader: View {
     let eyebrow: String
@@ -401,7 +398,7 @@ struct UnlocksCard: View {
                         // Hindernis statt Eigenheit: Die Eigenheit ist seit
                         // Schritt 2 die Tagesregel, nicht Teil der Stufe.
                         let world = Worlds.get(id)
-                        row(icon: "lock.open.fill", color: Color(hex: WorldStyle.of(id).deep.auroraA),
+                        row(icon: "lock.open.fill", color: Color(hex: ArenaStyle.stageAccent(worldId: id)),
                             title: ArenaStage.name(worldId: id), detail: WorldText.obstacle(world.obstacleMode))
                     }
                 }

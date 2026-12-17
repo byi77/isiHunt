@@ -23,7 +23,7 @@ struct AccountView: View {
         case alias, pin, confirmation
     }
 
-    private var world: WorldStyle { WorldStyle.of(Worlds.defaultWorldId) }
+    private var world: ArenaStyle { .arena }
     private var accent: Color { Color(hex: world.deep.auroraA) }
     private var tint: UInt32 { world.deep.bottom }
     private var isSignUp: Bool { account.mode == .signUp }
@@ -65,8 +65,7 @@ struct AccountView: View {
     // MARK: Kulisse
 
     private var stageLayer: some View {
-        MenuStageLayer(stage: stage, worldId: Worlds.defaultWorldId,
-                       look: ShipLook.of(save: SaveData(), worldStyle: world))
+        MenuStageLayer(stage: stage, look: ShipLook.of(save: SaveData()))
     }
 
     // MARK: Kopf
@@ -237,7 +236,7 @@ struct AccountView: View {
     }
 }
 
-/// Eingabefeld als Glasflaeche - Symbol links, Lichtkante in der Weltfarbe,
+/// Eingabefeld als Glasflaeche - Symbol links, Lichtkante in der Arenafarbe,
 /// solange das Feld den Fokus hat. Auch das Namensfeld der Profilseite.
 struct GlassField: View {
     let icon: String

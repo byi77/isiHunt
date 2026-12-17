@@ -125,7 +125,7 @@ enum ShopStyle {
     static let nameLineSize: Double = 15
     static let detailLineSize: Double = 12.5
     static let infoSpacing: Double = 4
-    /// Farbkreis der Weltfarbe: ein Verlauf statt eines Grautons, wie im Web
+    /// Farbkreis der Standardfarbe (`world`): ein Verlauf statt eines Grautons, wie im Web
     /// (`conic-gradient` in `HangarView.ts paintTile`).
     static let worldColorWheel: [UInt32] = [0xffd479, 0x35d6c3, 0xc084fc, 0xff4d5e, 0xffd479]
 }

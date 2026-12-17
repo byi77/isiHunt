@@ -99,19 +99,21 @@ struct CollectionPage: View {
 
     // MARK: Stufen
 
-    // Die Planetenbilder bleiben vorerst als Erkennungszeichen; Schritt 5
-    // des Arena-Umbaus raeumt sie ab.
-
     private func worldCard(_ world: WorldDef) -> some View {
         let open = world.unlockLevel <= save.level
         let (scoreBonus, xpBonus) = WorldText.bonusPercent(world)
-        let style = WorldStyle.of(world.id)
+        let accentColor = ArenaStyle.stageAccent(worldId: world.id)
         let bonus = scoreBonus == 0 && xpBonus == 0 ? "Basisbelohnung" : "+\(scoreBonus)% Punkte \u{00B7} +\(xpBonus)% XP"
         // Die Eigenheit gehoert seit Schritt 2 zur Tagesregel; an der Stufe
         // steht nur, was die Stufe wirklich festlegt - das Hindernis.
         let detail = open ? WorldText.obstacle(world.obstacleMode) : "Ab Level \(world.unlockLevel)"
         return HStack(spacing: MenuStyle.goalSpacing) {
-            PlanetThumbnail(image: style.deep.planet, glow: style.deep.auroraA, open: open)
+            // Stufenmarke statt Weltplanet: Seit es nur noch eine Arena gibt,
+            // versprach ein eigener Planet je Stufe eine eigene Welt.
+            StageBadge(stage: ArenaStage.stage(of: world.id), color: accentColor, size: PageStyle.thumbSize)
+                .saturation(open ? 1 : 0)
+                .opacity(open ? 1 : PageStyle.lockedAlpha)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: MenuStyle.lineSpacing) {
                 Text(ArenaStage.name(worldId: world.id))
                     .font(.system(size: PageStyle.cardTitleSize, weight: .bold, design: .rounded))
@@ -131,7 +133,7 @@ struct CollectionPage: View {
         .overlay {
             if open {
                 RoundedRectangle(cornerRadius: PageStyle.cardCornerRadius, style: .continuous)
-                    .strokeBorder(Color(hex: style.deep.auroraA).opacity(MenuStyle.accentStrokeAlpha),
+                    .strokeBorder(Color(hex: accentColor).opacity(MenuStyle.accentStrokeAlpha),
                                   lineWidth: MenuStyle.edgeWidth)
             }
         }
@@ -174,33 +176,8 @@ struct CollectionPage: View {
     }
 }
 
-/// Weltplanet als kleines Bild - dieselben gemalten Planeten wie in der
-/// Kulisse. Gesperrte Welten grau, damit man sieht, was noch kommt.
-private struct PlanetThumbnail: View {
-    let image: PlanetImage
-    let glow: UInt32
-    let open: Bool
-
-    var body: some View {
-        Group {
-            if let uiImage = PlanetThumbnailCache.image(image) {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                Circle().fill(Color(hex: glow))
-            }
-        }
-        .frame(width: PageStyle.thumbSize, height: PageStyle.thumbSize)
-        .saturation(open ? 1 : 0)
-        .opacity(open ? 1 : PageStyle.lockedAlpha)
-        .shadow(color: Color(hex: glow).opacity(open ? MenuStyle.accentGlowAlpha : 0), radius: PageStyle.orbGlowRadius)
-        .accessibilityHidden(true)
-    }
-}
-
 /// Die Planetenbilder werden einmal geladen - nicht bei jedem Neuzeichnen
-/// der Liste. Auch die Rangliste nutzt ihn fuer ihre Weltsymbole.
+/// der Liste. Die Rangliste nutzt ihn fuer ihre Zustandskarten.
 @MainActor
 enum PlanetThumbnailCache {
     private static var images: [PlanetImage: UIImage] = [:]

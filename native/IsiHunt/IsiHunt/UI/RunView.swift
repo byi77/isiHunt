@@ -88,7 +88,7 @@ struct RunView: View {
                     // Texturen erst auf die GPU, dann die Szene: Der erste Fang
                     // einer Seltenheit soll nicht ruckeln (Stil D, ARCHITECTURE 7).
                     let size = geo.size
-                    Textures.preloadRun(world: setup.style) {
+                    Textures.preloadRun(style: setup.style) {
                         controller.makeScene(viewSize: size, setup: setup)
                     }
                 }
@@ -180,7 +180,7 @@ struct PauseOverlay: View {
     /// Regel der Runde - wer pausiert, soll nachlesen koennen, was gerade gilt.
     let rule: WorldModifier
     let mode: RunMode
-    /// Weltfarbe der laufenden Runde fuer das Glas.
+    /// Arenafarbe fuer das Glas.
     let tint: UInt32
     let onResume: () -> Void
     let onQuit: () -> Void

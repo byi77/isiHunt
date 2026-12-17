@@ -105,10 +105,10 @@ struct EndlessCheckpointView: View {
 
     private var nextRound: Int { state.round + 1 }
     private var nextWorld: WorldDef { Endless.world(nextRound) }
-    private var tint: UInt32 { WorldStyle.of(result.summary.stats.worldId).deep.bottom }
-    /// Gold fuer die Wahl selbst, Weltfarbe fuer den Ertrag - wie im Ergebnis.
+    private var tint: UInt32 { ArenaStyle.arena.deep.bottom }
+    /// Gold fuer die Wahl selbst, Arenafarbe fuer den Ertrag - wie im Ergebnis.
     private var accent: Color { Color(hex: PaletteHex.gold) }
-    private var worldAccent: Color { Color(hex: WorldStyle.of(result.summary.stats.worldId).deep.auroraA) }
+    private var worldAccent: Color { Color(hex: ArenaStyle.arena.deep.auroraA) }
     private var choosing: Bool { remaining > 0 && !offer.isEmpty }
 
     var body: some View {
@@ -195,7 +195,7 @@ struct EndlessCheckpointView: View {
     private var nextRoundRow: some View {
         HStack(spacing: ResultStyle.tileSpacing) {
             RewardTile(icon: "stairs", label: "N\u{00C4}CHSTE STUFE", value: ArenaStage.label(worldId: nextWorld.id),
-                       color: Color(hex: WorldStyle.of(nextWorld.id).deep.auroraA))
+                       color: Color(hex: ArenaStyle.stageAccent(worldId: nextWorld.id)))
             RewardTile(icon: "flag.fill", label: "N\u{00C4}CHSTES ZIEL",
                        value: GermanNumber.int(Int(Endless.totalGate(nextRound))),
                        detail: "Punkte \u{00D7}\(GermanNumber.upToTwo(Endless.rewards(nextRound).scoreMultiplier))",

@@ -1,3 +1,4 @@
+import Combine
 import IsiHuntCore
 import SpriteKit
 import SwiftUI
@@ -12,7 +13,7 @@ final class MenuStage: ObservableObject {
     /// Wechsel aus.
     private var pendingHeroVisible: Bool?
 
-    func makeScene(viewSize: CGSize, world: WorldStyle, look: ShipLook) {
+    func makeScene(viewSize: CGSize, world: ArenaStyle, look: ShipLook) {
         guard scene == nil, viewSize.width > 0, viewSize.height > 0 else { return }
         let scene = MenuScene(viewSize: viewSize, world: world, look: look)
         if let pendingHero { scene.layoutHero(frame: pendingHero, animated: false) }
@@ -28,7 +29,7 @@ final class MenuStage: ObservableObject {
         scene?.layoutHero(frame: frame, animated: animated)
     }
 
-    /// Schiff tauschen, ohne die Welt neu einzublenden (Anprobe im Shop).
+    /// Schiff tauschen, ohne die Kulisse neu einzublenden (Anprobe im Shop).
     func setLook(_ look: ShipLook) {
         scene?.setLook(look)
     }
@@ -75,9 +76,21 @@ struct MenuView: View {
     @State private var selectedStage: Int?
     @State private var huntGlow = false
     @State private var page: MenuPage?
+    /// Zuletzt gemeldeter Tag. Nur dazu da, dass SwiftUI das Menue nach
+    /// Mitternacht neu zeichnet - sonst zeigte ein offen gelassenes Menue bis
+    /// zum naechsten Antippen die Regel und die Auftraege von gestern.
+    @State private var shownDayKey: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
 
     private var save: SaveData { model.save }
+    /// Immer frisch aus der Uhr; das Lesen von `shownDayKey` meldet SwiftUI
+    /// nur die Abhaengigkeit an. Wuerde der Schluessel selbst gespeichert,
+    /// bliebe er stehen, falls einmal keine Meldung kommt.
+    private var todayKey: String {
+        _ = shownDayKey
+        return model.challenge.dailyKeyForToday()
+    }
     private var highestStage: Int { ArenaStage.highestUnlocked(level: save.level) }
 
     /// Zuletzt gespielte Stufe vorauswaehlen - `save.lastWorldId` haelt seit
@@ -92,7 +105,7 @@ struct MenuView: View {
     private var world: WorldDef { ArenaStage.world(currentStage) }
 
     /// Das Menue zeigt eine feste Arena statt wechselnder Planeten.
-    private var style: WorldStyle { WorldStyle.arena }
+    private var style: ArenaStyle { .arena }
     private var accent: Color { Color(hex: style.deep.auroraA) }
 
     var body: some View {
@@ -142,12 +155,25 @@ struct MenuView: View {
             page = pending
         }
         .sensoryFeedback(.selection, trigger: world.id) { _, _ in save.hapticsEnabled }
+        // Tageswechsel im offenen Menue (iOS meldet ihn auf irgendeinem
+        // Thread) und Rueckkehr aus dem Hintergrund, in dem die Mitternacht
+        // verschlafen wurde - beide rechnen Regel und Auftraege neu.
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+            refreshDay()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshDay() }
+        }
         .onChange(of: page) { _, newPage in
             stage.setHeroVisible(newPage?.showsHero ?? true)
             // Zurueck im Menue traegt das Schiff, was gekauft oder angezogen
             // wurde - nicht die letzte Anprobe.
-            if newPage == nil { stage.setLook(ShipLook.of(save: save, worldStyle: style)) }
+            if newPage == nil { stage.setLook(ShipLook.of(save: save)) }
         }
+    }
+
+    private func refreshDay() {
+        shownDayKey = model.challenge.dailyKeyForToday()
     }
 
     // MARK: Unterseiten
@@ -172,7 +198,7 @@ struct MenuView: View {
         case .talents:
             TalentsPage(accent: accent, tint: tint, onBack: closePage)
         case .shop:
-            ShopPage(world: style, accent: accent, tint: tint, compact: compact, stage: stage, onBack: closePage)
+            ShopPage(accent: accent, tint: tint, compact: compact, stage: stage, onBack: closePage)
         case .collection:
             CollectionPage(accent: accent, tint: tint, onBack: closePage)
         case .achievements:
@@ -202,7 +228,7 @@ struct MenuView: View {
     // MARK: Kulisse
 
     private var stageLayer: some View {
-        MenuStageLayer(stage: stage, worldId: Worlds.defaultWorldId, look: ShipLook.of(save: save, worldStyle: style))
+        MenuStageLayer(stage: stage, look: ShipLook.of(save: save))
     }
 
     // MARK: Aufbau
@@ -392,7 +418,7 @@ struct MenuView: View {
     /// Regel des Tages - derselbe Tagesschluessel wie Tageslauf und Jagd
     /// (`AppModel.startRun`), damit Anzeige und Runde uebereinstimmen.
     private var todayRule: WorldModifier {
-        ArenaRule.daily(dayKey: model.challenge.dailyKeyForToday())
+        ArenaRule.daily(dayKey: todayKey)
     }
 
     private var todayRuleLine: some View {
@@ -419,7 +445,7 @@ struct MenuView: View {
     /// Tagesauftraege sind das naechste Ziel, und der Platz im Menue reicht
     /// nicht fuer beide.
     private var dailyMissionsCard: some View {
-        let dayKey = DebugMissionDay.key(today: model.challenge.dailyKeyForToday())
+        let dayKey = DebugMissionDay.key(today: todayKey)
         let rows = DailyMissionSystem.status(dayKey: dayKey, worldId: world.id, unlocked: save.unlockedAchievements)
         let streak = DailyMissionSystem.currentStreak(dayKey: dayKey, unlocked: save.unlockedAchievements)
         let allDone = rows.allSatisfy(\.done)
@@ -682,18 +708,17 @@ private struct TabButton: View {
     }
 }
 
-/// Die SpriteKit-Kulisse als eigene View. Sie haengt nur an Stage, Welt und
-/// Schiff - nicht am Kontomodell. Wird `SpriteView` bei jeder Neuzeichnung
+/// Die SpriteKit-Kulisse als eigene View - ueberall die Arena. Sie haengt
+/// nur an Stage und Schiff - nicht am Kontomodell. Wird `SpriteView` bei jeder Neuzeichnung
 /// des Menues mit ausgewertet (etwa bei jedem Sync-Statuswechsel oder
 /// Tastendruck im Konto-Bildschirm), blendet SwiftUI die Szene sichtbar ab
 /// und wieder auf.
 struct MenuStageLayer: View {
     @ObservedObject var stage: MenuStage
-    let worldId: String
     let look: ShipLook
 
     var body: some View {
-        let style = WorldStyle.of(worldId)
+        let style = ArenaStyle.arena
         GeometryReader { geo in
             ZStack {
                 Color(hex: style.deep.bottom)

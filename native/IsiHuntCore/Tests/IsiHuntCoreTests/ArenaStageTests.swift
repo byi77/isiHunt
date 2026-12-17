@@ -78,18 +78,7 @@ struct ArenaStageTests {
 /// erwarteten Text vorher genau so, wie es die Umbenennung vorsieht. Alles
 /// andere am Fixture (Art, Fortschritt, Raenge, IDs) wird unveraendert verglichen.
 enum ArenaRename {
-    /// "Noch 2 Level bis Eisring" -> "Noch 2 Level bis Stufe 2".
-    static func nextGoal(_ goal: NextGoal) -> NextGoal {
-        guard goal.kind == .world else { return goal }
-        var title = goal.title
-        for (index, world) in Worlds.all.enumerated() where title.hasSuffix(" bis \(world.name)") {
-            title = String(title.dropLast(world.name.count)) + ArenaStage.name(index + 1)
-        }
-        let detail = goal.detail.replacingOccurrences(of: "die Welt zu oeffnen", with: "die Stufe zu oeffnen")
-        return NextGoal(kind: goal.kind, title: title, detail: detail, current: goal.current, target: goal.target)
-    }
-
-    /// Die vier Weltenwanderer-Beschreibungen nennen die Stufe direkt.
+    /// Die vier Stufenwanderer-Beschreibungen nennen die Stufe direkt.
     static let travellerDescriptions = [
         "world_traveller": "Schalte Stufe 3 frei.",
         "world_traveller_5": "Schalte Stufe 5 frei.",
@@ -102,13 +91,26 @@ enum ArenaRename {
         label == "WELTEN" ? "STUFEN" : label
     }
 
-    /// Fortschritt der Weltenwanderer: "1 / 3 Welten" -> "1 / 3 Stufen".
+    /// Fortschritt der Stufenwanderer: "1 / 3 Welten" -> "1 / 3 Stufen".
     static func unit(_ text: String) -> String {
         text.hasSuffix("Welten") ? String(text.dropLast("Welten".count)) + "Stufen" : text
     }
 
+    /// Erfolgsnamen, die noch von Welten sprachen (Schritt 5). Die IDs
+    /// bleiben, nur der Anzeigename folgt der Arena.
+    static let achievementNames = [
+        "level_20": ("Weltenkenner", "Arenakenner"),
+        "world_traveller": ("Weltenwanderer", "Stufenwanderer"),
+    ]
+
     static func achievementText(id: String, _ text: String) -> String {
-        text
+        guard let (old, new) = achievementNames[id], text == old else { return text }
+        return new
+    }
+
+    /// Die Shop-Farbe `world` heisst seit Schritt 5 "Standard" statt "Weltfarbe".
+    static func shopColorName(id: String, _ name: String) -> String {
+        id == "world" && name == "Weltfarbe" ? "Standard" : name
     }
 
     /// Die Sterne je Welt entfielen mit Schritt 3 (Tagesauftraege). Die

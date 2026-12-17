@@ -26,7 +26,9 @@ struct RunSetup {
     /// Eigenheit der Runde (`ArenaRule`) - fuer alle Spieler gleich, nicht
     /// mehr an die Stufe gebunden.
     let rule: WorldModifier
-    let style: WorldStyle
+    /// Kulisse und Akzent: seit Schritt 5 ueberall die Arena. Was die Stufe
+    /// ausmacht (Hindernis, Faktoren, Beute), steht in `world`.
+    let style: ArenaStyle
     /// `resolveStats(...)` - Solo und Tageslauf nutzen den dauerhaften
     /// Talentbaum, Endlos die Talente der Sitzung, das Bot-Duell den
     /// temporaeren Build (GameScene.ts `usesTalents`).
@@ -77,18 +79,17 @@ struct RunSetup {
     static func solo(worldId: String, dayKey: String, save: SaveData, boost: RunBoost? = nil) -> RunSetup {
         let world = Worlds.get(worldId)
         let stats = Talents.resolveStats(save.talents).applying(boost?.effects)
-        let style = WorldStyle.of(world.id)
         var setup = RunSetup(
             mode: .solo,
             world: world,
             rule: ArenaRule.daily(dayKey: dayKey),
-            style: style,
+            style: .arena,
             stats: stats,
             totalMs: stats.runDurationMs,
             isFirstRun: save.totalRuns == 0,
             hapticsEnabled: save.hapticsEnabled,
             soundEnabled: save.soundEnabled,
-            ship: ShipLook.of(save: save, worldStyle: style),
+            ship: ShipLook.of(save: save),
             seed: nil,
             difficultyScale: world.difficultyScale,
             lifetimeFactor: 1,
@@ -108,19 +109,18 @@ struct RunSetup {
     static func endless(_ state: EndlessState, save: SaveData) -> RunSetup {
         let world = Endless.world(state.round)
         let stats = Talents.resolveStats(state.talents)
-        let style = WorldStyle.of(world.id)
         let gate = GermanNumber.int(Int(Endless.totalGate(state.round)))
         return RunSetup(
             mode: .endless(state),
             world: world,
             rule: ArenaRule.endless(state),
-            style: style,
+            style: .arena,
             stats: stats,
             totalMs: Endless.roundMs,
             isFirstRun: false,
             hapticsEnabled: save.hapticsEnabled,
             soundEnabled: save.soundEnabled,
-            ship: ShipLook.of(save: save, worldStyle: style),
+            ship: ShipLook.of(save: save),
             seed: nil,
             difficultyScale: world.difficultyScale * Endless.difficultyScale(state.round),
             lifetimeFactor: Endless.lifetimeScale(state.round),
@@ -136,18 +136,17 @@ struct RunSetup {
     static func daily(worldId: String, key: String, save: SaveData) -> RunSetup {
         let world = Worlds.get(worldId)
         let stats = Talents.resolveStats(save.talents)
-        let style = WorldStyle.of(world.id)
         var setup = RunSetup(
             mode: .daily(key: key),
             world: world,
             rule: ArenaRule.daily(dayKey: key),
-            style: style,
+            style: .arena,
             stats: stats,
             totalMs: stats.runDurationMs,
             isFirstRun: false,
             hapticsEnabled: save.hapticsEnabled,
             soundEnabled: save.soundEnabled,
-            ship: ShipLook.of(save: save, worldStyle: style),
+            ship: ShipLook.of(save: save),
             seed: ChallengeSystem.dailySeed(worldId: world.id, key: key),
             difficultyScale: world.difficultyScale,
             lifetimeFactor: 1,
@@ -160,7 +159,7 @@ struct RunSetup {
         return setup
     }
 
-    /// Bot-Duell: temporaerer Build, Weltfarbe statt gekaufter Optik
+    /// Bot-Duell: temporaerer Build, neutrale Optik statt gekaufter
     /// (GameScene.ts `versteckeKosmetik` - der Vergleich haengt am Spiel,
     /// nicht am Guthaben).
     static func bot(_ challenge: ChallengeSystem, save: SaveData) -> RunSetup? {
@@ -168,18 +167,17 @@ struct RunSetup {
         let world = Worlds.get(state.worldId)
         let playerIndex = challenge.currentPlayerIndex()
         let stats = Talents.resolveStats(challenge.duelTalentDraft(for: playerIndex))
-        let style = WorldStyle.of(world.id)
         return RunSetup(
             mode: .bot(challenge),
             world: world,
             rule: ArenaRule.duel(seed: state.seed),
-            style: style,
+            style: .arena,
             stats: stats,
             totalMs: stats.runDurationMs,
             isFirstRun: false,
             hapticsEnabled: save.hapticsEnabled,
             soundEnabled: save.soundEnabled,
-            ship: ShipLook.neutral(worldStyle: style),
+            ship: ShipLook.neutral(),
             seed: state.seed,
             difficultyScale: world.difficultyScale,
             lifetimeFactor: 1,
@@ -200,18 +198,17 @@ struct RunSetup {
         let world = Worlds.get(state.worldId)
         let playerIndex = challenge.currentPlayerIndex()
         let stats = Talents.resolveStats(challenge.duelTalentDraft(for: playerIndex))
-        let style = WorldStyle.of(world.id)
         var setup = RunSetup(
             mode: .online(session),
             world: world,
             rule: ArenaRule.duel(seed: state.seed),
-            style: style,
+            style: .arena,
             stats: stats,
             totalMs: stats.runDurationMs,
             isFirstRun: false,
             hapticsEnabled: save.hapticsEnabled,
             soundEnabled: save.soundEnabled,
-            ship: ShipLook.neutral(worldStyle: style),
+            ship: ShipLook.neutral(),
             seed: state.seed,
             difficultyScale: world.difficultyScale,
             lifetimeFactor: 1,

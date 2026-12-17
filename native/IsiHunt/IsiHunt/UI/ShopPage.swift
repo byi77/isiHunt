@@ -14,7 +14,6 @@ import SwiftUI
 /// ohne eigenes 3D-Modell und Auren zeigt die native Fassung noch nicht -
 /// die Seite sagt das offen, statt etwas Falsches vorzufuehren.
 struct ShopPage: View {
-    let world: WorldStyle
     let accent: Color
     let tint: UInt32
     let compact: Bool
@@ -106,7 +105,7 @@ struct ShopPage: View {
     }
 
     private func updatePreview() {
-        stage.setLook(ShipLook.preview(shapeId: selected(.shapes), colorId: selected(.colors), worldStyle: world))
+        stage.setLook(ShipLook.preview(shapeId: selected(.shapes), colorId: selected(.colors)))
     }
 
     private var nameLines: some View {
@@ -299,7 +298,7 @@ struct ShopPage: View {
                 : "2D-Form aus dem Web: fliegt in der App vorerst als \(ShipLook.fallbackShapeName)."
         case .colors:
             item.color == nil
-                ? "Weltfarbe: heller Rumpf, Schein in der Farbe der Raumzone."
+                ? "Heller Rumpf ohne eigene Farbe. Der Schein leuchtet bei jeder Farbe in der Arenafarbe."
                 : "F\u{00E4}rbt den Rumpf des Schiffs."
         case .auras:
             item.id == Shop.defaultShipAura

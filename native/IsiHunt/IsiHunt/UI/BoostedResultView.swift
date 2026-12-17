@@ -20,12 +20,12 @@ struct BoostedResultView: View {
 
     @State private var phase = Phase.settling
 
-    private var style: WorldStyle { WorldStyle.of(outcome.worldId) }
+    private var style: ArenaStyle { .arena }
     private var accent: Color { Color(hex: style.deep.auroraA) }
     private var tint: UInt32 { style.deep.bottom }
 
     var body: some View {
-        ResultLayout(worldId: outcome.worldId) { _ in
+        ResultLayout { _ in
             ResultHeader(eyebrow: BoostedRunText.eyebrow, worldName: outcome.worldName, accent: accent)
         } hero: { compact in
             HeroScore(value: outcome.stats.score, caption: "PUNKTE", compact: compact)

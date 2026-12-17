@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Einfuehrung des Tageslaufs - ChallengeScene.ts `buildIntro`, Zweig
 /// `daily`, samt "TAGESLAUF ERLEDIGT". Im Web fuehrt der Weg ueber die
-/// Weltinfo (WorldInfoScene.ts); hier steht die Welt direkt auf der Seite.
+/// Weltinfo (WorldInfoScene.ts); hier steht die Stufe direkt auf der Seite.
 struct DailyPage: View {
     let world: WorldDef
     let accent: Color
@@ -37,6 +37,7 @@ struct DailyPage: View {
                             .font(.system(size: PageStyle.cardBodySize, weight: .semibold, design: .rounded))
                             .foregroundStyle(accent)
                             .frame(maxWidth: .infinity)
+                        ruleLine
                     }
                 }
                 .padding(.bottom, PageStyle.listBottomInset)
@@ -49,6 +50,27 @@ struct DailyPage: View {
                 .padding(.bottom, MenuStyle.bottomPadding)
             }
         }
+    }
+
+    /// Regel des Tageslaufs aus demselben Tagesschluessel, mit dem
+    /// `ChallengeSystem.startDaily` den Lauf anlegt - sonst koennte die Seite
+    /// eine andere Regel zeigen, als die Runde spielt (`RunSetup.daily`).
+    private var rule: WorldModifier {
+        ArenaRule.daily(dayKey: model.challenge.dailyKeyForToday())
+    }
+
+    private var ruleLine: some View {
+        VStack(spacing: MenuStyle.tightSpacing) {
+            EyebrowText(RuleText.round(rule), color: accent)
+            Text(RuleText.detail(rule))
+                .font(.system(size: MenuStyle.worldDetailSize, weight: .medium, design: .rounded))
+                .foregroundStyle(Color(hex: PaletteHex.inkDim).opacity(MenuStyle.subtitleAlpha))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("dailyRule")
     }
 
     /// ChallengeScene.ts, Regeln des Tageslaufs - Zahlen aus Config und Balance.
@@ -272,13 +294,13 @@ struct DuelPage: View {
 
 /// Ergebnis von Tageslauf und Bot-Duell - ChallengeScene.ts `buildResult` mit
 /// `challengeResultContent` (resultContent.ts). Derselbe Rahmen wie
-/// `ResultView`: Kulisse der gespielten Welt, Hero, Glaskarten.
+/// `ResultView`: Arena-Kulisse, Hero, Glaskarten.
 struct ChallengeResultView: View {
     let summary: ChallengeSummary
     @EnvironmentObject private var model: AppModel
 
     private var isDaily: Bool { summary.kind == .daily }
-    private var style: WorldStyle { WorldStyle.of(summary.worldId) }
+    private var style: ArenaStyle { .arena }
     private var accent: Color { Color(hex: style.deep.auroraA) }
     private var tint: UInt32 { style.deep.bottom }
 
@@ -305,7 +327,7 @@ struct ChallengeResultView: View {
     }
 
     var body: some View {
-        ResultLayout(worldId: summary.worldId) { _ in
+        ResultLayout { _ in
             ResultHeader(eyebrow: isDaily ? "TAGESLAUF BEENDET" : "DUELL BEENDET", worldName: summary.worldName,
                          accent: accent)
         } hero: { compact in

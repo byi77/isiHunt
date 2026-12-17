@@ -9,6 +9,16 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed — arena cleanup (2026-12-17)
+
+- One arena backdrop everywhere (menu, run, all result pages, online duel); world colours remain only as stage marker colours. Collection shows stage badges S1–S10 instead of planets.
+- Renamed visible texts: achievements „Arenakenner“ and „Stufenwanderer“, shop colour „Standard“ (IDs unchanged).
+- Daily run page shows the day's rule; the menu recomputes today's rule and missions on day change and when returning to the app.
+
+### Removed
+
+- `NextGoalSystem` (replaced by daily missions) and the unused Glutnebel planet image.
+
 ### Added — daily run reminder (2026-12-17)
 
 - Optional local notification inviting to the daily run: off by default, toggle under Options → Mitteilungen, at most two per day (16:30 and 19:30, quiet 20:30–08:00), none once the daily run is played, the second only if the app was not opened after the first, scheduled three days ahead only. Tapping opens the daily run page.

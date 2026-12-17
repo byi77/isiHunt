@@ -545,7 +545,7 @@ struct ShopPurchaseTests {
         #expect(save.lastPurchasedCosmetic == LastPurchasedCosmetic(category: .auras, id: "prismasurge"))
     }
 
-    @Test("kennt den Pfeil und die Weltfarbe von Anfang an")
+    @Test("kennt den Pfeil und die Standardfarbe von Anfang an")
     func defaults() {
         let save = fresh()
         #expect(save.ownedShipShapes.contains("arrow"))
