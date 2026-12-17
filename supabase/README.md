@@ -311,7 +311,7 @@ Gegenprobe mit `verify_anon_access.sql` am selben Tag: nur noch
 `get_public_leaderboard`, `get_endless_leaderboard`, `get_duel_leaderboard`
 und `get_server_time`, keine Tabellenrechte, keine Regeln.
 
-## Anmeldung mit Apple und Google (Phase 2.78) — noch nicht eingespielt
+## Anmeldung mit Apple und Google (Phase 2.78) — eingespielt 2026-12-17
 
 `phase_2_78_social_login.sql` (ADR-0053): `update_profile_identity` schreibt
 beim Umbenennen Anmeldeadresse und Alias nur noch bei Name+PIN-Konten um
@@ -335,7 +335,7 @@ Im Dashboard außerdem: Provider Apple (Client ID = Bundle-ID) und Google
 (Web-Client-ID + Secret, Client IDs: Web-ID, dann iOS-ID; „Skip nonce check“
 aus), „Allow manual linking“ an.
 
-## Duell-Liste und Push-Einladung (Phase 2.79) — noch nicht eingespielt
+## Duell-Liste und Push-Einladung (Phase 2.79) — eingespielt 2026-12-17
 
 `phase_2_79_duel_push.sql` (ADR-0054): Tabellen `duel_list_members`
 (Opt-in), `duel_push_devices` (Push-Token mit Umgebung sandbox/production,
@@ -358,6 +358,15 @@ offen ist. Versand per APNs mit Token-Auth. Secrets: `APNS_TEAM_ID`,
 Umgebung `_SANDBOX`/`_PRODUCTION`). Deploy mit Standard-JWT-Prüfung.
 `apns.ts` lief unter Node gegen einen eigenen Schlüssel; `index.ts` und der
 echte Versand (HTTP/2 aus der Edge-Laufzeit) sind ungeprüft.
+
+**Nachweis 2026-12-17** (read-only per `supabase db query --read-only`):
+Strukturmarker 72; `update_profile_identity` enthält die Name+PIN-Bedingung
+aus 2.78; die drei Tabellen und fünf Hilfsfunktionen aus 2.79 existieren;
+`anon` darf nur `get_daily_leaderboard`, `get_duel_leaderboard`,
+`get_endless_leaderboard`, `get_public_leaderboard` und `get_server_time`
+ausführen. Edge-Funktionen `delete-account` und `duel-push` aktiv (Version 1,
+`verify_jwt`), alle acht Secrets `APPLE_*`/`APNS_*` gesetzt (nur Namen
+geprüft).
 
 ## Einmalige Aufräumskripte
 

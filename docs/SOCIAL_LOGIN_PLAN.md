@@ -7,7 +7,9 @@ Stand: Repo-Version 0.1.456 (`main`, `356305e`), dazu nicht committete
 > E1 behalten, E2/E3 Google **mit** SDK, E4–E9 wie empfohlen). Abweichungen:
 > „Skip nonce check“ bleibt aus (Nonce-Vergleich gilt für beide Anbieter),
 > Löschen vor Widerruf, kein Trennen. Offen: Einrichtung durch den Nutzer
-> (Abschnitt 6), Migration 2.78 einspielen, echter Test auf dem Gerät.
+> (Abschnitt 6: Google-iOS-Client-ID fehlt noch in `.env.production`),
+> echter Test auf dem Gerät. Migration 2.78 und `delete-account` sind seit
+> 2026-12-17 auf dem Server.
 
 Ursprünglicher Entwurf: Jede Aussage
 über den Code hat einen Beleg (Pfad:Zeile); Aussagen über Apple, Google und

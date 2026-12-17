@@ -61,7 +61,7 @@ Detail: `TODO.md`, Abschnitt "Native App: Beta-Gate" (N-01 bis N-19).
 - [ ] App in App Store Connect, erster Upload (`npm run ios:testflight`), Beta-Pruefung (N-14)
 - [ ] Freigabe durch den Nutzer, TestFlight fuer Familie und Freunde per oeffentlichem Link (N-15)
 - [ ] Phase 6: serverseitige Zeitsperre fuer Endlos-Runden, App Store (N-19)
-- [ ] Anmeldung mit Apple und Google (ADR-0053): im Code fertig (2026-12-17); offen: Einrichtung bei Apple, Google und Supabase, Migration 2.78, Geraetetest
+- [ ] Anmeldung mit Apple und Google (ADR-0053): im Code fertig (2026-12-17); offen: Google-iOS-Client-ID, Geraetetest (Migration 2.78 eingespielt 2026-12-17)
 
 ### Erste Jagd und Weltziele (2026-09-25)
 
@@ -398,8 +398,8 @@ Online-Ablauf auf echten iPhone-/Android-Geraeten balancieren und abnehmen.
 - Live-Aktualisierung der Rangliste.
 - Rekord-Ereignisse im Spiel. Push: lokale Tageslauf-Erinnerung erledigt
   (2026-12-17); Duell-Liste und Push-Einladung (30 s) im Code fertig
-  (2026-12-17, ADR-0054), offen: Einrichtung bei Apple/Supabase, Migration
-  2.79, Gerätetest.
+  (2026-12-17, ADR-0054), Migration 2.79 eingespielt
+  (2026-12-17); offen: Gerätetest.
 - Serverseitige Laufprüfung als Grundlage für Ranked.
 - Freundesliste mit Anfrage, Online-Status, Rekord und Coins.
 - Erweiterte Freundesfunktionen rund um die bestehende Duell-Lobby, sobald

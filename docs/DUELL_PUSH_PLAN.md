@@ -9,7 +9,8 @@ liegen unversioniert im Arbeitsbaum).
 > Duell-Liste, **30 Sekunden** Frist ohne Abbruch durch den Herausforderer,
 > danach nächster Zufallsgegner; 6/Tag, 2 je Herausforderer, Nachtruhe 22–08.
 > Versand von der App des Herausforderers aus (kein Cron, kein `pg_net`).
-> Offen: Einrichtung bei Apple und Supabase, Migration 2.79, Gerätetest.
+> Migration 2.79 und `duel-push` eingespielt bzw. bereitgestellt (2026-12-17).
+> Offen: Gerätetest.
 
 Ursprünglicher Entwurf: Jede Aussage
 über den Code hat einen Beleg (Pfad:Zeile); was nur per Textsuche geprüft
