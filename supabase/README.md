@@ -368,6 +368,26 @@ ausführen. Edge-Funktionen `delete-account` und `duel-push` aktiv (Version 1,
 `verify_jwt`), alle acht Secrets `APPLE_*`/`APNS_*` gesetzt (nur Namen
 geprüft).
 
+## Abgebrochene Apple/Google-Anmeldungen (Phase 2.80) — eingespielt 2026-12-18
+
+`phase_2_80_abandoned_social_signups.sql` (ADR-0055): `abandon_social_signup()`
+(authenticated) löscht beim Abbruch des Namensschritts den eigenen Nutzer, wenn
+er kein Profil, kein Passwort und nur Apple-/Google-Identitäten hat.
+`purge_abandoned_social_signups()` (keine Rechte für Konten) räumt dieselben
+Fälle täglich um 03:17 UTC per pg_cron auf, sobald sie älter als ein Tag sind.
+Erweiterung `pg_cron` neu. Strukturmarker bleibt 72. Die Selbstprüfung bricht
+ab, wenn ein Konto mit Profil oder ein Name+PIN-Konto als verwaist gälte.
+
+**Nachweis 2026-12-18:** Selbstprüfung ohne Abbruch durchgelaufen. pg_cron
+1.6.4; Auftrag `isihunt-purge-abandoned-social-signups` aktiv (`17 3 * * *`);
+die drei Funktionen existieren; `authenticated` darf nur
+`abandon_social_signup`, `anon` nichts; kein bestehender Nutzer gilt als
+verwaist; Strukturmarker 72. Der Abbruch aus der App ist noch nicht auf dem
+Gerät geprüft.
+
+Vorher von Hand am 2026-12-18 gelöscht: der eine verwaiste Nutzer aus dem
+Gerätetest vom 17.12. (Apple + Google, kein Profil, keine Daten).
+
 ## Einmalige Aufräumskripte
 
 Nicht Teil der Reihenfolge, nur bei Bedarf und bewusst:

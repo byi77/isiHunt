@@ -406,7 +406,7 @@ for (const [functionName, { file, body }] of latestDefinition) {
 }
 
 const migrationFiles = readdirSync(sqlDir).filter((name) =>
-  /^phase_2_(2[89]|[3-7][0-9])_.*\.sql$/.test(name),
+  /^phase_2_(2[89]|[3-8][0-9])_.*\.sql$/.test(name),
 );
 for (const file of migrationFiles) {
   const content = readFileSync(resolve(sqlDir, file), 'utf8').toLowerCase();
@@ -916,6 +916,58 @@ for (const [swiftName, value] of [
     failures.push(`Phase 2.79: ${swiftName} weicht zwischen App und duel-push ab`);
   }
 }
+
+/*
+ * Phase 2.80: Abgebrochene Apple-/Google-Anmeldungen. Die Loeschung haengt an
+ * einer einzigen strengen Bedingung (kein Profil, kein Passwort, nur
+ * apple/google). Faellt eine dieser Klauseln weg, koennte ein echtes Konto
+ * verschwinden - deshalb steht jede hier einzeln. Der taegliche Lauf und die
+ * Bedingung selbst sind fuer Konten nicht aufrufbar.
+ */
+const abandonedSignupMigration = readFileSync(
+  resolve(sqlDir, 'phase_2_80_abandoned_social_signups.sql'),
+  'utf8',
+);
+requireText(abandonedSignupMigration, 'schema_version = 72', 'Migrationsguard Phase 2.80');
+if (/set\s+schema_version/.test(abandonedSignupMigration)) {
+  failures.push('Phase 2.80: der Strukturmarker bleibt bei 72');
+}
+for (const [text, label] of [
+  ['not exists (select 1 from public.profiles p where p.id = p_user_id)', 'nur ohne Profil'],
+  ["coalesce(u.encrypted_password, '') <> ''", 'nie mit Passwort (Name+PIN)'],
+  ["i.provider not in ('apple', 'google')", 'nur Apple/Google-Identitaeten'],
+  ["interval '1 day'", 'Aufraeumen erst nach einem Tag'],
+  [
+    'revoke execute on function public.abandon_social_signup() from public, anon;',
+    'Abbruch nicht fuer anon',
+  ],
+  [
+    'grant execute on function public.abandon_social_signup() to authenticated;',
+    'Abbruch fuer authenticated',
+  ],
+  [
+    'revoke execute on function public.purge_abandoned_social_signups() from public, anon, authenticated;',
+    'Aufraeumen nicht fuer Konten',
+  ],
+  [
+    'revoke execute on function public.is_abandoned_social_signup(uuid) from public, anon, authenticated;',
+    'Bedingung nicht fuer Konten',
+  ],
+]) {
+  requireText(abandonedSignupMigration, text, `Phase 2.80 ${label}`);
+}
+if (/grant[^;]*\bto\s+anon\b/i.test(abandonedSignupMigration)) {
+  failures.push('Phase 2.80: anon bekommt nichts (Phase 2.77)');
+}
+const socialLoginSource = readFileSync(
+  resolve(root, 'native/IsiHuntCore/Sources/IsiHuntCore/Account/SocialLogin.swift'),
+  'utf8',
+);
+requireText(
+  socialLoginSource,
+  'abandonFunction = "abandon_social_signup"',
+  'Phase 2.80 App ruft abandon_social_signup',
+);
 
 if (failures.length > 0) {
   console.error('SQL-Vertragspruefung fehlgeschlagen:');

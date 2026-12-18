@@ -2659,3 +2659,38 @@ auf der Karte sperrt nicht gegen gezielte Einladungen aus der Lobby. Echte
 Zustellung, HTTP/2 aus der Edge-Laufzeit und Ablehnen bei gesperrtem Gerät sind
 ungeprüft. Die Datenschutzerklärung nennt Push-Token, Zeitzone und
 Duell-Liste.
+
+## ADR-0055 — Abgebrochene Apple/Google-Anmeldung löschen, Admin-Eingang verbergen (18.12.2026)
+
+Status: angenommen durch den Nutzer am 18.12.2026 (Fehlerbericht vom 17.12.).
+
+**Kontext.** Zwei Fehler aus dem Gerätetest:
+
+1. `signInWithIdToken` legt den Supabase-Nutzer schon vor dem Namensschritt
+   an. Ein Abbruch meldete nur ab (E9, ADR-0053); der Nutzer ohne Profil blieb
+   liegen und belegte die Apple- bzw. Google-Identität. Das Verbinden mit einem
+   bestehenden Konto scheiterte danach an `identity_already_exists`. Weil
+   Supabase gleiche E-Mail-Adressen automatisch zusammenführt, war in einem
+   Fall auch Google betroffen.
+2. Die Versions-Geste öffnete den Wartungsbereich für jedes Konto. Geschützt
+   war nichts (jede Admin-Funktion prüft `profiles.is_admin`, nur Yavuz hat
+   es), aber jeder sah, dass es ihn gibt.
+
+**Entscheidung.**
+
+- Migration 2.80: `abandon_social_signup()` löscht `auth.uid()` nur, wenn
+  `is_abandoned_social_signup` zutrifft: kein Profil, kein Passwort, nur
+  Identitäten `apple`/`google`. Die App ruft das beim Abbruch des
+  Namensschritts vor dem Abmelden auf. Kein Apple-Widerruf (bräuchte ein
+  zweites Apple-Blatt).
+- Für abgebrochene Apps: `purge_abandoned_social_signups()` täglich um 03:17
+  UTC per pg_cron, nur für Nutzer, die älter als ein Tag sind. Erste
+  Erweiterung `pg_cron` im Projekt; ADR-0054 lehnte Cron nur ab, weil eine
+  Minute für 30 Sekunden zu langsam ist.
+- Admin: Die Geste prüft still mit `get_admin_dashboard` und öffnet die Seite
+  nur bei Erfolg. Für alle anderen passiert nichts. Die Berechtigung bleibt
+  allein auf dem Server.
+
+**Folgen.** Ein Konto mit Profil oder mit Name+PIN trifft die Bedingung nie;
+die Migration prüft das beim Einspielen gegen die echten Zeilen. Die
+Admin-Geste braucht Netz; offline öffnet sie auch für Yavuz nichts.

@@ -7,3 +7,4 @@
 - [iPhone sauber neu installieren](iphone-reinstall-clean.md) — vor jeder Installation die alte App vom iPhone loeschen
 - [Admin bleibt an](admin-bleibt-an-waehrend-tests.md) — is_admin (Konto Yavuz, nicht byi77) bleibt in der Testphase an, nicht mehr zum Ausschalten raten
 - [isiHunt ist Codename](isihunt-ist-codename.md) — echter Name erst pre-beta (N-01/N-02), bis dahin nichts umbenennen
+- [Server selbst erledigen](server-selbst-erledigen.md) — Supabase/App-Store-Connect selbst per CLI/API, nicht als Anleitung an den Nutzer

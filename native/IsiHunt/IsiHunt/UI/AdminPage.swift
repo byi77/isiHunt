@@ -7,8 +7,9 @@ import SwiftUI
 ///
 /// Erreichbar nur angemeldet (ohne Konto gibt es die App nicht, ADR-0026)
 /// und versteckt: dreimal auf die Versionsnummer in den Optionen tippen. Die
-/// Werkzeuge erscheinen erst, wenn der Server das Konto als Admin bestaetigt
-/// hat (`AdminModel`); die PIN des Webs entfaellt - sie stand im Quelltext
+/// Seite oeffnet sich erst, wenn der Server das Konto als Admin bestaetigt
+/// hat (`MenuView.openAdminIfGranted`); die Werkzeuge pruefen hier noch
+/// einmal (`AdminModel`), falls die Rechte mitten in der Sitzung entfallen; die PIN des Webs entfaellt - sie stand im Quelltext
 /// und schuetzte nichts, was der Server nicht ohnehin prueft.
 ///
 /// Bewusst nicht uebernommen aus dem Web-Wartungsbildschirm (`AdminScene`):

@@ -9,6 +9,12 @@ using [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed — abandoned Apple/Google sign-in, hidden maintenance area (2026-12-18)
+
+- Cancelling the player-name step after signing in with Apple or Google now deletes the half-created account on the server. Before, the Apple or Google ID stayed blocked and connecting it to another account failed with „mit einem anderen Konto verbunden“ (ADR-0055).
+- Migration 2.80: `abandon_social_signup()` plus a daily pg_cron job that removes such accounts after one day if the app could not.
+- Tapping the version number three times opens the maintenance area only after the server confirms admin rights; for everyone else nothing happens.
+
 ### Added — duel list and push invitations (2026-12-17)
 
 - Opt-in card after choosing a player name („Möchtest du zu Duellen herausgefordert werden?“) and a toggle under Options → Mitteilungen; only opted-in players join the duel list (ADR-0054).

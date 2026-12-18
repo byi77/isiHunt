@@ -403,6 +403,9 @@ actor DebugAccountBackend: AccountBackend {
             await pause()
             guard demo == .admin else { throw BackendFailure.rejected(AdminText.serverNotAdmin) }
             return try adminAnswer(function, params: params)
+        case SocialLoginConfig.abandonFunction:
+            // Wie Phase 2.80: nur ein Nutzer ohne Profil verschwindet.
+            return .bool(!hasProfile)
         case "reset_talents":
             guard ProgressionSystem.resetTalents(in: &server) else {
                 throw BackendFailure.rejected("Keine investierten Talentpunkte")

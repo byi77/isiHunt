@@ -111,9 +111,17 @@ extension AccountFlow {
     /// endet, damit der naechste Start nicht ohne Profil im Namensschritt
     /// landet, ohne dass der Spieler das wollte. Lokal liegt nichts, was
     /// diesem Konto gehoert - ein Funkloch beim Abmelden aendert daran nichts.
+    ///
+    /// Vorher loescht der Server den Nutzer ohne Profil (Phase 2.80): Sonst
+    /// belegte er die Apple- bzw. Google-Identitaet, und das spaetere
+    /// Verbinden mit einem bestehenden Konto scheiterte an
+    /// "identity_already_exists". Der Server loescht nur, wenn wirklich kein
+    /// Profil und kein Name+PIN-Zugang daran haengt. Scheitert der Aufruf,
+    /// raeumt der taegliche Lauf auf dem Server spaeter auf.
     public func abandonPlayerName() async {
         outbox.activeAccountId = nil
         let backend = self.backend
+        _ = try? await call { try await backend.rpc(SocialLoginConfig.abandonFunction, params: [:]) }
         _ = try? await call { try await backend.signOut() }
     }
 

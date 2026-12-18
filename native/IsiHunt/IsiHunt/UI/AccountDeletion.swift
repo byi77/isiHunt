@@ -5,9 +5,9 @@ import SwiftUI
 /// Konto-Bildschirm. Ein Fehlerbericht ohne sie ist wertlos (CLAUDE.md
 /// Regel 6); `textSelection`, damit sie sich ohne Abtippen weitergeben laesst.
 ///
-/// In den Optionen oeffnet dreimaliges Tippen den Wartungsbereich - auffindbar
-/// fuer den, der davon weiss, unauffaellig fuer alle anderen (wie die
-/// Versions-Geste im Web). Auf dem Konto-Bildschirm gibt es das nicht: Ohne
+/// In den Optionen fragt dreimaliges Tippen still beim Server, ob das Konto
+/// Admin ist, und oeffnet nur dann den Wartungsbereich (`MenuView`). Fuer alle
+/// anderen bleibt die Geste ohne jede Wirkung. Auf dem Konto-Bildschirm gibt es das nicht: Ohne
 /// Anmeldung koennte der Server ohnehin niemanden als Admin erkennen.
 struct VersionLabel: View {
     var onMaintenance: (() -> Void)?

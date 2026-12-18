@@ -77,6 +77,8 @@ struct MenuView: View {
     @State private var selectedStage: Int?
     @State private var huntGlow = false
     @State private var page: MenuPage?
+    /// Laeuft gerade die stille Admin-Pruefung nach der Versions-Geste?
+    @State private var adminCheckRunning = false
     /// Zuletzt gemeldeter Tag. Nur dazu da, dass SwiftUI das Menue nach
     /// Mitternacht neu zeichnet - sonst zeigte ein offen gelassenes Menue bis
     /// zum naechsten Antippen die Regel und die Auftraege von gestern.
@@ -198,6 +200,20 @@ struct MenuView: View {
         page = target
     }
 
+    /// Die Versions-Geste oeffnet den Wartungsbereich nur, wenn der Server das
+    /// Konto als Admin bestaetigt (`get_admin_dashboard` prueft
+    /// `profiles.is_admin`). Fuer alle anderen passiert nichts - keine Seite,
+    /// kein "kein Zugriff", nichts, was verraet, dass es dort etwas gibt.
+    /// Schuetzen tut weiter der Server; das hier verbirgt nur den Eingang.
+    private func openAdminIfGranted() async {
+        guard !adminCheckRunning, let service = account.makeAdminService() else { return }
+        adminCheckRunning = true
+        defer { adminCheckRunning = false }
+        guard case .success = await service.dashboard() else { return }
+        // Wer inzwischen die Optionen verlassen hat, wird nicht umgeleitet.
+        if page == .settings { open(.admin) }
+    }
+
     /// Zurueck ins Hauptmenue - wie im Web eine Rueckkehr in die
     /// `MenuScene`: gedrosselter Abgleich samt Upload.
     private func closePage() {
@@ -223,7 +239,7 @@ struct MenuView: View {
             LeaderboardPage(accent: accent, tint: tint, onBack: closePage)
         case .settings:
             SettingsPage(accent: accent, tint: tint, onBack: closePage, onOpenProfile: { open(.profile) },
-                         onOpenRewardCode: { open(.rewardCode) }, onOpenAdmin: { open(.admin) })
+                         onOpenRewardCode: { open(.rewardCode) }, onOpenAdmin: { Task { await openAdminIfGranted() } })
         case .profile:
             ProfilePage(world: world, accent: accent, tint: tint, onBack: closePage,
                         onOpenCollection: { open(.collection) }, onOpenSettings: { open(.settings) },

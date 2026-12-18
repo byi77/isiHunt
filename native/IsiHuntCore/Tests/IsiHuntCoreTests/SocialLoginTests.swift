@@ -158,13 +158,24 @@ struct SocialLoginTests {
         #expect(AccountFlow.nameStepFailure(offline) == offline)
     }
 
-    @Test("Namensschritt abbrechen: Sitzung endet, auch wenn der Server nicht antwortet")
+    @Test("Namensschritt abbrechen: Server loescht den Nutzer ohne Profil, dann endet die Sitzung")
     func abandonPlayerName() async {
         let server = FakeServer()
         await server.setStored(Self.appleSession)
+        await server.setRpcResult(SocialLoginConfig.abandonFunction, .bool(true))
+        await makeFlow(server).abandonPlayerName()
+        #expect(await server.log == ["rpc abandon_social_signup", "signOut"])
+        #expect(await server.storedSession() == nil)
+    }
+
+    @Test("Namensschritt abbrechen: Sitzung endet, auch wenn der Server nicht antwortet")
+    func abandonPlayerNameOffline() async {
+        let server = FakeServer()
+        await server.setStored(Self.appleSession)
+        await server.failRpc(with: .unreachable)
         await server.failSignOut(with: .unreachable, keepsSession: false)
         await makeFlow(server).abandonPlayerName()
-        #expect(await server.log == ["signOut"])
+        #expect(await server.log == ["rpc abandon_social_signup", "signOut"])
         #expect(await server.storedSession() == nil)
     }
 

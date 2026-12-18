@@ -120,6 +120,9 @@ public enum SocialLoginConfig {
     public static let nonceLength = 32
     /// Edge-Funktion fuer Loeschen samt Apple-Widerruf (Phase 2.78).
     public static let deleteFunction = "delete-account"
+    /// Loescht beim Abbruch des Namensschritts den Nutzer ohne Profil
+    /// (Phase 2.80).
+    public static let abandonFunction = "abandon_social_signup"
     /// So heisst die Name+PIN-Anmeldung bei Supabase.
     public static let pinProviderName = "email"
 }
